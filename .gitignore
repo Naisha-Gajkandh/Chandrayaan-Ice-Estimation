@@ -1,0 +1,35 @@
+# Raw data, archives, and temporary extractions
+*.zip
+*.tar
+*.tar.gz
+*.7z
+results_extracted/
+
+# Raw massive geospatial geotiffs and source textures
+*.tif
+*.tiff
+
+# Python model checkpoints and virtual environments
+*.pt
+*.pth
+*.pkl
+*.h5
+*.onnx
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Raw standalone JSON model dump checkpoints (model.json and model region.json)
+model.json
+model region.json
+
+# Local editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+*.log

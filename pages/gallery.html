@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gallery — DFSAR South Pole</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .gallery-page{max-width:1080px;margin:0 auto;padding:1.5rem}
+    .lead-text{color:var(--color-silver);font-size:.95rem;line-height:1.6;margin-bottom:2rem;max-width:52rem}
+    section{margin-bottom:3rem}
+    section > h2{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.25rem;margin-bottom:1rem;padding-bottom:.4rem;border-bottom:1px solid var(--color-slate)}
+
+    .filter-tabs{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
+    .filter-btn{padding:.35rem .8rem;border:1px solid var(--color-slate);background:transparent;color:var(--color-silver);cursor:pointer;border-radius:2px;font-size:.78rem}
+    .filter-btn.active{border-color:var(--color-gold);color:var(--color-gold);background:rgba(183,156,98,.1)}
+    .filter-btn:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+
+    .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.2rem}
+    .gallery-card{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:3px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s}
+    .gallery-card:hover{border-color:var(--color-gold)}
+    .img-wrap{width:100%;aspect-ratio:1;background:#060a12;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+    .img-wrap img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+    .card-meta{padding:.8rem}
+    .card-meta h4{font-family:var(--ff-serif);color:var(--color-moon);font-size:.9rem;margin-bottom:.2rem}
+    .card-meta .tag{display:inline-block;padding:.1rem .35rem;border-radius:2px;font-size:.68rem;background:rgba(85,103,125,.2);color:var(--color-silver);margin-bottom:.4rem}
+    .card-meta p{font-size:.75rem;color:var(--color-silver);line-height:1.4;margin:0}
+
+    /* Modal / Lightbox */
+    .modal{display:none;position:fixed;inset:0;background:rgba(12,20,34,.9);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:1.5rem}
+    .modal.open{display:flex}
+    .modal-content{background:var(--color-surface);border:1px solid var(--color-gold);max-width:760px;width:100%;border-radius:3px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+    .modal-close{position:absolute;top:.8rem;right:.8rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-moon);font-size:1.2rem;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:2px;z-index:10}
+    .modal-close:hover{border-color:var(--color-gold);color:var(--color-gold)}
+    .modal-img-wrap{width:100%;max-height:500px;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .modal-img-wrap img{max-width:100%;max-height:500px;object-fit:contain;image-rendering:pixelated}
+    .modal-info{padding:1.2rem}
+    .modal-info h3{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.1rem;margin-bottom:.4rem}
+    .modal-info p{color:var(--color-silver);font-size:.82rem;line-height:1.5;margin:0}
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div id="disclaimer"></div>
+
+  <main class="gallery-page">
+    <h1 style="font-family:var(--ff-serif);color:var(--color-moon);font-size:1.5rem;margin-bottom:.4rem">Imagery gallery</h1>
+    <p class="lead-text">
+      Curated high-resolution radar crops and scene quicklooks. Note on color rendering: Standard raw quicklooks often utilize non-compliant color ramps. In this gallery, backscatter layers (LH, LV) and binary proxy masks adhere strictly to the project monochromatic and neutral visual standard. No confirmed ice was found.
+    </p>
+
+    <div class="filter-tabs">
+      <button class="filter-btn active" data-filter="all">All imagery</button>
+      <button class="filter-btn" data-filter="crops">High-res candidate crops (4 m)</button>
+      <button class="filter-btn" data-filter="scenes">Scene backscatter (128 m)</button>
+      <button class="filter-btn" data-filter="sheets">Patch sprite sheets</button>
+    </div>
+
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close" aria-label="Close modal">&times;</button>
+      <div class="modal-img-wrap">
+        <img id="modal-img" src="" alt="">
+      </div>
+      <div class="modal-info">
+        <h3 id="modal-title"></h3>
+        <p id="modal-desc"></p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initNav, setBreadcrumbs } from '../js/nav.js';
+    import { getBasePath } from '../js/data.js';
+
+    initNav('nav', 'disclaimer');
+    setBreadcrumbs([
+      { title: 'Home', href: '../index.html' },
+      { title: 'Gallery', href: 'gallery.html' }
+    ]);
+
+    const base = getBasePath();
+    const grid = document.getElementById('gallery-grid');
+    const modal = document.getElementById('modal');
+    const modalImg = document.getElementById('modal-img');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalClose = document.getElementById('modal-close');
+
+    let allItems = [];
+
+    // 1. Candidate zone crops (512x512 at 4m)
+    const zones = [
+      { id: 'shackleton_centre', name: 'Shackleton Crater Centre', meta: 'Floor in permanent shadow, approx 5.1 km from rim' },
+      { id: 'zone_49', name: 'Zone 49 Crop', meta: 'Inside Shackleton rim, 43.5% plateau score' },
+      { id: 'zone_28', name: 'Zone 28 Crop', meta: 'Inside Shackleton rim, 1.38 kmÂ² plateau area' },
+      { id: 'zone_24', name: 'Zone 24 Crop', meta: 'Exterior ridge near Shackleton, 43.3% plateau score' },
+      { id: 'zone_6', name: 'Zone 6 Crop', meta: 'Near de Gerlache crater, 43.4% plateau score' },
+      { id: 'zone_2', name: 'Zone 2 Crop', meta: 'Exterior terrain, 43.3% plateau score' }
+    ];
+
+    zones.forEach(z => {
+      allItems.push({
+        type: 'crops',
+        title: `${z.name} — LH backscatter`,
+        tag: '4 m crop • Backscatter',
+        file: `web_assets/images/crops/${z.id}_lh.png`,
+        desc: `${z.meta}. Monochromatic Left-Hand circular backscatter in dB.`
+      });
+      allItems.push({
+        type: 'crops',
+        title: `${z.name} — LV backscatter`,
+        tag: '4 m crop • Backscatter',
+        file: `web_assets/images/crops/${z.id}_lv.png`,
+        desc: `${z.meta}. Monochromatic Left-Vertical linear backscatter in dB.`
+      });
+      allItems.push({
+        type: 'crops',
+        title: `${z.name} — Radar proxy mask`,
+        tag: '4 m crop • Proxy label',
+        file: `web_assets/images/crops/${z.id}_label.png`,
+        desc: `${z.meta}. Binary proxy positive label (LV/LH above scene threshold).`
+      });
+    });
+
+    // 2. Scene quicklooks (LH and LV only, strictly grayscale compliant)
+    const sceneIds = [
+      'ch2_sar_ncxl_20250919t055442925',
+      'ch2_sar_ncxl_20251003t123305739',
+      'ch2_sar_ncxl_20251016t150420052',
+      'ch2_sar_ncxl_20251106t161627207',
+      'ch2_sar_ncxl_20251106t181422757',
+      'ch2_sar_ncxl_20251106t201219233'
+    ];
+
+    sceneIds.forEach(sid => {
+      const dateStr = sid.split('_')[3].substring(0, 8);
+      allItems.push({
+        type: 'scenes',
+        title: `Scene ${dateStr} — LH overview`,
+        tag: '128 m scene • LH dB',
+        file: `web_assets/images/scenes/${sid}/lh.png`,
+        desc: `Full calibrated LH backscatter overview for acquisition ${sid}. Monochromatic gray mapping.`
+      });
+      allItems.push({
+        type: 'scenes',
+        title: `Scene ${dateStr} — LV overview`,
+        tag: '128 m scene • LV dB',
+        file: `web_assets/images/scenes/${sid}/lv.png`,
+        desc: `Full calibrated LV backscatter overview for acquisition ${sid}. Monochromatic gray mapping.`
+      });
+    });
+
+    // 3. Patch sheets
+    sceneIds.slice(0, 3).forEach(sid => {
+      const dateStr = sid.split('_')[3].substring(0, 8);
+      allItems.push({
+        type: 'sheets',
+        title: `Scene ${dateStr} — LH patch sheet`,
+        tag: '80 patches • 64x64 px',
+        file: `web_assets/images/patch_sheets/${sid}/lh.png`,
+        desc: `10x8 tile mosaic of sample training patches (LH backscatter) for scene ${dateStr}.`
+      });
+      allItems.push({
+        type: 'sheets',
+        title: `Scene ${dateStr} — Label patch sheet`,
+        tag: '80 patches • Labels',
+        file: `web_assets/images/patch_sheets/${sid}/label.png`,
+        desc: `10x8 tile mosaic of sample training patch labels for scene ${dateStr}.`
+      });
+    });
+
+    function renderGallery(filter = 'all') {
+      const filtered = filter === 'all' ? allItems : allItems.filter(item => item.type === filter);
+      grid.innerHTML = filtered.map((item, idx) => `
+        <div class="gallery-card" data-idx="${idx}">
+          <div class="img-wrap">
+            <img src="${base}${item.file}" alt="${item.title}" loading="lazy">
+          </div>
+          <div class="card-meta">
+            <span class="tag">${item.tag}</span>
+            <h4>${item.title}</h4>
+            <p>${item.desc}</p>
+          </div>
+        </div>
+      `).join('');
+
+      // Wire card click for modal
+      grid.querySelectorAll('.gallery-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const item = filtered[parseInt(card.dataset.idx, 10)];
+          openModal(item);
+        });
+      });
+    }
+
+    function openModal(item) {
+      modalImg.src = `${base}${item.file}`;
+      modalImg.alt = item.title;
+      modalTitle.textContent = item.title;
+      modalDesc.textContent = item.desc;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+
+    // Wire filter buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGallery(btn.dataset.filter);
+      });
+    });
+
+    renderGallery('all');
+  </script>
+</body>
+</html>

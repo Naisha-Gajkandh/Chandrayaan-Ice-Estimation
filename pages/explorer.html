@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explorer — DFSAR South Pole</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .explorer-layout{display:grid;grid-template-columns:240px 1fr 280px;grid-template-rows:auto 1fr auto;gap:0;height:calc(100vh - 120px);min-height:500px}
+    .scene-panel{grid-row:1/4;background:var(--color-surface);border-right:1px solid var(--color-slate);padding:1rem;overflow-y:auto}
+    .viewer-area{grid-column:2;grid-row:1/3;position:relative;overflow:hidden;background:#080e18}
+    .readout-panel{grid-column:3;grid-row:1/3;background:var(--color-surface);border-left:1px solid var(--color-slate);padding:1rem;overflow-y:auto;font-size:.82rem}
+    .controls-bar{grid-column:2/4;grid-row:3;background:var(--color-surface);border-top:1px solid var(--color-slate);padding:.8rem 1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+    .scene-card{padding:.6rem;margin-bottom:.5rem;border:1px solid transparent;border-radius:3px;cursor:pointer;transition:border-color .15s}
+    .scene-card:hover{border-color:var(--color-slate)}
+    .scene-card.active{border-color:var(--color-gold);background:rgba(183,156,98,.06)}
+    .scene-card:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+    .scene-card .sc-date{font-family:var(--ff-sans);font-weight:500;color:var(--color-moon);font-size:.88rem}
+    .scene-card .sc-meta{font-size:.75rem;color:var(--color-silver)}
+    .badge{display:inline-block;padding:.1rem .4rem;border-radius:2px;font-size:.7rem;font-weight:500;margin-left:.3rem}
+    .badge-train{background:rgba(85,103,125,.2);color:var(--color-silver)}
+    .badge-test{background:rgba(183,156,98,.15);color:var(--color-gold);border:1px solid var(--color-gold)}
+    .badge-val{background:rgba(211,223,227,.1);color:var(--color-ice)}
+    .badge-excl{background:rgba(85,103,125,.1);color:var(--color-slate)}
+    .badge-unverified{background:rgba(183,156,98,.08);color:var(--color-gold);font-size:.65rem}
+    .layer-tabs{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.8rem}
+    .layer-tab{padding:.3rem .6rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);cursor:pointer;border-radius:2px;font-size:.75rem;font-family:var(--ff-sans)}
+    .layer-tab:hover{color:var(--color-moon)}
+    .layer-tab.active{border-color:var(--color-gold);color:var(--color-gold)}
+    .layer-tab:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+    #grid-canvas{display:block;image-rendering:pixelated;cursor:crosshair}
+    .readout-row{display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:1px solid rgba(85,103,125,.2)}
+    .readout-label{color:var(--color-silver)}
+    .readout-val{color:var(--color-moon);font-variant-numeric:tabular-nums;font-family:var(--ff-sans)}
+    .slider-group{display:flex;align-items:center;gap:.5rem}
+    .slider-group label{color:var(--color-silver);font-size:.8rem;white-space:nowrap}
+    .slider-group input[type=range]{flex:1;min-width:120px}
+    .slider-group .slider-val{color:var(--color-gold);font-variant-numeric:tabular-nums;min-width:3em;text-align:right;font-size:.85rem}
+    #histogram-canvas{width:100%;height:100px;border:1px solid var(--color-slate);border-radius:2px}
+    #joint-canvas{width:200px;height:200px;border:1px solid var(--color-slate);border-radius:2px}
+    .compare-toggle{display:flex;gap:.5rem;align-items:center}
+    .sel-box{position:absolute;border:1px solid var(--color-gold);background:rgba(183,156,98,.1);pointer-events:none}
+    .sel-stats{margin-top:.5rem;padding:.5rem;background:rgba(12,20,34,.5);border:1px solid var(--color-slate);border-radius:2px;font-size:.78rem}
+    @media(max-width:1024px){.explorer-layout{grid-template-columns:1fr;grid-template-rows:auto auto 50vh auto}.scene-panel,.readout-panel{border:none;border-bottom:1px solid var(--color-slate)}.scene-panel{display:flex;gap:.5rem;overflow-x:auto;padding:.5rem}.readout-panel{max-height:200px}}
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div id="disclaimer"></div>
+
+  <div class="explorer-layout">
+    <aside class="scene-panel" id="scene-panel">
+      <h3 style="font-family:var(--ff-serif);color:var(--color-moon);font-size:1rem;margin-bottom:.8rem">Scenes</h3>
+      <div id="scene-list"></div>
+    </aside>
+
+    <div class="viewer-area" id="viewer-area">
+      <canvas id="grid-canvas"></canvas>
+      <div class="sel-box" id="sel-box" style="display:none"></div>
+      <div id="loading-overlay" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(12,20,34,.8);color:var(--color-silver);font-family:var(--ff-sans)">
+        <span>Select a scene to begin</span>
+      </div>
+    </div>
+
+    <aside class="readout-panel" id="readout-panel">
+      <h3 style="font-family:var(--ff-serif);color:var(--color-moon);font-size:1rem;margin-bottom:.5rem">Layers</h3>
+      <div class="layer-tabs" id="layer-tabs"></div>
+      <h3 style="font-family:var(--ff-serif);color:var(--color-moon);font-size:1rem;margin:.8rem 0 .5rem">Hover readout</h3>
+      <div id="readout-data">
+        <p style="color:var(--color-silver);font-size:.8rem">Move cursor over the grid</p>
+      </div>
+      <div style="margin-top:.5rem;font-size:.72rem;color:var(--color-slate)">128 m cell averages</div>
+      <div id="sel-stats-container"></div>
+    </aside>
+
+    <div class="controls-bar">
+      <div class="slider-group">
+        <label>PPR threshold</label>
+        <input type="range" id="thr-slider" min="0.8" max="3.0" step="0.01" value="1.2">
+        <span class="slider-val" id="thr-val">1.20</span>
+      </div>
+      <div class="slider-group">
+        <label>Opacity</label>
+        <input type="range" id="opacity-slider" min="0" max="1" step="0.01" value="1">
+        <span class="slider-val" id="opacity-val">1.00</span>
+      </div>
+      <div style="flex:1"></div>
+      <div>
+        <canvas id="histogram-canvas" width="400" height="100"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import { renderNav, renderDisclaimer, renderFooter, initPresenterMode } from '../js/nav.js';
+    import {
+      loadScenes, loadManifest, loadGrid, cellToMetres, metresToLatLon,
+      colourRampBackscatter, colourRampRatio, colourRampNPD,
+      LAYER_SPECS, getBasePath, getHashState, setHashState,
+      buildLUT
+    } from '../js/data.js';
+
+    renderNav('nav', 'explorer');
+    renderDisclaimer('disclaimer');
+    renderFooter('footer');
+    initPresenterMode();
+
+    // ---- State ----
+    let scenes = [];
+    let currentScene = null;
+    let manifest = null;
+    let modelManifest = null;
+    let activeLayer = 'lh';
+    let gridData = {};
+    let panX = 0, panY = 0, zoom = 1;
+    let threshold = 1.2;
+
+    const canvas = document.getElementById('grid-canvas');
+    const ctx = canvas.getContext('2d');
+    const histCanvas = document.getElementById('histogram-canvas');
+    const histCtx = histCanvas.getContext('2d');
+
+    // ---- Colour ramp selection ----
+    function getRamp(layerName) {
+      const spec = LAYER_SPECS[layerName];
+      if (!spec) return colourRampBackscatter;
+      if (spec.ramp === 'ratio') return colourRampRatio;
+      if (spec.ramp === 'npd') return colourRampNPD;
+      return colourRampBackscatter;
+    }
+
+    function getRange(layerName) {
+      const spec = LAYER_SPECS[layerName];
+      return spec ? [spec.vmin, spec.vmax] : [0, 1];
+    }
+
+    // ---- Build LUT if not in data.js ----
+    function makeLUT(rampFn, n) {
+      const lut = new Uint8ClampedArray(n * 4);
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const c = rampFn(t);
+        lut[i * 4] = c[0]; lut[i * 4 + 1] = c[1]; lut[i * 4 + 2] = c[2]; lut[i * 4 + 3] = c[3];
+      }
+      return lut;
+    }
+
+    // ---- Render grid to canvas ----
+    function renderGrid() {
+      if (!manifest || !gridData[activeLayer]) return;
+      const w = manifest.grid_w, h = manifest.grid_h;
+      canvas.width = w;
+      canvas.height = h;
+      const data = gridData[activeLayer];
+      const [vmin, vmax] = getRange(activeLayer);
+      const rampFn = getRamp(activeLayer);
+      const lut = makeLUT(rampFn, 256);
+      const imgData = ctx.createImageData(w, h);
+      const px = imgData.data;
+
+      for (let i = 0; i < w * h; i++) {
+        const v = data[i];
+        if (isNaN(v)) {
+          px[i * 4 + 3] = 0;
+        } else {
+          const t = Math.max(0, Math.min(1, (v - vmin) / (vmax - vmin)));
+          const idx = Math.round(t * 255) * 4;
+          px[i * 4] = lut[idx]; px[i * 4 + 1] = lut[idx + 1]; px[i * 4 + 2] = lut[idx + 2]; px[i * 4 + 3] = lut[idx + 3];
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      // Apply threshold overlay if threshold layer active
+      if (activeLayer === 'ppr_log10' || activeLayer === 'pilr') {
+        applyThresholdOverlay();
+      }
+
+      document.getElementById('loading-overlay').style.display = 'none';
+    }
+
+    function applyThresholdOverlay() {
+      const pprData = gridData['ppr_log10'];
+      if (!pprData || !manifest) return;
+      const w = manifest.grid_w, h = manifest.grid_h;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const px = imgData.data;
+      const logThr = Math.log10(threshold);
+      for (let i = 0; i < w * h; i++) {
+        const v = pprData[i];
+        if (!isNaN(v) && v >= logThr) {
+          px[i * 4] = Math.min(255, px[i * 4] + 40);
+          px[i * 4 + 1] = Math.min(255, px[i * 4 + 1] + 30);
+          px[i * 4 + 2] = Math.max(0, px[i * 4 + 2] - 10);
+          px[i * 4 + 3] = Math.min(255, px[i * 4 + 3] + 60);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    // ---- Scene list ----
+    async function init() {
+      const base = getBasePath();
+      const res = await fetch(base + 'web_assets/preprocessing/scenes.json');
+      scenes = await res.json();
+
+      const list = document.getElementById('scene-list');
+      scenes.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'scene-card';
+        card.tabIndex = 0;
+        const roleBadge = s.role === 'test' ? 'badge-test' : s.role === 'validation' ? 'badge-val' : s.role.includes('excluded') ? 'badge-excl' : 'badge-train';
+        const georefTag = s.georef_ok ? '' : '<span class="badge badge-unverified">georeference unverified</span>';
+        card.innerHTML = `
+          <div class="sc-date">${s.date.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3')}</div>
+          <div class="sc-meta">${s.band}-band · ${s.pixel_m} m <span class="badge ${roleBadge}">${s.role}</span>${georefTag}</div>
+        `;
+        card.addEventListener('click', () => selectScene(s));
+        card.addEventListener('keydown', e => { if (e.key === 'Enter') selectScene(s); });
+        list.appendChild(card);
+      });
+
+      // Check hash state
+      const hash = getHashState();
+      if (hash.scene) {
+        const s = scenes.find(sc => sc.id === hash.scene || sc.short === hash.scene);
+        if (s) {
+          selectScene(s);
+          if (hash.layer) activeLayer = hash.layer;
+          if (hash.threshold) { threshold = parseFloat(hash.threshold); document.getElementById('thr-slider').value = threshold; }
+        }
+      }
+    }
+
+    async function selectScene(scene) {
+      currentScene = scene;
+      gridData = {};
+
+      // Update UI
+      document.querySelectorAll('.scene-card').forEach((c, i) => {
+        c.classList.toggle('active', scenes[i].id === scene.id);
+      });
+
+      document.getElementById('loading-overlay').style.display = 'flex';
+      document.getElementById('loading-overlay').querySelector('span').textContent = 'Loading grid data…';
+
+      const base = getBasePath();
+      try {
+        // Load manifest
+        const mRes = await fetch(base + `web_assets/preprocessing/grids/${scene.id}/manifest.json`);
+        manifest = await mRes.json();
+
+        // Build layer tabs
+        const availLayers = ['lh', 'lv', 'ppr_log10', 'npd', 'inc', 'valid', 'pilr'];
+        if (scene.id === 'ch2_sar_ncxl_20251003t123305739') {
+          try {
+            const mmRes = await fetch(base + `web_assets/model/grids/${scene.id}/manifest.json`);
+            modelManifest = await mmRes.json();
+            availLayers.push('score', 'rci');
+          } catch(e) { console.warn('No model grid', e); }
+        }
+        buildLayerTabs(availLayers);
+
+        // Load initial layer
+        await loadLayerData(activeLayer);
+        renderGrid();
+        renderHistogram();
+      } catch(e) {
+        document.getElementById('loading-overlay').querySelector('span').textContent = 'Error loading data. Run the site through Live Server so data files can load.';
+        console.error(e);
+      }
+
+      setHashState({ scene: scene.id, layer: activeLayer, threshold });
+    }
+
+    async function loadLayerData(layerName) {
+      if (gridData[layerName]) return;
+      const base = getBasePath();
+      let layerManifest = manifest;
+      let gridPath = `web_assets/preprocessing/grids/${currentScene.id}/`;
+
+      if ((layerName === 'score' || layerName === 'rci') && modelManifest) {
+        layerManifest = modelManifest;
+        gridPath = `web_assets/model/grids/${currentScene.id}/`;
+      }
+
+      const spec = layerManifest.layers[layerName];
+      if (!spec) return;
+
+      const url = base + gridPath + spec.file;
+      const resp = await fetch(url);
+      const buf = await resp.arrayBuffer();
+
+      let raw;
+      if (spec.dtype === 'u16') raw = new Uint16Array(buf);
+      else raw = new Uint8Array(buf);
+
+      const result = new Float32Array(raw.length);
+      for (let i = 0; i < raw.length; i++) {
+        if (raw[i] === spec.nodata) {
+          result[i] = NaN;
+        } else {
+          result[i] = raw[i] / spec.scale + spec.offset;
+        }
+      }
+      gridData[layerName] = result;
+    }
+
+    function buildLayerTabs(layers) {
+      const container = document.getElementById('layer-tabs');
+      container.innerHTML = '';
+      layers.forEach(l => {
+        const btn = document.createElement('button');
+        btn.className = 'layer-tab' + (l === activeLayer ? ' active' : '');
+        btn.textContent = LAYER_SPECS[l] ? LAYER_SPECS[l].label.split(' ')[0] : l;
+        btn.tabIndex = 0;
+        btn.addEventListener('click', async () => {
+          activeLayer = l;
+          container.querySelectorAll('.layer-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('loading-overlay').style.display = 'flex';
+          document.getElementById('loading-overlay').querySelector('span').textContent = 'Loading layer…';
+          await loadLayerData(l);
+          renderGrid();
+          setHashState({ scene: currentScene.id, layer: l, threshold });
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // ---- Hover readout ----
+    canvas.addEventListener('mousemove', (e) => {
+      if (!manifest || !currentScene) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const col = Math.floor((e.clientX - rect.left) * scaleX);
+      const row = Math.floor((e.clientY - rect.top) * scaleY);
+      if (col < 0 || col >= manifest.grid_w || row < 0 || row >= manifest.grid_h) return;
+
+      const idx = row * manifest.grid_w + col;
+      const x = manifest.x0 + (col + 0.5) * manifest.cell_m;
+      const y = manifest.y0 - (row + 0.5) * manifest.cell_m;
+
+      let html = '';
+      html += `<div class="readout-row"><span class="readout-label">Cell</span><span class="readout-val">${col}, ${row}</span></div>`;
+      html += `<div class="readout-row"><span class="readout-label">Position (m)</span><span class="readout-val">${x.toFixed(0)}, ${y.toFixed(0)}</span></div>`;
+
+      if (currentScene.georef_ok) {
+        const dist = Math.hypot(x, y);
+        const lat = (2 * Math.atan(dist / (2 * 1737400))) * 180 / Math.PI - 90;
+        const lon = Math.atan2(x, y) * 180 / Math.PI;
+        html += `<div class="readout-row"><span class="readout-label">Lat, Lon</span><span class="readout-val">${lat.toFixed(4)}°, ${lon.toFixed(3)}°</span></div>`;
+      } else {
+        html += `<div class="readout-row"><span class="readout-label">Lat, Lon</span><span class="readout-val" style="color:var(--color-gold)">georeference unverified</span></div>`;
+      }
+
+      const layerNames = ['lh', 'lv', 'ppr_log10', 'npd', 'inc', 'pilr', 'valid'];
+      if (currentScene.id === 'ch2_sar_ncxl_20251003t123305739') layerNames.push('score', 'rci');
+      layerNames.forEach(l => {
+        if (gridData[l]) {
+          let v = gridData[l][idx];
+          let display = isNaN(v) ? '—' : v.toFixed(4);
+          let label = LAYER_SPECS[l] ? LAYER_SPECS[l].label : l;
+          if (l === 'ppr_log10' && !isNaN(v)) {
+            display = `${Math.pow(10, v).toFixed(4)} (log10: ${v.toFixed(4)})`;
+            label = 'PPR';
+          }
+          html += `<div class="readout-row"><span class="readout-label">${label}</span><span class="readout-val">${display}</span></div>`;
+        }
+      });
+
+      document.getElementById('readout-data').innerHTML = html;
+    });
+
+    // ---- Histogram ----
+    function renderHistogram() {
+      if (!manifest || !manifest.hist || !manifest.hist.log10_ppr) return;
+      const hist = manifest.hist.log10_ppr;
+      const counts = hist.counts;
+      const range = hist.range;
+      const w = histCanvas.width, h = histCanvas.height;
+      histCtx.clearRect(0, 0, w, h);
+      histCtx.fillStyle = '#121c2c';
+      histCtx.fillRect(0, 0, w, h);
+
+      const maxCount = Math.max(...counts);
+      const binW = w / counts.length;
+      const logThr = Math.log10(threshold);
+      const otsuThr = Math.log10(currentScene.threshold_ppr);
+
+      counts.forEach((c, i) => {
+        const binStart = range[0] + i * (range[1] - range[0]) / counts.length;
+        const barH = (c / maxCount) * (h - 10);
+        const x = i * binW;
+        histCtx.fillStyle = binStart >= logThr ? 'rgba(183,156,98,0.6)' : 'rgba(85,103,125,0.5)';
+        histCtx.fillRect(x, h - barH, binW, barH);
+      });
+
+      // Otsu line
+      const otsuX = ((otsuThr - range[0]) / (range[1] - range[0])) * w;
+      histCtx.strokeStyle = '#b9bec4';
+      histCtx.lineWidth = 1;
+      histCtx.setLineDash([4, 3]);
+      histCtx.beginPath(); histCtx.moveTo(otsuX, 0); histCtx.lineTo(otsuX, h); histCtx.stroke();
+      histCtx.setLineDash([]);
+
+      // Threshold line
+      const thrX = ((logThr - range[0]) / (range[1] - range[0])) * w;
+      histCtx.strokeStyle = '#b79c62';
+      histCtx.lineWidth = 2;
+      histCtx.beginPath(); histCtx.moveTo(thrX, 0); histCtx.lineTo(thrX, h); histCtx.stroke();
+
+      // Labels
+      histCtx.fillStyle = '#b9bec4';
+      histCtx.font = '10px Inter, sans-serif';
+      histCtx.fillText(`Otsu: ${currentScene.threshold_ppr.toFixed(3)}`, otsuX + 3, 12);
+      histCtx.fillStyle = '#b79c62';
+      histCtx.fillText(`Thr: ${threshold.toFixed(3)}`, thrX + 3, 24);
+
+      // Share above threshold
+      const totalValid = counts.reduce((a, b) => a + b, 0);
+      let above = 0;
+      counts.forEach((c, i) => {
+        const binStart = range[0] + i * (range[1] - range[0]) / counts.length;
+        if (binStart >= logThr) above += c;
+      });
+      const pct = (above / totalValid * 100).toFixed(1);
+      histCtx.fillStyle = '#ece8de';
+      histCtx.font = '11px Inter, sans-serif';
+      histCtx.fillText(`${pct}% above threshold`, w - 130, 14);
+    }
+
+    // ---- Threshold slider ----
+    document.getElementById('thr-slider').addEventListener('input', (e) => {
+      threshold = parseFloat(e.target.value);
+      document.getElementById('thr-val').textContent = threshold.toFixed(2);
+      renderHistogram();
+      if (activeLayer === 'ppr_log10' || activeLayer === 'pilr') {
+        renderGrid();
+      }
+      setHashState({ scene: currentScene?.id, layer: activeLayer, threshold });
+    });
+
+    // ---- Opacity slider ----
+    document.getElementById('opacity-slider').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('opacity-val').textContent = v.toFixed(2);
+      canvas.style.opacity = v;
+    });
+
+    // ---- Pan and zoom ----
+    let isPanning = false, panStart = { x: 0, y: 0 };
+    const viewerArea = document.getElementById('viewer-area');
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+        isPanning = true;
+        panStart = { x: e.clientX - panX, y: e.clientY - panY };
+        canvas.style.cursor = 'move';
+        e.preventDefault();
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      panX = e.clientX - panStart.x;
+      panY = e.clientY - panStart.y;
+      canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    });
+    window.addEventListener('mouseup', () => { isPanning = false; canvas.style.cursor = 'crosshair'; });
+
+    viewerArea.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? 0.9 : 1.1;
+      zoom = Math.max(0.2, Math.min(10, zoom * delta));
+      canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    }, { passive: false });
+
+    // ---- Init ----
+    init();
+  </script>
+</body>
+</html>

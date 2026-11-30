@@ -1,0 +1,19 @@
+{
+  "stack_tif_bands": {
+    "1": "LH_sigma0_dB  calibrated, Lee-filtered in the linear power domain",
+    "2": "LV_sigma0_dB  calibrated, Lee-filtered in the linear power domain",
+    "3": "PPR_proxy  = LV_power / LH_power   (PROXY - not true CPR)",
+    "4": "NPD_proxy  = (LH_power - LV_power) / (LH_power + LV_power)   (PROXY - not true DOP)",
+    "5": "incidence_angle (deg), unmodified from the IN product",
+    "6": "MA_validity_mask, unmodified (0 invalid, 16 partial, 128 fully valid)"
+  },
+  "invalid_pixels": "NaN in bands 1-4 where LH DN == 0 or LV DN == 0; bands 5-6 are never altered",
+  "patch_arrays": {
+    "img.npy": "(N, 64, 64, 5) float32; channels = LH_dB, LV_dB, PPR, NPD, incidence; NaN = unobserved (NOT filled)",
+    "lbl.npy": "(N, 64, 64) int8; -1 invalid/unobserved, 0 valid proxy-negative, 1 valid proxy-positive",
+    "ma.npy": "(N, 64, 64) uint8; the MA mask values 0/16/128",
+    "patch_metadata.csv": "one row per patch: row/col in the stack, map x/y, centre lat/lon, valid/positive fractions"
+  },
+  "label_definition": "valid = MA==128 and bands 1-4 finite; positive = valid and PPR > per-acquisition Otsu threshold",
+  "limitation": "Amplitude-only LH/LV: true CPR/DOP cannot be computed. PPR/NPD/labels are proxies, not confirmed ice."
+}

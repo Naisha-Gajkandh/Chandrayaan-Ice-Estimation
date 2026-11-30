@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DFSAR Preprocessing & Scene Explorer — Chandrayaan-2</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .preproc-page{max-width:1160px;margin:0 auto;padding:2rem 1.5rem}
+    .page-header{margin-bottom:2.5rem;border-bottom:1px solid rgba(85,103,125,.25);padding-bottom:1.5rem}
+    .page-tag{display:inline-block;padding:.2rem .5rem;background:rgba(85,103,125,.18);border:1px solid var(--color-slate);color:var(--color-silver);font-size:.72rem;letter-spacing:.05em;border-radius:2px;margin-bottom:.8rem;text-transform:uppercase}
+    .page-title{font-family:var(--ff-serif);color:var(--color-moon);font-size:2rem;line-height:1.2;margin-bottom:.6rem}
+    .page-lead{color:var(--color-silver);font-size:1rem;line-height:1.6;max-width:54rem}
+
+    /* Sub-navigation Tabs */
+    .section-nav{display:flex;gap:.5rem;margin-bottom:2.5rem;border-bottom:1px solid var(--color-slate);padding-bottom:.6rem;flex-wrap:wrap;position:sticky;top:60px;background:var(--color-navy);z-index:20;padding-top:.5rem}
+    .sec-tab-btn{background:transparent;border:none;color:var(--color-silver);padding:.5rem .9rem;font-size:.85rem;font-family:var(--ff-sans);font-weight:500;cursor:pointer;border-radius:3px;transition:all .15s}
+    .sec-tab-btn:hover{color:var(--color-moon);background:rgba(85,103,125,.2)}
+    .sec-tab-btn.active{color:var(--color-gold);background:rgba(180,154,104,.15);border-bottom:2px solid var(--color-gold)}
+    .sec-tab-btn:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+
+    .content-box{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:1.5rem;margin-bottom:2rem}
+    .content-box h2{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.3rem;margin-bottom:.8rem}
+    .content-box h3{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.05rem;margin:1.4rem 0 .5rem}
+    .content-box p{color:var(--color-silver);font-size:.88rem;line-height:1.65;margin-bottom:1rem}
+
+    /* Pipeline Step Flow */
+    .step-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1.5rem 0}
+    .step-node{background:rgba(16,24,32,.75);border:1px solid var(--color-slate);border-radius:3px;padding:1rem;position:relative}
+    .step-num{display:inline-block;width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;border:1px solid var(--color-gold);color:var(--color-gold);font-size:.72rem;font-weight:600;margin-bottom:.5rem}
+    .step-node h4{font-family:var(--ff-serif);font-size:.92rem;color:var(--color-moon);margin-bottom:.3rem}
+    .step-node p{font-size:.78rem;color:var(--color-silver);line-height:1.45;margin:0}
+
+    /* Scene Explorer Layout */
+    .explorer-grid{display:grid;grid-template-columns:250px 1fr 280px;gap:1.2rem;margin-top:1.2rem}
+    .scene-selector-box{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);border-radius:3px;padding:1rem;max-height:640px;overflow-y:auto}
+    .scene-card{padding:.6rem .8rem;margin-bottom:.6rem;border:1px solid var(--color-slate);border-radius:3px;cursor:pointer;transition:all .15s}
+    .scene-card:hover{border-color:var(--color-ice);background:rgba(85,103,125,.1)}
+    .scene-card.active{border-color:var(--color-gold);background:rgba(180,154,104,.15)}
+    .scene-card h4{font-size:.85rem;color:var(--color-moon);margin-bottom:.2rem;font-family:var(--ff-sans)}
+    .scene-meta-line{font-size:.72rem;color:var(--color-silver);line-height:1.4}
+
+    .viewer-box{position:relative;background:#050910;border:1px solid var(--color-slate);border-radius:3px;overflow:hidden;min-height:560px;display:flex;flex-direction:column}
+    .canvas-container{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    #scene-canvas{max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated;cursor:crosshair}
+    .viewer-loading{position:absolute;inset:0;background:rgba(16,24,32,.85);display:flex;align-items:center;justify-content:center;color:var(--color-silver);font-size:.85rem;z-index:5}
+
+    .inspector-box{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);border-radius:3px;padding:1rem;max-height:640px;overflow-y:auto}
+    .layer-btn-group{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1.2rem}
+    .l-btn{padding:.4rem .6rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);border-radius:2px;font-size:.75rem;text-align:left;cursor:pointer;transition:all .15s}
+    .l-btn:hover{color:var(--color-moon);border-color:var(--color-ice)}
+    .l-btn.active{border-color:var(--color-gold);color:var(--color-gold);background:rgba(180,154,104,.12)}
+
+    .readout-box{border-top:1px solid rgba(85,103,125,.2);padding-top:.8rem;font-size:.78rem}
+    .rd-row{display:flex;justify-content:space-between;padding:.2rem 0;color:var(--color-silver)}
+    .rd-row span:last-child{color:var(--color-moon);font-variant-numeric:tabular-nums;font-weight:500}
+
+    /* Threshold Controls Bar */
+    .thr-controls{background:rgba(16,24,32,.9);border-top:1px solid var(--color-slate);padding:.8rem 1rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+    .thr-slider-wrap{display:flex;align-items:center;gap:.6rem;flex:1;min-width:260px}
+    .thr-slider-wrap label{font-size:.8rem;color:var(--color-silver);white-space:nowrap}
+    .thr-slider-wrap input{flex:1}
+    .thr-val-display{font-size:.85rem;color:var(--color-gold);font-variant-numeric:tabular-nums;font-weight:600;min-width:3.5em}
+    .hist-preview{width:160px;height:45px;border:1px solid var(--color-slate);border-radius:2px}
+
+    /* 4m Patches section */
+    .patches-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px;max-height:280px;overflow-y:auto;background:rgba(16,24,32,.7);border:1px solid var(--color-slate);padding:.6rem;border-radius:3px}
+    .patch-thumb{aspect-ratio:1;cursor:pointer;border:1px solid transparent;background:#050910}
+    .patch-thumb:hover{border-color:var(--color-ice)}
+    .patch-thumb.active{border-color:var(--color-gold);box-shadow:0 0 0 1px var(--color-gold)}
+    .patch-thumb canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+
+    .patch-detail-view{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-top:1.2rem}
+    .ch-view{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);border-radius:3px;padding:.6rem;text-align:center}
+    .ch-view span{font-size:.72rem;color:var(--color-silver);display:block;margin-bottom:4px}
+    .ch-view canvas{width:100%;aspect-ratio:1;border:1px solid var(--color-slate);image-rendering:pixelated}
+
+    /* 512px Crops */
+    .crop-selector{display:flex;gap:.5rem;margin-bottom:1rem;overflow-x:auto;padding-bottom:.4rem}
+    .crop-btn{padding:.3rem .7rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);border-radius:2px;font-size:.75rem;white-space:nowrap;cursor:pointer}
+    .crop-btn.active{border-color:var(--color-gold);color:var(--color-gold);background:rgba(180,154,104,.15)}
+    .crop-display{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+    .crop-box{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);padding:.8rem;border-radius:3px;text-align:center}
+    .crop-box span{display:block;font-size:.75rem;color:var(--color-silver);margin-bottom:6px}
+    .crop-box img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--color-slate);border-radius:2px}
+
+    /* Table styling */
+    .table-scroll{max-height:420px;overflow-y:auto;border:1px solid var(--color-slate);border-radius:3px;margin:1rem 0}
+    .data-table{width:100%;border-collapse:collapse;font-size:.8rem}
+    .data-table th,.data-table td{padding:.4rem .6rem;border-bottom:1px solid rgba(85,103,125,.2);text-align:left}
+    .data-table th{background:rgba(16,24,32,.95);color:var(--color-silver);position:sticky;top:0;font-weight:500}
+    .data-table td{color:var(--color-moon);font-variant-numeric:tabular-nums}
+    .badge-pass{color:#7a9e7a;font-weight:600}
+    .badge-warn{color:var(--color-gold);font-weight:600}
+
+    @media(max-width:960px){
+      .explorer-grid{grid-template-columns:1fr;height:auto}
+      .scene-selector-box,.inspector-box{max-height:220px}
+      .viewer-box{min-height:420px}
+      .section-nav{top:0}
+    }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div id="disclaimer"></div>
+
+  <main class="preproc-page">
+    <header class="page-header">
+      <span class="page-tag">Instrument Calibration & Pipeline</span>
+      <h1 class="page-title">DFSAR Preprocessing & Scene Explorer</h1>
+      <p class="page-lead">
+        Systematic preprocessing of Chandrayaan-2 Dual-Frequency Synthetic Aperture Radar (DFSAR) Level-1 data: 6 L-band acquisitions (4 m) and 1 S-band acquisition (25 m) covering the permanently shadowed craters of the lunar south pole.
+      </p>
+    </header>
+
+    <!-- Sub-navigation tabs -->
+    <nav class="section-nav" aria-label="Preprocessing Sections">
+      <button class="sec-tab-btn active" data-tab="tab-explorer">Scene Explorer</button>
+      <button class="sec-tab-btn" data-tab="tab-pipeline">Pipeline Overview</button>
+      <button class="sec-tab-btn" data-tab="tab-patches">Real 4 m Patches</button>
+      <button class="sec-tab-btn" data-tab="tab-crops">512 px Full Crops</button>
+      <button class="sec-tab-btn" data-tab="tab-audits">Integrity & Audits</button>
+    </nav>
+
+    <!-- 1. SCENE EXPLORER (HIGHEST PRIORITY) -->
+    <div id="tab-explorer" class="tab-content active">
+      <div class="content-box">
+        <h2>Scene & Radar Layer Explorer</h2>
+        <p>
+          Select any of the 7 acquisitions to inspect calibrated radar layers, change the interactive PPR threshold, view live pixel histograms, and read out calibrated cell measurements.
+        </p>
+
+        <div class="explorer-grid">
+          <!-- Left: Compact Scene Selector -->
+          <div class="scene-selector-box" id="scene-selector-box">
+            <h4 style="font-family:var(--ff-serif);font-size:.92rem;color:var(--color-moon);margin-bottom:.6rem">7 Acquisitions</h4>
+            <div id="scenes-list"></div>
+          </div>
+
+          <!-- Middle: Viewer Area -->
+          <div class="viewer-box">
+            <div class="canvas-container">
+              <canvas id="scene-canvas"></canvas>
+              <div class="viewer-loading" id="viewer-loading">Loading scene data...</div>
+            </div>
+
+            <!-- Controls bar -->
+            <div class="thr-controls">
+              <div class="thr-slider-wrap">
+                <label for="slider-thr">PPR threshold:</label>
+                <input type="range" id="slider-thr" min="0.8" max="3.0" step="0.01" value="1.20">
+                <span class="thr-val-display" id="disp-thr">1.20</span>
+              </div>
+              <canvas class="hist-preview" id="cvs-hist" width="160" height="45"></canvas>
+            </div>
+          </div>
+
+          <!-- Right: Layer & Hover Readout -->
+          <div class="inspector-box">
+            <h4 style="font-family:var(--ff-serif);font-size:.92rem;color:var(--color-moon);margin-bottom:.6rem">Radar Layers</h4>
+            <div class="layer-btn-group" id="layer-btn-group">
+              <button class="l-btn active" data-l="lh">LH backscatter (dB)</button>
+              <button class="l-btn" data-l="lv">LV backscatter (dB)</button>
+              <button class="l-btn" data-l="ppr_log10">PPR log10 ratio</button>
+              <button class="l-btn" data-l="npd">NPD proxy</button>
+              <button class="l-btn" data-l="inc">Incidence angle (°)</button>
+              <button class="l-btn" data-l="valid">Observed validity</button>
+              <button class="l-btn" data-l="pilr">PILR proxy rate</button>
+              <button class="l-btn" data-l="rgb_composite">RGB composite</button>
+              <button class="l-btn" data-l="joint_hist">Joint LH/LV density</button>
+            </div>
+
+            <div class="readout-box" id="scene-readout">
+              <h4 style="font-family:var(--ff-serif);font-size:.88rem;color:var(--color-moon);margin-bottom:.4rem">Hover Readout (128 m)</h4>
+              <div class="rd-row"><span>Cell (col, row):</span><span id="sc-cell">—</span></div>
+              <div class="rd-row"><span>Position (x, y):</span><span id="sc-xy">—</span></div>
+              <div class="rd-row"><span>Coordinates:</span><span id="sc-latlon">—</span></div>
+              <div class="rd-row"><span>Active value:</span><span id="sc-val">—</span></div>
+              <div class="rd-row"><span>Share &gt; threshold:</span><span id="sc-ge">—</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. PIPELINE OVERVIEW -->
+    <div id="tab-pipeline" class="tab-content">
+      <div class="content-box">
+        <h2>The 10-Step Preprocessing Pipeline</h2>
+        <p>
+          Every raw DFSAR acquisition undergoes strict deterministic radiometric and geometric calibration prior to patch slicing and proxy model screening:
+        </p>
+
+        <div class="step-flow">
+          <div class="step-node">
+            <span class="step-num">1</span>
+            <h4>Source Ingestion</h4>
+            <p>Verification of raw XML metadata, raster dimensions, and MD5 checksums.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">2</span>
+            <h4>Integrity Audits</h4>
+            <p>92 programmatic unit checks validating channel counts, bounds, and nodata rules.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">3</span>
+            <h4>Validity Masking</h4>
+            <p>Isolation of unobserved receiver pixels, outer boundary frames, and null values.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">4</span>
+            <h4>Lee Filtering</h4>
+            <p>Adaptive 7x7 speckle reduction preserving edge structure and backscatter fidelity.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">5</span>
+            <h4>Radiometric Calibration</h4>
+            <p>Conversion from digital counts to normalized sigma-zero radar cross section (dB).</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">6</span>
+            <h4>Proxy Ratio Generation</h4>
+            <p>PPR = 10^((LV-LH)/10) and NPD = (LH-LV)/(LH+LV) calculated across every cell.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">7</span>
+            <h4>6-Band Stack</h4>
+            <p>Unified GeoTIFF rasters containing LH, LV, PPR, NPD, incidence, and validity.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">8</span>
+            <h4>Otsu Proxy Labelling</h4>
+            <p>Empirical per-scene thresholding to identify upper-tail ratio anomalies.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">9</span>
+            <h4>64x64 Patch Slicing</h4>
+            <p>Sampling 256 m patches stored as float16 channels and int8 label arrays.</p>
+          </div>
+          <div class="step-node">
+            <span class="step-num">10</span>
+            <h4>Geometry Validation</h4>
+            <p>Moon south-polar stereographic verification comparing corners with mission ephemeris.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. REAL 4M PATCHES -->
+    <div id="tab-patches" class="tab-content">
+      <div class="content-box">
+        <h2>Real 4 m Patch Laboratory</h2>
+        <p>
+          Inspect genuine 64x64 pixel patches (256 m ground extent) sampled from the current acquisition. Labels mark pixels where PPR exceeds the scene's Otsu threshold (-1 = unobserved, 0 = negative, 1 = positive).
+        </p>
+
+        <div style="margin-bottom:1rem">
+          <span style="font-size:.82rem;color:var(--color-silver)">Sample Patches for Active Scene (ordered by positive fraction):</span>
+        </div>
+        <div class="patches-grid" id="patches-grid"></div>
+
+        <h3 style="margin-top:1.5rem">Selected Patch Channels (64x64 px)</h3>
+        <div class="patch-detail-view" id="patch-detail-view">
+          <div class="ch-view"><span>LH Backscatter (dB)</span><canvas id="ch-lh"></canvas></div>
+          <div class="ch-view"><span>LV Backscatter (dB)</span><canvas id="ch-lv"></canvas></div>
+          <div class="ch-view"><span>PPR Proxy Ratio</span><canvas id="ch-ppr"></canvas></div>
+          <div class="ch-view"><span>NPD Proxy</span><canvas id="ch-npd"></canvas></div>
+          <div class="ch-view"><span>Proxy Label Mask</span><canvas id="ch-label"></canvas></div>
+        </div>
+        <div id="patch-readout" style="font-size:.78rem;color:var(--color-silver);margin-top:.8rem">
+          Select a patch above to inspect its 5 calibrated channels.
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 512PX FULL CROPS -->
+    <div id="tab-crops" class="tab-content">
+      <div class="content-box">
+        <h2>Full-Resolution 512 × 512 px Candidate Crops</h2>
+        <p>
+          High-resolution 4 m crops centered around Shackleton crater and candidate regions. Compare backscatter against the binary proxy label mask with pixel-level alignment:
+        </p>
+
+        <div class="crop-selector" id="crop-selector"></div>
+
+        <div class="crop-display">
+          <div class="crop-box">
+            <span>LH Backscatter (dB)</span>
+            <img id="crop-img-lh" src="" alt="LH Crop">
+          </div>
+          <div class="crop-box">
+            <span>LV Backscatter (dB)</span>
+            <img id="crop-img-lv" src="" alt="LV Crop">
+          </div>
+          <div class="crop-box">
+            <span>PPR Log10 Proxy</span>
+            <img id="crop-img-ppr" src="" alt="PPR Crop">
+          </div>
+          <div class="crop-box">
+            <span>Proxy Positive Mask</span>
+            <img id="crop-img-label" src="" alt="Label Crop">
+          </div>
+        </div>
+        <div id="crop-meta" style="font-size:.82rem;color:var(--color-silver);margin-top:1rem;line-height:1.5"></div>
+      </div>
+    </div>
+
+    <!-- 5. INTEGRITY & AUDITS -->
+    <div id="tab-audits" class="tab-content">
+      <div class="content-box">
+        <h2>Integrity Audits & Diagnostics</h2>
+        <p>
+          Complete transparency logs from <code>audit_checks.json</code> (92 automated checks), <code>integrity.json</code>, and <code>label_diagnostics.json</code>.
+        </p>
+
+        <h3>Audit Checks (91 Pass, 1 Warning)</h3>
+        <div class="table-scroll">
+          <table class="data-table" id="audit-table">
+            <thead><tr><th>Check Name</th><th>Status</th><th>Diagnostic Detail</th></tr></thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3>Per-Scene Label Diagnostics</h3>
+        <div class="table-scroll">
+          <table class="data-table" id="diag-table">
+            <thead>
+              <tr>
+                <th>Scene Date</th>
+                <th>Band</th>
+                <th>Threshold</th>
+                <th>NPD at thr</th>
+                <th>Pixel Pos %</th>
+                <th>Isolated %</th>
+                <th>|NPD| &lt; 0.13 %</th>
+              </tr>
+            </thead>
+            <tbody id="diag-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import { initNav } from '../js/nav.js';
+    import { getBasePath } from '../js/data.js';
+
+    initNav('nav', 'disclaimer', 'preprocessing');
+
+    const base = getBasePath();
+
+    // Section Tab Switching
+    const tabs = document.querySelectorAll('.sec-tab-btn');
+    const contents = document.querySelectorAll('.tab-content');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        contents.forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        const target = document.getElementById(tab.dataset.tab);
+        if (target) target.classList.add('active');
+      });
+    });
+
+    let scenes = [];
+    let currentScene = null;
+    let currentLayer = 'lh';
+    let currentManifest = null;
+    let imagesIndex = null;
+    let patchesMeta = null;
+
+    // Canvas elements
+    const cvs = document.getElementById('scene-canvas');
+    const ctx = cvs.getContext('2d');
+    const cvsHist = document.getElementById('cvs-hist');
+    const ctxHist = cvsHist.getContext('2d');
+    const loading = document.getElementById('viewer-loading');
+
+    // Readout elements
+    const scCell = document.getElementById('sc-cell');
+    const scXY = document.getElementById('sc-xy');
+    const scLatLon = document.getElementById('sc-latlon');
+    const scVal = document.getElementById('sc-val');
+    const scGe = document.getElementById('sc-ge');
+    const sliderThr = document.getElementById('slider-thr');
+    const dispThr = document.getElementById('disp-thr');
+
+    async function initPreprocessing() {
+      try {
+        const [scenesData, imgData, audits, diags] = await Promise.all([
+          fetch(`${base}web_assets/preprocessing/scenes.json`).then(r => r.json()),
+          fetch(`${base}web_assets/images/images_index.json`).then(r => r.json()),
+          fetch(`${base}web_assets/preprocessing/audit_checks.json`).then(r => r.json()),
+          fetch(`${base}web_assets/preprocessing/label_diagnostics.json`).then(r => r.json())
+        ]);
+
+        scenes = scenesData;
+        imagesIndex = imgData;
+
+        // Render Scene list
+        const scList = document.getElementById('scenes-list');
+        scList.innerHTML = scenes.map((s, idx) => `
+          <div class="scene-card ${idx === 0 ? 'active' : ''}" data-id="${s.id}">
+            <h4>${s.date.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3')}</h4>
+            <div class="scene-meta-line">
+              ${s.band}-band • ${s.pixel_m} m/px • <strong>${s.role}</strong><br>
+              ${s.georef_ok ? '<span style="color:var(--color-ice)">Georeferenced</span>' : '<span style="color:var(--color-gold)">Georef unverified</span>'}
+            </div>
+          </div>
+        `).join('');
+
+        scList.querySelectorAll('.scene-card').forEach(card => {
+          card.addEventListener('click', () => {
+            scList.querySelectorAll('.scene-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            loadScene(card.dataset.id);
+          });
+        });
+
+        // Layer selection buttons
+        document.querySelectorAll('.l-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.l-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentLayer = btn.dataset.l;
+            drawCurrentLayer();
+          });
+        });
+
+        // Threshold slider event
+        sliderThr.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          dispThr.textContent = val.toFixed(2);
+          drawHistogram(val);
+        });
+
+        // Audits table
+        const auditTbody = document.getElementById('audit-tbody');
+        auditTbody.innerHTML = audits.map(a => `
+          <tr>
+            <td style="color:var(--color-moon)">${a.check}</td>
+            <td class="${a.status === 'PASS' ? 'badge-pass' : 'badge-warn'}">${a.status}</td>
+            <td style="color:var(--color-silver);font-size:.75rem">${a.detail || '—'}</td>
+          </tr>
+        `).join('');
+
+        // Diagnostics table
+        const diagTbody = document.getElementById('diag-tbody');
+        diagTbody.innerHTML = diags.map(d => `
+          <tr>
+            <td style="font-weight:600;color:var(--color-moon)">${d.scene.substring(0,8)}</td>
+            <td>${d.band}</td>
+            <td>${d.threshold_ppr.toFixed(3)}</td>
+            <td>${(d.npd_at_threshold).toFixed(3)}</td>
+            <td>${(d.pixel_positive_fraction * 100).toFixed(1)}%</td>
+            <td style="color:var(--color-gold)">${(d.isolated_positive_pixel_fraction * 100).toFixed(1)}%</td>
+            <td>${(d.fraction_positives_npd_abs_lt_013 * 100).toFixed(1)}%</td>
+          </tr>
+        `).join('');
+
+        // 512px Crops Setup
+        initCrops();
+
+        // Load first scene
+        loadScene(scenes[0].id);
+
+      } catch (err) {
+        console.error('Error initializing preprocessing:', err);
+      }
+    }
+
+    async function loadScene(sceneId) {
+      currentScene = scenes.find(s => s.id === sceneId);
+      loading.style.display = 'flex';
+      loading.textContent = `Loading ${currentScene.date}...`;
+
+      try {
+        currentManifest = await fetch(`${base}web_assets/preprocessing/grids/${sceneId}/manifest.json`).then(r => r.json());
+        sliderThr.value = currentScene.threshold_ppr.toFixed(2);
+        dispThr.textContent = currentScene.threshold_ppr.toFixed(2);
+
+        drawCurrentLayer();
+        drawHistogram(currentScene.threshold_ppr);
+        loadPatchesForScene(sceneId);
+
+      } catch (err) {
+        console.error('Failed to load scene manifest:', err);
+      }
+    }
+
+    function drawCurrentLayer() {
+      if (!currentScene || !currentManifest) return;
+
+      const W = currentManifest.grid_w;
+      const H = currentManifest.grid_h;
+      cvs.width = W;
+      cvs.height = H;
+
+      const sceneInfo = imagesIndex.scenes ? imagesIndex.scenes[currentScene.id] : null;
+      let imgPath = `${base}web_assets/images/scenes/${currentScene.id}/${currentLayer}.png`;
+      if (currentLayer === 'joint_hist') {
+        imgPath = `${base}web_assets/images/scenes/${currentScene.id}/joint_hist_lh_lv.png`;
+      }
+
+      const img = new Image();
+      img.src = imgPath;
+      img.onload = () => {
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(img, 0, 0, W, H);
+        loading.style.display = 'none';
+      };
+      img.onerror = () => {
+        // Fallback placeholder
+        ctx.fillStyle = '#101820';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#b49a68';
+        ctx.font = '16px Inter, sans-serif';
+        ctx.fillText(`Layer ${currentLayer} not pre-rendered`, 20, 40);
+        loading.style.display = 'none';
+      };
+    }
+
+    function drawHistogram(thrVal) {
+      if (!currentManifest || !currentManifest.hist || !currentManifest.hist.log10_ppr) return;
+      const hist = currentManifest.hist.log10_ppr;
+      const counts = hist.counts;
+      const range = hist.range;
+      const W = cvsHist.width;
+      const H = cvsHist.height;
+
+      ctxHist.fillStyle = '#101820';
+      ctxHist.fillRect(0, 0, W, H);
+
+      const maxCount = Math.max(...counts);
+      const binW = W / counts.length;
+      const logThr = Math.log10(thrVal);
+
+      counts.forEach((c, i) => {
+        const binStart = range[0] + i * (range[1] - range[0]) / counts.length;
+        const barH = (c / maxCount) * (H - 6);
+        ctxHist.fillStyle = binStart >= logThr ? 'rgba(180,154,104,0.85)' : 'rgba(85,103,125,0.45)';
+        ctxHist.fillRect(i * binW, H - barH, Math.max(binW, 1), barH);
+      });
+    }
+
+    // Hover Cell Readout
+    cvs.addEventListener('mousemove', (e) => {
+      if (!currentManifest) return;
+      const rect = cvs.getBoundingClientRect();
+      const col = Math.floor(((e.clientX - rect.left) / rect.width) * currentManifest.grid_w);
+      const row = Math.floor(((e.clientY - rect.top) / rect.height) * currentManifest.grid_h);
+
+      if (col >= 0 && col < currentManifest.grid_w && row >= 0 && row < currentManifest.grid_h) {
+        const x = currentManifest.x0 + (col + 0.5) * currentManifest.cell_m;
+        const y = currentManifest.y0 - (row + 0.5) * currentManifest.cell_m;
+
+        scCell.textContent = `${col}, ${row}`;
+        scXY.textContent = `${Math.round(x)} m, ${Math.round(y)} m`;
+
+        if (currentScene.georef_ok) {
+          const dist = Math.hypot(x, y);
+          const lat = (2 * Math.atan(dist / (2 * 1737400))) * 180 / Math.PI - 90;
+          const lon = Math.atan2(x, y) * 180 / Math.PI;
+          scLatLon.textContent = `${lat.toFixed(4)}°, ${lon.toFixed(3)}°`;
+        } else {
+          scLatLon.textContent = 'georeference unverified';
+        }
+
+        scVal.textContent = currentLayer;
+        scGe.textContent = `Thr ${sliderThr.value}`;
+      }
+    });
+
+    // 4 m Real Patches Loader
+    async function loadPatchesForScene(sceneId) {
+      const gridBox = document.getElementById('patches-grid');
+      gridBox.innerHTML = '<span style="color:var(--color-silver);font-size:.78rem">Loading patch metadata...</span>';
+
+      try {
+        patchesMeta = await fetch(`${base}web_assets/preprocessing/patches/${sceneId}/patches.json`).then(r => r.json());
+        const rows = patchesMeta.rows || [];
+
+        gridBox.innerHTML = rows.slice(0, 80).map((p, idx) => `
+          <div class="patch-thumb ${idx === 0 ? 'active' : ''}" data-idx="${idx}" title="Patch #${p.patch_idx} • Pos: ${(p.positive_fraction * 100).toFixed(1)}%">
+            <canvas id="thumb-${idx}" width="64" height="64"></canvas>
+          </div>
+        `).join('');
+
+        // Draw thumbnails using patch sprite sheet
+        const sheetImg = new Image();
+        sheetImg.src = `${base}web_assets/images/patch_sheets/${sceneId}/label.png`;
+        sheetImg.onload = () => {
+          rows.slice(0, 80).forEach((p, idx) => {
+            const thumbCvs = document.getElementById(`thumb-${idx}`);
+            if (thumbCvs) {
+              const tCtx = thumbCvs.getContext('2d');
+              const sx = (idx % 10) * 64;
+              const sy = Math.floor(idx / 10) * 64;
+              tCtx.drawImage(sheetImg, sx, sy, 64, 64, 0, 0, 64, 64);
+            }
+          });
+        };
+
+        gridBox.querySelectorAll('.patch-thumb').forEach(thumb => {
+          thumb.addEventListener('click', () => {
+            gridBox.querySelectorAll('.patch-thumb').forEach(t => t.classList.remove('active'));
+            thumb.classList.add('active');
+            displaySelectedPatch(parseInt(thumb.dataset.idx, 10));
+          });
+        });
+
+        displaySelectedPatch(0);
+
+      } catch (err) {
+        gridBox.innerHTML = '<span style="color:var(--color-silver);font-size:.78rem">No patches available for this scene.</span>';
+      }
+    }
+
+    function displaySelectedPatch(idx) {
+      if (!patchesMeta || !patchesMeta.rows) return;
+      const p = patchesMeta.rows[idx];
+      const channels = ['lh', 'lv', 'ppr', 'npd', 'label'];
+
+      channels.forEach(ch => {
+        const cCvs = document.getElementById(`ch-${ch}`);
+        if (!cCvs) return;
+        const cCtx = cCvs.getContext('2d');
+        cCvs.width = 64;
+        cCvs.height = 64;
+
+        const sheet = new Image();
+        sheet.src = `${base}web_assets/images/patch_sheets/${currentScene.id}/${ch}.png`;
+        sheet.onload = () => {
+          const sx = (idx % 10) * 64;
+          const sy = Math.floor(idx / 10) * 64;
+          cCtx.drawImage(sheet, sx, sy, 64, 64, 0, 0, 64, 64);
+        };
+      });
+
+      document.getElementById('patch-readout').innerHTML = `
+        <strong>Patch #${p.patch_idx}</strong> • Positive pixel rate: <strong>${(p.positive_fraction * 100).toFixed(1)}%</strong> •
+        Valid fraction: ${(p.valid_fraction * 100).toFixed(1)}% •
+        Center cell: (${p.center_col}, ${p.center_row})
+      `;
+    }
+
+    // 512px Crops Setup
+    function initCrops() {
+      const cropList = [
+        { id: 'shackleton_centre', name: 'Shackleton Crater Centre' },
+        { id: 'zone_49', name: 'Zone 49 (Shackleton Rim)' },
+        { id: 'zone_28', name: 'Zone 28 (Shackleton Floor)' },
+        { id: 'zone_24', name: 'Zone 24 (Ridge)' },
+        { id: 'zone_6', name: 'Zone 6 (de Gerlache)' },
+        { id: 'zone_2', name: 'Zone 2 (Plains)' }
+      ];
+
+      const cropSel = document.getElementById('crop-selector');
+      cropSel.innerHTML = cropList.map((c, i) => `
+        <button class="crop-btn ${i === 0 ? 'active' : ''}" data-crop="${c.id}">${c.name}</button>
+      `).join('');
+
+      cropSel.querySelectorAll('.crop-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cropSel.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          loadCrop(btn.dataset.crop);
+        });
+      });
+
+      loadCrop(cropList[0].id);
+    }
+
+    function loadCrop(cropId) {
+      document.getElementById('crop-img-lh').src = `${base}web_assets/images/crops/${cropId}_lh.png`;
+      document.getElementById('crop-img-lv').src = `${base}web_assets/images/crops/${cropId}_lv.png`;
+      document.getElementById('crop-img-ppr').src = `${base}web_assets/images/crops/${cropId}_ppr.png`;
+      document.getElementById('crop-img-label').src = `${base}web_assets/images/crops/${cropId}_label.png`;
+
+      document.getElementById('crop-meta').textContent = `512 × 512 pixels at 4 m ground resolution (2.05 km ground swath) centered on ${cropId.replace('_', ' ')}.`;
+    }
+
+    initPreprocessing();
+  </script>
+</body>
+</html>
