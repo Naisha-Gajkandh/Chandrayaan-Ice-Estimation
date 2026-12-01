@@ -40,6 +40,8 @@
   "nav": [
     {"id": "home", "label": "Home", "href": "index.html"},
     {"id": "model1", "label": "Model 1", "href": "pages/model1.html"},
-    {"id": "preprocessing", "label": "DFSAR Preprocessing", "href": "pages/preprocessing.html"}
+    {"id": "preprocessing", "label": "DFSAR Preprocessing", "href": "pages/preprocessing.html"},
+    {"id": "merge", "label": "Merge", "href": "pages/merge.html"},
+    {"id": "ohrc", "label": "OHRC", "href": "pages/ohrc.html"}
   ]
 }

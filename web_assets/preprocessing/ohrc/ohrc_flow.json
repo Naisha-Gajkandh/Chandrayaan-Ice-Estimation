@@ -1,0 +1,435 @@
+{
+  "pipeline": "ohrc_preprocessing",
+  "title": "OHRC preprocessing (optical landing-site imagery)",
+  "instrument": {
+    "name": "OHRC (Orbiter High Resolution Camera), Chandrayaan-2 orbiter",
+    "data_type": "optical imagery, 8-bit (uint8) tiles",
+    "observations": [
+      {
+        "id": "obs1",
+        "time_utc": "2021-12-28 22:09:12.3959 to 22:09:28.7795 (about 16.38 s)",
+        "image_size": "79,796 x 12,000 px",
+        "source": "XML; notebook (size matches)"
+      },
+      {
+        "id": "obs3",
+        "name": "ch2_ohr_ncp_20241115T1525004388",
+        "pixel_res_m": 0.24,
+        "sun_elevation_deg": 0.785661,
+        "solar_incidence_deg": 89.214339,
+        "altitude_km": 93.46,
+        "image_size": "101,074 x 12,000 px",
+        "source": "XML; notebook (size matches)"
+      },
+      {
+        "id": "obs4",
+        "pixel_res_m": 0.22,
+        "sun_elevation_deg": -0.770711,
+        "solar_incidence_deg": 90.770711,
+        "altitude_km": 85.71,
+        "image_size": "101,075 x 12,000 px",
+        "source": "XML; notebook (size matches)"
+      }
+    ],
+    "stated_purpose": "Landing-site characterisation (XML)",
+    "processing_level": "Calibrated: radiometric correction with a look-up table only (XML)",
+    "auxiliary_files_not_image_data": [
+      ".oath",
+      ".oat",
+      ".lbr",
+      ".spm"
+    ],
+    "source_note": "Observation 2 image size is not stated here: the notes conflict (79,796 vs 101,074 lines). Do not show it."
+  },
+  "input": {
+    "items": [
+      "44 files: 4 .img, 12 .xml, 4 geometry .csv",
+      "Image size equals XML dimensions for all 4 observations"
+    ],
+    "source": "OHRC log L18-60, L180, L2049-2053"
+  },
+  "stages": [
+    {
+      "id": "O0",
+      "title": "Raw region check",
+      "status": "verified",
+      "input": [
+        "Observation 1 raw image"
+      ],
+      "process": [
+        "Read a 512 x 512 test region read-only; compare with the source"
+      ],
+      "output": [
+        "Exact match to source"
+      ],
+      "image": {
+        "file": "ohrc_stage0_region_check.png",
+        "status": "to generate",
+        "caption": "512 x 512 test region from observation 1."
+      },
+      "source": "OHRC log L3393-3439"
+    },
+    {
+      "id": "O1",
+      "title": "Tiling",
+      "status": "verified",
+      "input": [
+        "Full observation images (4)"
+      ],
+      "process": [
+        "Cut into 512 x 512 uint8 tiles",
+        "No resize, no normalisation",
+        "Partial edge tiles are kept",
+        "18,000 tiles planned"
+      ],
+      "output": [
+        "Tiles for all four observations"
+      ],
+      "image": {
+        "file": "ohrc_stage1_tiling.png",
+        "status": "to generate",
+        "caption": "Tile grid over one observation."
+      },
+      "source": "OHRC log L3415-3427; notebook resize_images False"
+    },
+    {
+      "id": "O2",
+      "title": "Extraction per observation",
+      "status": "verified",
+      "input": [
+        "Tile grid per observation"
+      ],
+      "process": [
+        "Write one .npy file per tile"
+      ],
+      "output": [
+        "Obs 1: 3,744 | Obs 2: 4,752 | Obs 3: 4,752 | Obs 4: 4,752 = 18,000 tiles"
+      ],
+      "image": {
+        "file": "ohrc_stage2_tiles_per_obs.png",
+        "status": "to generate",
+        "caption": "Tile count per observation."
+      },
+      "source": "OHRC log L3441-3459, L3600"
+    },
+    {
+      "id": "O3",
+      "title": "Tile quality check",
+      "status": "verified",
+      "input": [
+        "Tiles (18,000)"
+      ],
+      "process": [
+        "Check 20 sampled tiles: 20 of 20 exact",
+        "Compute statistics for all 18,000 tiles",
+        "Review flag = all-zero OR constant OR zero-pixel fraction >= 0.50"
+      ],
+      "output": [
+        "Statistics per tile",
+        "22 tiles flagged for review, all in observation 3"
+      ],
+      "image": {
+        "file": "ohrc_stage3_flagged.png",
+        "status": "to generate",
+        "caption": "Flagged tiles by observation."
+      },
+      "source": "OHRC log L3462-3478; source L4338-4351"
+    },
+    {
+      "id": "O4",
+      "title": "Audit",
+      "status": "verified",
+      "input": [
+        "Manifest and tiles"
+      ],
+      "process": [
+        "Check manifest rows against tiles"
+      ],
+      "output": [
+        "Manifest 18,000 rows",
+        "1 test tile outside the manifest",
+        "18,001 .npy files in total"
+      ],
+      "image": {
+        "file": "ohrc_stage4_audit.png",
+        "status": "to generate",
+        "caption": "Audit counts."
+      },
+      "source": "OHRC log L3567-3573"
+    },
+    {
+      "id": "O5",
+      "title": "Release",
+      "status": "verified",
+      "input": [
+        "18,000 tiles (test tile excluded)"
+      ],
+      "process": [
+        "Pack tiles into a ZIP",
+        "Run integrity checks"
+      ],
+      "output": [
+        "Tiles ZIP: 18,000 tiles, 4.286 GiB",
+        "Integrity checks PASS"
+      ],
+      "image": {
+        "file": "ohrc_stage5_release.png",
+        "status": "to generate",
+        "caption": "Release contents."
+      },
+      "source": "OHRC log L3622-3709"
+    },
+    {
+      "id": "O6",
+      "title": "Final check",
+      "status": "verified",
+      "input": [
+        "Release package"
+      ],
+      "process": [
+        "Consolidated release check"
+      ],
+      "output": [
+        "OVERALL PASS"
+      ],
+      "image": {
+        "file": "ohrc_stage6_final.png",
+        "status": "to generate",
+        "caption": "Final check result."
+      },
+      "source": "OHRC log L4142-4154"
+    }
+  ],
+  "outputs": [
+    "18,000 tile .npy files (512 x 512 uint8) plus 1 test tile",
+    "tile_manifest.csv (18,000 rows); tile_manifest_portable.csv (18,000 rows)",
+    "QC: tile_validation.csv, tile_pixel_integrity.csv, tile_quality_statistics.csv, observation_quality_summary.csv, tile_review_summary.csv, preprocessing_audit.csv, metadata_quality_findings.json",
+    "flagged_tiles_for_review.csv: 22 tiles, all in observation 3"
+  ],
+  "zero_pixel_percent": {
+    "obs1": 0.361198,
+    "obs2": 0.05007,
+    "obs3": 4.345995,
+    "obs4": 0.001912,
+    "note": "Exact values from the OHRC notebook scan, in observation order 1 to 4. Do not use 0.354, 4.265 or 0.0033."
+  },
+  "limitations": [
+    "Review flag is not a definition of invalid data (source comment L4342).",
+    "OHRC is not in the Model 2 feature stack.",
+    "OHRC alignment to DFSAR is NOT verified (merge log L11776-11845).",
+    "Background on the spacecraft and camera is not from our logs; label it as background if shown."
+  ],
+  "do_not_claim": [
+    "OHRC is aligned to DFSAR.",
+    "OHRC values are comparable to DFSAR or DEM values.",
+    "Flagged tiles are invalid data."
+  ],
+  "observations": [
+    {
+      "id": "obs1",
+      "label": "Observation 1 (2021-12-28)",
+      "image_id": "ch2_ohr_ncp_20211228T2209123959",
+      "data_xml": "ch2_ohr_ncp_20211228T2209123959_d_img_d18.xml",
+      "img_file": "ch2_ohr_ncp_20211228T2209123959_d_img_d18.img",
+      "geometry_csv": "ch2_ohr_ncp_20211228T2209123959_g_grd_d18.csv",
+      "browse_png": "ch2_ohr_ncp_20211228T2209123959_b_brw_d18.png",
+      "time_utc": "2021-12-28 22:09:12.3959 to 22:09:28.7795 (about 16.38 s)",
+      "image_size": "79,796 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": 957552000,
+      "md5": "9174c90dfbd251474ef2ccffa1f647fe",
+      "geometry_records": 96679,
+      "geometry_csv_size_bytes": 3355951,
+      "refined_corners_lat_lon": {
+        "UL": [
+          -89.923132,
+          55.564452
+        ],
+        "UR": [
+          -89.850542,
+          110.41603
+        ],
+        "LL": [
+          -89.257559,
+          233.745958
+        ],
+        "LR": [
+          -89.252796,
+          224.351932
+        ]
+      },
+      "altitude_km": "not in provided files (needs this observation's XML or metadata)",
+      "pixel_resolution_m": "not in provided files (needs this observation's XML or metadata)",
+      "sun_elevation_deg": "not in provided files (needs this observation's XML or metadata)",
+      "roll_pitch_yaw_deg": "not in provided files (needs this observation's XML or metadata)",
+      "source": "Data XML 1 (lines 35-52 of the 2021 XML); geometry XML 1; corner coordinates from the 2021 XML"
+    },
+    {
+      "id": "obs2",
+      "label": "Observation 2 (2024-11-15, 13:26)",
+      "image_id": "ch2_ohr_ncp_20241115T1326321339",
+      "data_xml": "not stated in provided files",
+      "img_file": "ch2_ohr_ncp_20241115T1326321339_d_img_d18.img",
+      "geometry_csv": "not stated in provided files",
+      "browse_png": "ch2_ohr_ncp_20241115T1326321339_b_brw_d18.png",
+      "time_utc": "2024-11-15 13:26:32.1339 to 13:26:48.5172",
+      "image_size": "79,796 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": "not in provided files (needs this observation's XML or metadata)",
+      "md5": "not in provided files (needs this observation's XML or metadata)",
+      "geometry_records": "not in provided files (needs this observation's XML or metadata)",
+      "geometry_csv_size_bytes": "not in provided files (needs this observation's XML or metadata)",
+      "refined_corners_lat_lon": "not in provided files (needs this observation's XML or metadata)",
+      "altitude_km": "not in provided files (needs this observation's XML or metadata)",
+      "pixel_resolution_m": "not in provided files (needs this observation's XML or metadata)",
+      "sun_elevation_deg": "not in provided files (needs this observation's XML or metadata)",
+      "roll_pitch_yaw_deg": "not in provided files (needs this observation's XML or metadata)",
+      "browse_size": "4,211 x 500 px (browse XML)",
+      "browse_file_size_bytes": 4918131,
+      "source": "Data XML 2 and Browse XML 2 (attachment ccfad784); geometry values not in provided files"
+    },
+    {
+      "id": "obs3",
+      "label": "Observation 3 (2024-11-15, 15:25)",
+      "image_id": "ch2_ohr_ncp_20241115T1525004388",
+      "data_xml": "not stated in provided files",
+      "img_file": "ch2_ohr_ncp_20241115T1525004388_d_img_d18.img",
+      "geometry_csv": "ch2_ohr_ncp_20241115T1525004388_g_grd_d18.csv",
+      "browse_png": "ch2_ohr_ncp_20241115T1525004388_b_brw_d18.png",
+      "time_utc": "2024-11-15 15:25:00.4388 to 15:25:16.8221",
+      "image_size": "101,074 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": 1212888000,
+      "md5": "2b57990ca37fdec9f02922dc53ad2d00",
+      "geometry_records": 122452,
+      "geometry_csv_size_bytes": 4255850,
+      "refined_corners_lat_lon": {
+        "UL": [
+          -89.196875,
+          221.909032
+        ],
+        "UR": [
+          -89.193425,
+          229.33004
+        ],
+        "LL": [
+          -89.917686,
+          105.92217
+        ],
+        "LR": [
+          -89.950601,
+          4.686608
+        ]
+      },
+      "altitude_km": 93.46,
+      "pixel_resolution_m": 0.24,
+      "sun_elevation_deg": 0.785661,
+      "sun_azimuth_deg": 242.980602,
+      "solar_incidence_deg": 89.214339,
+      "roll_pitch_yaw_deg": [
+        15.185303,
+        -11.07561,
+        0.02624
+      ],
+      "imaging_orbit": 23329,
+      "line_exposure_ms": 162.1,
+      "tdi_stages": "TDI64",
+      "detector_pixel_um": 5.2,
+      "focal_length_mm": 2080,
+      "orbit_limb": "Descending",
+      "flagged_tiles": 22,
+      "source": "Data XML 3 and Geometry XML 3 (attachment ccfad784); flagged tiles from the OHRC log"
+    },
+    {
+      "id": "obs4",
+      "label": "Observation 4 (2025-10-10, 09:42)",
+      "image_id": "ch2_ohr_ncp_20251010T0942085687",
+      "data_xml": "ch2_ohr_ncp_20251010T0942085687_d_img_d18.xml",
+      "img_file": "ch2_ohr_ncp_20251010T0942085687_d_img_d18.img",
+      "geometry_csv": "ch2_ohr_ncp_20251010T0942085687_g_grd_d18.csv",
+      "browse_png": "ch2_ohr_ncp_20251010T0942085687_b_brw_d18.png",
+      "time_utc": "2025-10-10 09:42:08.5687 to 09:42:24.9525",
+      "image_size": "101,075 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": 1212900000,
+      "md5": "0c667d6579339c192af8523602c3aab2",
+      "geometry_records": 122452,
+      "geometry_csv_size_bytes": 4255861,
+      "refined_corners_lat_lon": {
+        "UL": [
+          -89.219895,
+          218.053507
+        ],
+        "UR": [
+          -89.228375,
+          226.509641
+        ],
+        "LL": [
+          -89.928812,
+          57.548965
+        ],
+        "LR": [
+          -89.877154,
+          351.147086
+        ]
+      },
+      "altitude_km": 85.71,
+      "pixel_resolution_m": 0.22,
+      "sun_elevation_deg": -0.770711,
+      "sun_azimuth_deg": 149.773591,
+      "solar_incidence_deg": 90.770711,
+      "roll_pitch_yaw_deg": [
+        26.670542,
+        14.147646,
+        0.023855
+      ],
+      "imaging_orbit": 27338,
+      "dumping_orbit": 27344,
+      "line_exposure_ms": 162.1,
+      "tdi_stages": "TDI64",
+      "detector_pixel_um": 5.2,
+      "focal_length_mm": 2080,
+      "orbit_limb": "Descending",
+      "source": "Data XML 4 and Geometry XML 4 (attachment ccfad784)"
+    }
+  ],
+  "about_ohrc": {
+    "title": "What is OHRC?",
+    "intro": "OHRC (Orbiter High Resolution Camera) is an optical camera on India's Chandrayaan-2 orbiter. It takes high-resolution images of the lunar surface.",
+    "facts": [
+      {
+        "label": "Spacecraft",
+        "value": "Chandrayaan-2 Orbiter (from the product XML)",
+        "source": "Data XML, Chandrayaan-2 Orbiter"
+      },
+      {
+        "label": "Type",
+        "value": "Passive electro-optical imaging camera (from the product XML)",
+        "source": "Data XML, instrument section"
+      },
+      {
+        "label": "Band",
+        "value": "Visible panchromatic, 500 to 800 nm (from the product XML)",
+        "source": "Data XML, instrument section"
+      },
+      {
+        "label": "Ground sampling (stated in XML)",
+        "value": "0.25 m",
+        "source": "Data XML, instrument section"
+      },
+      {
+        "label": "Ground resolution (ISRO payload page)",
+        "value": "0.32 m, coverage 12 km x 3 km over two orbits",
+        "source": "https://www.isro.gov.in/ISRO%5FEN/chandrayaan2-payloads.html"
+      },
+      {
+        "label": "Purpose",
+        "value": "Landing-site characterisation; generating DEMs of the landing site from two look angles; supporting research after lander separation",
+        "source": "Data XML; ISRO payload page"
+      },
+      {
+        "label": "Detector and optics (from product XML)",
+        "value": "Detector pixel width 5.2 micrometres, focal length 2080 mm, TDI64",
+        "source": "Data XML 3 and 4, acquisition parameters"
+      }
+    ],
+    "note": "Two resolution figures are given: 0.32 m on the ISRO payload page and 0.25 m stated in the product XML. Both are shown; the XML value describes this data product."
+  },
+  "stages_intro": "Preprocessing steps for the OHRC dataset, from raw observations to the release package."
+}
