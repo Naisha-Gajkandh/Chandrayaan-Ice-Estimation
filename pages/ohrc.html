@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OHRC Preprocessing — Chandrayaan-2</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    html,
+    body {
+      background-color: var(--color-navy);
+      color: var(--color-moon);
+    }
+
+    .ohrc-shell {
+      position: relative;
+      flex: 1 0 auto;
+      overflow-x: clip;
+    }
+
+    /* Decorative background behind content */
+    .ohrc-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ohrc-stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0.52;
+      background-image:
+        radial-gradient(1px 1px at 7% 18%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 16% 68%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 28% 28%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 41% 14%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 48% 82%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 59% 22%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 67% 64%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 76% 38%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 84% 86%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 91% 20%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 14% 88%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 34% 52%, var(--color-silver) 50%, transparent 100%);
+    }
+
+    .ohrc-bg-ring {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: min(74vw, 760px);
+      height: min(74vw, 760px);
+      border-radius: 50%;
+      border: 1px dashed rgba(211, 223, 227, 0.12);
+      transform: translate(-50%, -50%);
+    }
+
+    .ohrc-bg-moon {
+      position: absolute;
+      top: -120px;
+      right: -120px;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      object-fit: cover;
+      opacity: 0.22;
+      border: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .ohrc-main {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-4) var(--space-12);
+    }
+
+    /* Glass card primitive */
+    .glass-card {
+      background-color: rgba(18, 28, 44, 0.74);
+      border: 1px solid rgba(211, 223, 227, 0.16);
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(5, 9, 16, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px var(--space-3);
+      border-radius: 999px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      border: 1px solid rgba(211, 223, 227, 0.3);
+      background-color: rgba(12, 20, 34, 0.72);
+      color: var(--color-ice);
+    }
+
+    .pill-badge--gold {
+      border-color: var(--color-gold);
+      background-color: var(--color-gold-tint);
+      color: var(--color-moon);
+    }
+
+    /* Opening: Spacecraft-orbit hero */
+    .ohrc-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+      align-items: center;
+      padding: var(--space-6);
+      margin-bottom: var(--space-8);
+      border-radius: 24px;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      color: var(--color-moon);
+    }
+
+    .hero-input-list {
+      margin: 0;
+      padding-left: var(--space-5);
+      color: var(--color-moon);
+      font-size: var(--text-sm);
+      max-width: var(--measure-prose);
+    }
+
+    .hero-input-source {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+    }
+
+    .hero-orbit-stage {
+      position: relative;
+      width: min(280px, 100%);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(183, 156, 98, 0.6);
+    }
+
+    .orbit-moon {
+      width: 58%;
+      height: 58%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(211, 223, 227, 0.28);
+      box-shadow: 0 0 28px rgba(12, 20, 34, 0.9);
+    }
+
+    @keyframes spacecraftOrbit {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .orbit-track {
+      position: absolute;
+      inset: 8px;
+      animation: spacecraftOrbit 24s linear infinite;
+      pointer-events: none;
+    }
+
+    .orbit-craft {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      width: 32px;
+      height: 32px;
+      margin-left: -16px;
+      color: var(--color-gold);
+      filter: drop-shadow(0 0 6px rgba(183, 156, 98, 0.45));
+    }
+
+    /* Instrument + Flow Numbers grid */
+    .ohrc-panels-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+      margin-bottom: var(--space-8);
+      align-items: start;
+    }
+
+    .ohrc-col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      min-width: 0;
+    }
+
+    .about-intro {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      line-height: var(--leading-normal);
+      max-width: var(--measure-prose);
+    }
+
+    .about-facts {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin: 0;
+      max-width: none;
+    }
+
+    .about-fact-item {
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.12);
+    }
+
+    .about-fact-item dt {
+      margin: 0 0 2px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-ice);
+    }
+
+    .about-fact-item dd {
+      margin: 0 0 4px;
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      overflow-wrap: anywhere;
+    }
+
+    .about-fact-source {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      overflow-wrap: anywhere;
+    }
+
+    .stages-intro-line {
+      margin: calc(-1 * var(--space-2)) 0 var(--space-5);
+      font-size: var(--text-sm);
+      color: var(--color-silver);
+      max-width: var(--measure-prose);
+    }
+
+    .ohrc-panel {
+      padding: var(--space-5);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      min-width: 0;
+    }
+
+    .ohrc-panel h2 {
+      margin: 0;
+      font-size: var(--text-lg);
+      color: var(--color-moon);
+    }
+
+    .inst-meta {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+    }
+
+    .inst-meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.12);
+    }
+
+    .inst-meta-key {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-silver);
+    }
+
+    .inst-obs-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .inst-obs-item {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 16px;
+      background-color: rgba(12, 20, 34, 0.68);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+
+    .inst-obs-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-ice);
+    }
+
+    .inst-obs-specs {
+      margin: 0;
+      padding-left: var(--space-4);
+      font-size: var(--text-xs);
+      color: var(--color-moon);
+      max-width: none;
+    }
+
+    .inst-obs-specs li {
+      margin-bottom: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    .inst-note-aside {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 16px;
+      border-left: 3px solid var(--color-gold);
+      background-color: rgba(12, 20, 34, 0.72);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+    }
+
+    /* Charts & flagged count */
+    .chart-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.12);
+    }
+
+    .chart-block:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .chart-head h3 {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-ice);
+    }
+
+    .chart-total {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-moon);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-rows {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 60px minmax(0, 1fr) auto;
+      gap: var(--space-2);
+      align-items: center;
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-label {
+      color: var(--color-silver);
+      font-family: var(--font-mono);
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background-color: rgba(12, 20, 34, 0.78);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background-color: var(--color-gold);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.65s ease-out;
+    }
+
+    .bar-fill--ice {
+      background-color: var(--color-ice);
+    }
+
+    .bar-val {
+      color: var(--color-moon);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .flagged-highlight {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      border-radius: 18px;
+      border: 1px solid var(--color-gold);
+      background-color: var(--color-gold-tint);
+    }
+
+    .flagged-count-num {
+      font-family: var(--font-serif);
+      font-size: var(--text-2xl);
+      font-weight: 600;
+      line-height: 1;
+      color: var(--color-moon);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .flagged-count-desc {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+    }
+
+    .outputs-summary-list {
+      margin: 0;
+      padding-left: var(--space-4);
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      max-width: none;
+    }
+
+    .outputs-summary-list li {
+      margin-bottom: 4px;
+      color: var(--color-moon);
+      overflow-wrap: anywhere;
+    }
+
+    /* Vertical Descent Timeline (O0 to O6) */
+    .descent-section {
+      margin-bottom: var(--space-8);
+    }
+
+    .descent-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-bottom: var(--space-5);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--color-border-subtle);
+    }
+
+    .descent-head h2 {
+      margin: 0;
+    }
+
+    .descent-hint {
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+    }
+
+    .descent-timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      padding-left: var(--space-6);
+    }
+
+    .descent-rail-track {
+      position: absolute;
+      left: 11px;
+      top: 18px;
+      bottom: 18px;
+      width: 2px;
+      background-color: rgba(211, 223, 227, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .descent-rail-fill {
+      width: 100%;
+      height: 100%;
+      background-color: var(--color-gold);
+      transform-origin: top center;
+      transform: scaleY(0);
+      transition: transform 0.15s ease-out;
+    }
+
+    .descent-card {
+      position: relative;
+      padding: var(--space-5);
+      border-radius: 22px;
+      cursor: pointer;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.35s ease-out, transform 0.35s ease-out, border-color var(--transition-fast);
+    }
+
+    .descent-card.is-reveal-pending {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    .descent-card:hover,
+    .descent-card.is-active {
+      border-color: var(--color-gold);
+    }
+
+    .descent-node-dot {
+      position: absolute;
+      left: calc(-1 * var(--space-6) + 5px);
+      top: 24px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: var(--color-navy);
+      border: 2px solid var(--color-ice);
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .descent-card.is-active .descent-node-dot {
+      background-color: var(--color-gold);
+      border-color: var(--color-moon);
+    }
+
+    .descent-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .descent-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .descent-id {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-ice);
+      padding: 2px var(--space-2);
+      border-radius: 999px;
+      border: 1px solid rgba(211, 223, 227, 0.25);
+      background-color: rgba(12, 20, 34, 0.72);
+    }
+
+    .descent-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--text-lg);
+      color: var(--color-moon);
+    }
+
+    .descent-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+    }
+
+    .descent-col {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 16px;
+      background-color: rgba(12, 20, 34, 0.65);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      min-width: 0;
+    }
+
+    .descent-col h4 {
+      margin: 0 0 var(--space-2);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-ice);
+    }
+
+    .descent-col ul {
+      margin: 0;
+      padding-left: var(--space-4);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      max-width: none;
+    }
+
+    .descent-col li {
+      margin-bottom: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .descent-col li:last-child {
+      margin-bottom: 0;
+    }
+
+    .descent-media-wrap {
+      margin-bottom: var(--space-3);
+    }
+
+    .descent-card:not(.is-expanded) .descent-placeholder {
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      text-align: left;
+    }
+
+    .descent-card:not(.is-expanded) .descent-placeholder-file {
+      margin: 0;
+      font-size: var(--text-xs);
+    }
+
+    .descent-card:not(.is-expanded) .descent-placeholder-cap {
+      display: none;
+    }
+
+    .descent-placeholder {
+      padding: var(--space-4);
+      border-radius: 16px;
+      border: 1px dashed rgba(211, 223, 227, 0.28);
+      background-color: rgba(12, 20, 34, 0.6);
+      text-align: center;
+    }
+
+    .descent-placeholder-file {
+      margin: var(--space-2) 0 4px;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--color-ice);
+      overflow-wrap: anywhere;
+    }
+
+    .descent-placeholder-cap {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+    }
+
+    .descent-media-img {
+      width: 100%;
+      max-height: 50vh;
+      object-fit: contain;
+      border-radius: 16px;
+      border: 1px solid rgba(211, 223, 227, 0.2);
+    }
+
+    .descent-note-box {
+      margin: var(--space-3) 0;
+      padding: var(--space-3) var(--space-4);
+      border-radius: 14px;
+      border-left: 3px solid var(--color-gold);
+      background-color: rgba(12, 20, 34, 0.78);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+    }
+
+    .descent-note-box[hidden] {
+      display: none;
+    }
+
+    .descent-source {
+      margin: 0;
+      padding-top: var(--space-2);
+      border-top: 1px solid rgba(211, 223, 227, 0.14);
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+    }
+
+    /* Observations section */
+    .obs-section {
+      margin-bottom: var(--space-8);
+    }
+
+    .obs-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+      margin-bottom: var(--space-4);
+    }
+
+    .obs-card {
+      padding: var(--space-5);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .obs-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .obs-card-head h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--text-md);
+      color: var(--color-moon);
+    }
+
+    .obs-card-id {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--color-ice);
+    }
+
+    .obs-dl {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      margin: 0;
+      max-width: none;
+    }
+
+    .obs-dl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-bottom: var(--space-1);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.08);
+      min-width: 0;
+    }
+
+    .obs-dl-row dt {
+      margin: 0;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-silver);
+    }
+
+    .obs-dl-row dd {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-moon);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .obs-dl-row dd.is-muted {
+      color: var(--color-silver);
+      font-style: italic;
+    }
+
+    .obs-card-source {
+      margin: auto 0 0;
+      padding-top: var(--space-2);
+      border-top: 1px solid rgba(211, 223, 227, 0.12);
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      overflow-wrap: anywhere;
+    }
+
+    /* Limitations section */
+    .ohrc-limitations {
+      padding: var(--space-5);
+      border-radius: 22px;
+      border-left: 3px solid var(--color-gold);
+    }
+
+    .ohrc-limitations h2 {
+      margin: 0 0 var(--space-3);
+      font-size: var(--text-lg);
+      color: var(--color-moon);
+    }
+
+    .ohrc-limitations ul {
+      margin: 0;
+      padding-left: var(--space-5);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      max-width: var(--measure-prose);
+    }
+
+    .ohrc-limitations li {
+      margin-bottom: var(--space-2);
+    }
+
+    /* Floating Back to top button */
+    .back-to-top {
+      position: fixed;
+      right: var(--space-4);
+      bottom: var(--space-4);
+      z-index: var(--z-sticky);
+      padding: var(--space-2) var(--space-4);
+      border-radius: 999px;
+      border: 1px solid var(--color-gold);
+      background-color: rgba(18, 28, 44, 0.9);
+      color: var(--color-moon);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(5, 9, 16, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+    }
+
+    .back-to-top.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .back-to-top:hover {
+      background-color: var(--color-gold-tint);
+      color: var(--color-ice);
+    }
+
+    @media (min-width: 768px) {
+      .ohrc-main {
+        padding: var(--space-8) var(--space-6) var(--space-12);
+      }
+
+      .ohrc-hero {
+        grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.75fr);
+      }
+
+      .ohrc-panels-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .descent-cols {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .obs-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orbit-track {
+        animation: none;
+      }
+
+      .descent-card.is-reveal-pending {
+        opacity: 1;
+        transform: none;
+      }
+
+      .bar-fill,
+      .descent-rail-fill,
+      .descent-card,
+      .back-to-top {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="nav"></div>
+  <div id="disclaimer"></div>
+
+  <div class="ohrc-shell">
+    <div class="ohrc-bg" aria-hidden="true">
+      <div class="ohrc-stars"></div>
+      <div class="ohrc-bg-ring"></div>
+      <img class="ohrc-bg-moon" src="../assets/moon/moon_color_2k.jpg" alt="">
+    </div>
+
+    <main id="main-content" class="ohrc-main">
+      <div id="ohrc-status-region" aria-live="polite" class="sr-only"></div>
+
+      <div id="ohrc-error-box" class="glass-card ohrc-panel" hidden>
+        <p id="ohrc-error-msg"></p>
+      </div>
+
+      <!-- Opening: Spacecraft-orbit hero -->
+      <section class="glass-card ohrc-hero" id="ohrc-hero" aria-labelledby="ohrc-title" hidden>
+        <div class="hero-copy">
+          <span class="pill-badge pill-badge--gold" id="hero-badge"></span>
+          <h1 id="ohrc-title"></h1>
+          <ul class="hero-input-list" id="hero-input-list"></ul>
+          <p class="hero-input-source" id="hero-input-source"></p>
+        </div>
+        <div class="hero-orbit-stage" aria-hidden="true">
+          <span class="orbit-ring"></span>
+          <img class="orbit-moon" src="../assets/moon/moon_color_2k.jpg" alt="">
+          <div class="orbit-track" id="orbit-track">
+            <svg class="orbit-craft" viewBox="0 0 32 32" fill="none">
+              <rect x="11" y="10" width="10" height="12" rx="2" fill="currentColor"/>
+              <path d="M2 14h8v4H2zM22 14h8v4h-8z" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="16" cy="24" r="2" fill="#ece8de"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Intro, Instrument & Flow Numbers -->
+      <section class="ohrc-panels-grid" id="ohrc-panels" aria-label="OHRC overview, instrument specifications, and tile counts" hidden>
+        <div class="ohrc-col-stack">
+          <article class="glass-card ohrc-panel" id="about-ohrc-panel" aria-labelledby="about-ohrc-heading">
+            <h2 id="about-ohrc-heading">What is OHRC?</h2>
+            <p class="about-intro" id="about-ohrc-intro"></p>
+            <dl class="about-facts" id="about-ohrc-facts"></dl>
+            <p class="inst-note-aside" id="about-ohrc-note"></p>
+          </article>
+
+          <article class="glass-card ohrc-panel" aria-labelledby="inst-heading">
+            <h2 id="inst-heading">The instrument</h2>
+            <div class="inst-meta" id="inst-meta"></div>
+            <div class="inst-obs-list" id="inst-obs-list"></div>
+            <p class="inst-note-aside">Spacecraft and camera background is not from project logs</p>
+          </article>
+        </div>
+
+        <div class="ohrc-col-stack">
+          <article class="glass-card ohrc-panel" id="flow-numbers-panel" aria-labelledby="flow-nums-heading">
+            <h2 id="flow-nums-heading">Flow numbers</h2>
+
+            <div class="chart-block">
+              <div class="chart-head">
+                <h3>Tile counts</h3>
+                <span class="chart-total" id="tile-total-label"></span>
+              </div>
+              <div class="bar-rows" id="tile-chart-rows"></div>
+            </div>
+
+            <div class="chart-block">
+              <div class="chart-head">
+                <h3>Zero-pixel percent</h3>
+              </div>
+              <div class="bar-rows" id="zero-chart-rows"></div>
+            </div>
+
+            <div class="flagged-highlight" id="flagged-highlight">
+              <span class="flagged-count-num" id="flagged-count-num"></span>
+              <p class="flagged-count-desc" id="flagged-count-desc"></p>
+            </div>
+
+            <div class="chart-block">
+              <div class="chart-head">
+                <h3>Outputs</h3>
+              </div>
+              <ul class="outputs-summary-list" id="outputs-summary-list"></ul>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Vertical descent timeline -->
+      <section class="descent-section" id="descent-section" aria-labelledby="descent-heading" hidden>
+        <div class="descent-head">
+          <h2 id="descent-heading">Descent timeline</h2>
+          <span class="descent-hint">Click a stage to expand · Arrow keys move between stages · N toggles stage note</span>
+        </div>
+        <p class="stages-intro-line" id="stages-intro-line"></p>
+        <div class="descent-timeline" id="descent-timeline">
+          <div class="descent-rail-track" aria-hidden="true">
+            <div class="descent-rail-fill" id="descent-rail-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Observations -->
+      <section class="obs-section" id="observations-section" aria-labelledby="obs-heading" hidden>
+        <div class="descent-head">
+          <h2 id="obs-heading">Observations</h2>
+        </div>
+        <div class="obs-grid" id="obs-grid"></div>
+      </section>
+
+      <!-- Limitations -->
+      <section class="glass-card ohrc-limitations" id="limitations-section" aria-labelledby="lim-heading" hidden>
+        <h2 id="lim-heading">Limitations</h2>
+        <ul id="limitations-list"></ul>
+      </section>
+    </main>
+  </div>
+
+  <button type="button" class="back-to-top" id="back-to-top-btn">Back to top</button>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import { initNav } from '../js/nav.js';
+
+    initNav('nav', 'disclaimer', 'ohrc');
+
+    const OHRC_JSON_URL = '../web_assets/preprocessing/ohrc/ohrc_flow.json';
+    const OHRC_IMG_DIR = '../web_assets/images/ohrc/';
+    const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const state = {
+      stages: [],
+      activeIndex: 0
+    };
+
+    const statusRegion = document.getElementById('ohrc-status-region');
+    const errorBox = document.getElementById('ohrc-error-box');
+    const errorMsg = document.getElementById('ohrc-error-msg');
+    const heroSection = document.getElementById('ohrc-hero');
+    const heroBadge = document.getElementById('hero-badge');
+    const heroTitle = document.getElementById('ohrc-title');
+    const heroInputList = document.getElementById('hero-input-list');
+    const heroInputSource = document.getElementById('hero-input-source');
+
+    const panelsGrid = document.getElementById('ohrc-panels');
+    const aboutOhrcPanel = document.getElementById('about-ohrc-panel');
+    const aboutOhrcHeading = document.getElementById('about-ohrc-heading');
+    const aboutOhrcIntro = document.getElementById('about-ohrc-intro');
+    const aboutOhrcFacts = document.getElementById('about-ohrc-facts');
+    const aboutOhrcNote = document.getElementById('about-ohrc-note');
+    const instMeta = document.getElementById('inst-meta');
+    const instObsList = document.getElementById('inst-obs-list');
+    const flowPanel = document.getElementById('flow-numbers-panel');
+    const tileTotalLabel = document.getElementById('tile-total-label');
+    const tileChartRows = document.getElementById('tile-chart-rows');
+    const zeroChartRows = document.getElementById('zero-chart-rows');
+    const flaggedCountNum = document.getElementById('flagged-count-num');
+    const flaggedCountDesc = document.getElementById('flagged-count-desc');
+    const outputsSummaryList = document.getElementById('outputs-summary-list');
+
+    const descentSection = document.getElementById('descent-section');
+    const stagesIntroLine = document.getElementById('stages-intro-line');
+    const descentTimeline = document.getElementById('descent-timeline');
+    const descentRailFill = document.getElementById('descent-rail-fill');
+    const obsSection = document.getElementById('observations-section');
+    const obsGrid = document.getElementById('obs-grid');
+    const limitationsSection = document.getElementById('limitations-section');
+    const limitationsList = document.getElementById('limitations-list');
+    const backToTopBtn = document.getElementById('back-to-top-btn');
+
+    function toArray(val) {
+      if (Array.isArray(val)) return val;
+      if (val === undefined || val === null || val === '') return [];
+      return [String(val)];
+    }
+
+    function renderHero(data) {
+      heroBadge.textContent = data.instrument?.name || data.pipeline || '';
+      heroTitle.textContent = data.title || '';
+
+      heroInputList.innerHTML = '';
+      for (const item of toArray(data.input?.items)) {
+        const li = document.createElement('li');
+        li.textContent = String(item);
+        heroInputList.appendChild(li);
+      }
+
+      heroInputSource.textContent = data.input?.source || '';
+    }
+
+    function addMetaRow(container, key, value) {
+      if (!value) return;
+      const row = document.createElement('div');
+      row.className = 'inst-meta-row';
+      const kSpan = document.createElement('span');
+      kSpan.className = 'inst-meta-key';
+      kSpan.textContent = key;
+      const vSpan = document.createElement('span');
+      vSpan.textContent = value;
+      row.append(kSpan, vSpan);
+      container.appendChild(row);
+    }
+
+    function renderAboutOhrc(data) {
+      const about = data.about_ohrc;
+      if (!about) {
+        aboutOhrcPanel.hidden = true;
+        return;
+      }
+      aboutOhrcPanel.hidden = false;
+      aboutOhrcHeading.textContent = about.title || '';
+      aboutOhrcIntro.textContent = about.intro || '';
+
+      aboutOhrcFacts.innerHTML = '';
+      for (const fact of toArray(about.facts)) {
+        const wrap = document.createElement('div');
+        wrap.className = 'about-fact-item';
+
+        const dt = document.createElement('dt');
+        dt.textContent = fact.label || '';
+
+        const dd = document.createElement('dd');
+        dd.textContent = fact.value || '';
+
+        const src = document.createElement('p');
+        src.className = 'about-fact-source';
+        src.textContent = fact.source || '';
+
+        wrap.append(dt, dd, src);
+        aboutOhrcFacts.appendChild(wrap);
+      }
+
+      aboutOhrcNote.textContent = about.note || '';
+      aboutOhrcNote.hidden = !about.note;
+    }
+
+    function renderInstrumentPanel(data) {
+      const inst = data.instrument || {};
+      instMeta.innerHTML = '';
+
+      addMetaRow(instMeta, 'Instrument', inst.name);
+      addMetaRow(instMeta, 'Data type', inst.data_type);
+      addMetaRow(instMeta, 'Stated purpose', inst.stated_purpose);
+      addMetaRow(instMeta, 'Processing level', inst.processing_level);
+      if (Array.isArray(inst.auxiliary_files_not_image_data) && inst.auxiliary_files_not_image_data.length > 0) {
+        addMetaRow(instMeta, 'Auxiliary files (not image data)', inst.auxiliary_files_not_image_data.join(', '));
+      }
+
+      // Build observations 1..4; obs2 must explicitly show "not shown: sources conflict"
+      const obsById = new Map();
+      for (const o of toArray(inst.observations)) {
+        if (o && o.id) obsById.set(o.id, o);
+      }
+      const fullObsById = new Map();
+      for (const o of toArray(data.observations)) {
+        if (o && o.id) fullObsById.set(o.id, o);
+      }
+
+      const orderedIds = ['obs1', 'obs2', 'obs3', 'obs4'];
+      instObsList.innerHTML = '';
+
+      orderedIds.forEach((oid) => {
+        const obs = obsById.get(oid) || { id: oid };
+        const fullObs = fullObsById.get(oid) || {};
+        const box = document.createElement('div');
+        box.className = 'inst-obs-item';
+
+        const head = document.createElement('div');
+        head.className = 'inst-obs-head';
+
+        const idSpan = document.createElement('span');
+        idSpan.textContent = obs.id;
+        head.appendChild(idSpan);
+
+        const imageId = obs.name || fullObs.image_id;
+        if (imageId) {
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = imageId;
+          head.appendChild(nameSpan);
+        }
+
+        box.appendChild(head);
+
+        const specs = document.createElement('ul');
+        specs.className = 'inst-obs-specs';
+
+        if (oid === 'obs2') {
+          const li = document.createElement('li');
+          li.textContent = 'Image size: not shown: sources conflict';
+          specs.appendChild(li);
+        } else {
+          if (obs.time_utc) {
+            const li = document.createElement('li');
+            li.textContent = `Time (UTC): ${obs.time_utc}`;
+            specs.appendChild(li);
+          }
+          if (obs.pixel_res_m !== undefined) {
+            const li = document.createElement('li');
+            li.textContent = `Pixel resolution: ${obs.pixel_res_m} m`;
+            specs.appendChild(li);
+          }
+          if (obs.sun_elevation_deg !== undefined) {
+            const li = document.createElement('li');
+            const elev = obs.sun_elevation_deg > 0 ? `+${obs.sun_elevation_deg}` : String(obs.sun_elevation_deg);
+            li.textContent = `Sun elevation: ${elev} deg`;
+            specs.appendChild(li);
+          }
+          if (obs.solar_incidence_deg !== undefined) {
+            const li = document.createElement('li');
+            li.textContent = `Solar incidence: ${obs.solar_incidence_deg} deg`;
+            specs.appendChild(li);
+          }
+          if (obs.altitude_km !== undefined) {
+            const li = document.createElement('li');
+            li.textContent = `Altitude: ${obs.altitude_km} km`;
+            specs.appendChild(li);
+          }
+          if (obs.image_size) {
+            const li = document.createElement('li');
+            li.textContent = `Image size: ${obs.image_size}`;
+            specs.appendChild(li);
+          }
+          if (obs.source) {
+            const li = document.createElement('li');
+            li.textContent = `Source: ${obs.source}`;
+            specs.appendChild(li);
+          }
+        }
+
+        box.appendChild(specs);
+        instObsList.appendChild(box);
+      });
+    }
+
+    function createBarRow(label, displayValue, ratio, isIce = false) {
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'bar-label';
+      lbl.textContent = label;
+
+      const track = document.createElement('div');
+      track.className = 'bar-track';
+
+      const fill = document.createElement('div');
+      fill.className = `bar-fill ${isIce ? 'bar-fill--ice' : ''}`;
+      fill.dataset.scale = String(Math.max(0.02, Math.min(1, ratio)));
+      if (REDUCED_MOTION) {
+        fill.style.transform = `scaleX(${fill.dataset.scale})`;
+      }
+      track.appendChild(fill);
+
+      const val = document.createElement('span');
+      val.className = 'bar-val';
+      val.textContent = displayValue;
+
+      row.append(lbl, track, val);
+      return row;
+    }
+
+    function renderFlowCharts(data) {
+      const stages = Array.isArray(data.stages) ? data.stages : [];
+
+      // Tile counts parsed from O2 output line: "Obs 1: 3,744 | Obs 2: 4,752 | Obs 3: 4,752 | Obs 4: 4,752 = 18,000 tiles"
+      const o2 = stages.find((s) => s.id === 'O2');
+      const o2Line = o2 && Array.isArray(o2.output) ? o2.output[0] : '';
+      const obsMatches = Array.from(o2Line.matchAll(/Obs\s*(\d+):\s*([\d,]+)/gi));
+      const totalMatch = o2Line.match(/=\s*([\d,]+)\s*tiles/i);
+
+      tileChartRows.innerHTML = '';
+      if (obsMatches.length > 0) {
+        const numericVals = obsMatches.map((m) => Number(m[2].replace(/,/g, '')));
+        const maxTile = Math.max(...numericVals, 1);
+
+        obsMatches.forEach((m, idx) => {
+          tileChartRows.appendChild(
+            createBarRow(`obs${m[1]}`, m[2], numericVals[idx] / maxTile, false)
+          );
+        });
+      }
+      tileTotalLabel.textContent = totalMatch ? `Total: ${totalMatch[1]}` : '';
+
+      // Zero-pixel percentages directly from zero_pixel_percent
+      const zp = data.zero_pixel_percent || {};
+      const zpKeys = ['obs1', 'obs2', 'obs3', 'obs4'].filter((k) => zp[k] !== undefined);
+      const maxZp = Math.max(...zpKeys.map((k) => Number(zp[k])), 0.0001);
+
+      zeroChartRows.innerHTML = '';
+      zpKeys.forEach((k) => {
+        zeroChartRows.appendChild(
+          createBarRow(k, `${zp[k]}%`, Number(zp[k]) / maxZp, true)
+        );
+      });
+
+      // Flagged tiles from O3 output / outputs
+      const o3 = stages.find((s) => s.id === 'O3');
+      const flagText = (o3 && Array.isArray(o3.output) && o3.output.find((t) => /flagged/i.test(t))) ||
+        toArray(data.outputs).find((t) => /flagged/i.test(t)) || '';
+      const numMatch = flagText.match(/\b(\d+)\b/);
+      flaggedCountNum.textContent = numMatch ? numMatch[1] : '';
+      flaggedCountDesc.textContent = flagText;
+
+      outputsSummaryList.innerHTML = '';
+      for (const out of toArray(data.outputs)) {
+        const li = document.createElement('li');
+        li.textContent = String(out);
+        outputsSummaryList.appendChild(li);
+      }
+
+      // Animate chart bars once when visible
+      if (!REDUCED_MOTION && 'IntersectionObserver' in window) {
+        const chartObserver = new IntersectionObserver(
+          (entries, obs) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                flowPanel.querySelectorAll('.bar-fill').forEach((bar) => {
+                  bar.style.transform = `scaleX(${bar.dataset.scale || '1'})`;
+                });
+                obs.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.15 }
+        );
+        chartObserver.observe(flowPanel);
+      } else {
+        flowPanel.querySelectorAll('.bar-fill').forEach((bar) => {
+          bar.style.transform = `scaleX(${bar.dataset.scale || '1'})`;
+        });
+      }
+    }
+
+    function buildDescentColumn(heading, items) {
+      const col = document.createElement('div');
+      col.className = 'descent-col';
+      const h4 = document.createElement('h4');
+      h4.textContent = heading;
+      const ul = document.createElement('ul');
+      for (const txt of toArray(items)) {
+        const li = document.createElement('li');
+        li.textContent = String(txt);
+        ul.appendChild(li);
+      }
+      col.append(h4, ul);
+      return col;
+    }
+
+    function createImageOrPlaceholder(image) {
+      const wrap = document.createElement('div');
+      wrap.className = 'descent-media-wrap';
+      if (!image) return wrap;
+
+      const makePlaceholder = () => {
+        const ph = document.createElement('div');
+        ph.className = 'descent-placeholder';
+
+        const pill = document.createElement('span');
+        pill.className = 'pill-badge pill-badge--gold';
+        pill.textContent = 'to generate';
+
+        const fileP = document.createElement('p');
+        fileP.className = 'descent-placeholder-file';
+        fileP.textContent = image.file || '';
+
+        const capP = document.createElement('p');
+        capP.className = 'descent-placeholder-cap';
+        capP.textContent = image.caption || '';
+
+        ph.append(pill, fileP, capP);
+        return ph;
+      };
+
+      if (image.status === 'available' && image.file) {
+        const img = document.createElement('img');
+        img.className = 'descent-media-img';
+        img.src = `${OHRC_IMG_DIR}${encodeURIComponent(image.file)}`;
+        img.alt = image.caption || image.file;
+        img.addEventListener('error', () => {
+          wrap.innerHTML = '';
+          wrap.appendChild(makePlaceholder());
+        });
+        wrap.appendChild(img);
+      } else {
+        wrap.appendChild(makePlaceholder());
+      }
+
+      return wrap;
+    }
+
+    function setActiveStage(index, shouldFocus = false) {
+      if (index < 0 || index >= state.stages.length) return;
+      state.activeIndex = index;
+
+      const cards = descentTimeline.querySelectorAll('.descent-card');
+      cards.forEach((card, i) => {
+        const active = i === index;
+        card.classList.toggle('is-active', active);
+        if (active && shouldFocus) {
+          card.focus({ preventScroll: false });
+        }
+      });
+
+      const st = state.stages[index];
+      statusRegion.textContent = `${st.id}: ${st.title}`;
+    }
+
+    function toggleStageExpanded(card, idx) {
+      const next = !card.classList.contains('is-expanded');
+      card.classList.toggle('is-expanded', next);
+      card.setAttribute('aria-expanded', String(next));
+      setActiveStage(idx, false);
+    }
+
+    function renderDescentTimeline(stages) {
+      Array.from(descentTimeline.querySelectorAll('.descent-card')).forEach((el) => el.remove());
+
+      stages.forEach((stage, idx) => {
+        const card = document.createElement('article');
+        card.className = 'glass-card descent-card';
+        if (!REDUCED_MOTION) {
+          card.classList.add('is-reveal-pending');
+        }
+        card.id = `stage-${stage.id}`;
+        card.dataset.stageIndex = String(idx);
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-expanded', 'false');
+
+        const dot = document.createElement('span');
+        dot.className = 'descent-node-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        card.appendChild(dot);
+
+        const head = document.createElement('header');
+        head.className = 'descent-card-head';
+
+        const titleGroup = document.createElement('div');
+        titleGroup.className = 'descent-title-group';
+
+        const idSpan = document.createElement('span');
+        idSpan.className = 'descent-id';
+        idSpan.textContent = stage.id;
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'descent-title';
+        titleEl.textContent = stage.title;
+
+        titleGroup.append(idSpan, titleEl);
+
+        const pill = document.createElement('span');
+        pill.className = `pill-badge ${stage.status === 'verified' ? '' : 'pill-badge--gold'}`;
+        pill.textContent = stage.status || 'to generate';
+
+        head.append(titleGroup, pill);
+        card.appendChild(head);
+
+        const cols = document.createElement('div');
+        cols.className = 'descent-cols';
+        cols.append(
+          buildDescentColumn('Input', stage.input),
+          buildDescentColumn('Process', stage.process),
+          buildDescentColumn('Output', stage.output)
+        );
+        card.appendChild(cols);
+
+        const extra = document.createElement('div');
+        extra.className = 'descent-extra';
+        extra.appendChild(createImageOrPlaceholder(stage.image));
+        card.appendChild(extra);
+
+        if (stage.note) {
+          const noteBox = document.createElement('div');
+          noteBox.className = 'descent-note-box';
+          noteBox.hidden = true;
+          noteBox.textContent = String(stage.note);
+          card.appendChild(noteBox);
+        }
+
+        if (stage.source) {
+          const srcP = document.createElement('p');
+          srcP.className = 'descent-source';
+          srcP.textContent = stage.source;
+          card.appendChild(srcP);
+        }
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('a, button')) return;
+          toggleStageExpanded(card, idx);
+        });
+
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleStageExpanded(card, idx);
+          }
+        });
+
+        descentTimeline.appendChild(card);
+      });
+
+      // Scroll-triggered fade-in and vertical descent rail fill
+      const cards = Array.from(descentTimeline.querySelectorAll('.descent-card'));
+      if (!REDUCED_MOTION && 'IntersectionObserver' in window) {
+        const revealObs = new IntersectionObserver(
+          (entries, obs) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.remove('is-reveal-pending');
+                obs.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.1, rootMargin: '0px 0px -30px 0px' }
+        );
+        cards.forEach((c) => revealObs.observe(c));
+      } else {
+        cards.forEach((c) => c.classList.remove('is-reveal-pending'));
+      }
+
+      function updateScrollEffects() {
+        const scrollY = window.scrollY;
+        backToTopBtn.classList.toggle('is-visible', scrollY > 260);
+
+        if (cards.length > 0) {
+          const firstTop = cards[0].getBoundingClientRect().top + scrollY;
+          const lastBottom = cards[cards.length - 1].getBoundingClientRect().bottom + scrollY;
+          const span = Math.max(1, lastBottom - firstTop - window.innerHeight * 0.4);
+          const progress = Math.min(1, Math.max(0, (scrollY + window.innerHeight * 0.3 - firstTop) / span));
+          descentRailFill.style.transform = `scaleY(${progress.toFixed(4)})`;
+        }
+      }
+
+      let ticking = false;
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            updateScrollEffects();
+            ticking = false;
+          });
+        },
+        { passive: true }
+      );
+      updateScrollEffects();
+    }
+
+    function isMissingMeta(val) {
+      return typeof val === 'string' && (/^not stated in provided files/i.test(val) || /^not in provided files/i.test(val));
+    }
+
+    function appendObsRow(dl, labelText, value, muted = false) {
+      const row = document.createElement('div');
+      row.className = 'obs-dl-row';
+      const dt = document.createElement('dt');
+      dt.textContent = labelText;
+      const dd = document.createElement('dd');
+      if (muted || isMissingMeta(value)) {
+        dd.className = 'is-muted';
+        dd.textContent = 'not stated in provided files';
+      } else {
+        dd.textContent = String(value);
+      }
+      row.append(dt, dd);
+      dl.appendChild(row);
+    }
+
+    function renderObservations(data) {
+      const rawObs = Array.isArray(data.observations) ? data.observations : [];
+      const order = ['obs1', 'obs2', 'obs3', 'obs4'];
+      const sorted = [...rawObs].sort((a, b) => {
+        const ia = order.indexOf(a.id);
+        const ib = order.indexOf(b.id);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      obsGrid.innerHTML = '';
+      sorted.forEach((obs) => {
+        const card = document.createElement('article');
+        card.className = 'glass-card obs-card';
+
+        const head = document.createElement('header');
+        head.className = 'obs-card-head';
+        const h3 = document.createElement('h3');
+        h3.textContent = obs.label || obs.id || '';
+        const idEl = document.createElement('span');
+        idEl.className = 'obs-card-id';
+        idEl.textContent = obs.image_id || '';
+        head.append(h3, idEl);
+        card.appendChild(head);
+
+        const dl = document.createElement('dl');
+        dl.className = 'obs-dl';
+
+        appendObsRow(dl, 'img_file', obs.img_file);
+        if (obs.data_xml !== null && obs.data_xml !== undefined) {
+          appendObsRow(dl, 'data_xml', obs.data_xml);
+        }
+        if (obs.geometry_csv !== null && obs.geometry_csv !== undefined) {
+          appendObsRow(dl, 'geometry_csv', obs.geometry_csv);
+        }
+        appendObsRow(dl, 'browse_png', obs.browse_png);
+        appendObsRow(dl, 'time_utc', obs.time_utc);
+        appendObsRow(dl, 'image_size', obs.image_size);
+        if (obs.browse_size) {
+          appendObsRow(dl, 'browse_size', obs.browse_size);
+        }
+        appendObsRow(
+          dl,
+          'file_size_bytes',
+          typeof obs.file_size_bytes === 'number'
+            ? `${obs.file_size_bytes.toLocaleString('en-US')} bytes`
+            : obs.file_size_bytes
+        );
+        appendObsRow(dl, 'md5', obs.md5);
+        appendObsRow(
+          dl,
+          'geometry_records',
+          typeof obs.geometry_records === 'number'
+            ? String(obs.geometry_records)
+            : obs.geometry_records
+        );
+
+        const corners = obs.refined_corners_lat_lon;
+        if (corners && typeof corners === 'object' && !Array.isArray(corners)) {
+          ['UL', 'UR', 'LL', 'LR'].forEach((cornerKey) => {
+            const pair = corners[cornerKey];
+            if (Array.isArray(pair) && pair.length >= 2) {
+              appendObsRow(dl, `Corner ${cornerKey} (lat/lon)`, `${pair[0]}, ${pair[1]}`);
+            }
+          });
+        } else if (corners !== undefined) {
+          appendObsRow(dl, 'Corners (UL, UR, LL, LR)', corners);
+        }
+
+        if (obs.altitude_km !== undefined) {
+          appendObsRow(
+            dl,
+            'altitude_km',
+            typeof obs.altitude_km === 'number' ? `${obs.altitude_km} km` : obs.altitude_km
+          );
+        }
+        if (obs.pixel_resolution_m !== undefined) {
+          appendObsRow(
+            dl,
+            'pixel_resolution_m',
+            typeof obs.pixel_resolution_m === 'number' ? `${obs.pixel_resolution_m} m` : obs.pixel_resolution_m
+          );
+        }
+        if (obs.sun_elevation_deg !== undefined) {
+          const sunElVal = typeof obs.sun_elevation_deg === 'number'
+            ? `${obs.sun_elevation_deg > 0 ? '+' : ''}${obs.sun_elevation_deg} deg`
+            : obs.sun_elevation_deg;
+          appendObsRow(dl, 'sun_elevation_deg', sunElVal);
+        }
+        if (obs.solar_incidence_deg !== undefined) {
+          appendObsRow(
+            dl,
+            'solar_incidence_deg',
+            typeof obs.solar_incidence_deg === 'number'
+              ? `${obs.solar_incidence_deg} deg`
+              : obs.solar_incidence_deg
+          );
+        } else if (obs.id === 'obs2') {
+          appendObsRow(dl, 'solar_incidence_deg', '', true);
+        }
+        if (obs.roll_pitch_yaw_deg !== undefined) {
+          appendObsRow(
+            dl,
+            'roll_pitch_yaw_deg',
+            Array.isArray(obs.roll_pitch_yaw_deg)
+              ? `${obs.roll_pitch_yaw_deg.join(', ')} deg`
+              : obs.roll_pitch_yaw_deg
+          );
+        }
+        if (obs.imaging_orbit !== undefined) {
+          appendObsRow(dl, 'imaging_orbit', String(obs.imaging_orbit));
+        }
+        if (obs.line_exposure_ms !== undefined) {
+          appendObsRow(dl, 'line_exposure_ms', `${obs.line_exposure_ms} ms`);
+        }
+        if (obs.tdi_stages !== undefined) {
+          appendObsRow(dl, 'tdi_stages', obs.tdi_stages);
+        }
+        if (obs.detector_pixel_um !== undefined) {
+          appendObsRow(dl, 'detector_pixel_um', `${obs.detector_pixel_um} um`);
+        }
+        if (obs.focal_length_mm !== undefined) {
+          appendObsRow(dl, 'focal_length_mm', `${obs.focal_length_mm} mm`);
+        }
+
+        card.appendChild(dl);
+
+        if (obs.source) {
+          const src = document.createElement('p');
+          src.className = 'obs-card-source';
+          src.textContent = obs.source;
+          card.appendChild(src);
+        }
+
+        obsGrid.appendChild(card);
+      });
+    }
+
+    function renderLimitations(data) {
+      limitationsList.innerHTML = '';
+      for (const item of toArray(data.limitations)) {
+        const li = document.createElement('li');
+        li.textContent = String(item);
+        limitationsList.appendChild(li);
+      }
+    }
+
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    });
+
+    function setupKeyboard() {
+      document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (document.body.classList.contains('df-presenter-active')) return;
+        const drawer = document.getElementById('df-nav-drawer');
+        if (drawer && !drawer.hidden) return;
+        const modelsMenu = document.getElementById('df-nav-models-menu');
+        if (modelsMenu && !modelsMenu.hidden) return;
+
+        const target = e.target;
+        if (
+          target instanceof HTMLElement &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+
+        if (state.stages.length === 0) return;
+
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const next = Math.min(state.stages.length - 1, state.activeIndex + 1);
+          setActiveStage(next, true);
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const prev = Math.max(0, state.activeIndex - 1);
+          setActiveStage(prev, true);
+        } else if (e.key === 'n' || e.key === 'N') {
+          const activeStage = state.stages[state.activeIndex];
+          if (activeStage && activeStage.note) {
+            e.preventDefault();
+            const activeCard = document.getElementById(`stage-${activeStage.id}`);
+            const noteBox = activeCard ? activeCard.querySelector('.descent-note-box') : null;
+            if (noteBox) {
+              noteBox.hidden = !noteBox.hidden;
+            }
+          }
+        }
+      });
+    }
+
+    async function initOhrcPage() {
+      setupKeyboard();
+
+      try {
+        const res = await fetch(OHRC_JSON_URL);
+        if (!res.ok) {
+          throw new Error(`Could not load ohrc_flow.json (HTTP ${res.status}).`);
+        }
+        const data = await res.json();
+        const stages = Array.isArray(data.stages) ? data.stages : [];
+        state.stages = stages;
+
+        renderHero(data);
+        renderAboutOhrc(data);
+        renderInstrumentPanel(data);
+        renderFlowCharts(data);
+        stagesIntroLine.textContent = data.stages_intro || '';
+        stagesIntroLine.hidden = !data.stages_intro;
+        renderDescentTimeline(stages);
+        renderObservations(data);
+        renderLimitations(data);
+
+        heroSection.hidden = false;
+        panelsGrid.hidden = false;
+        descentSection.hidden = stages.length === 0;
+        obsSection.hidden = !Array.isArray(data.observations) || data.observations.length === 0;
+        limitationsSection.hidden = false;
+
+        if (stages.length > 0) {
+          setActiveStage(0, false);
+        }
+      } catch (err) {
+        errorMsg.textContent = err && err.message ? err.message : 'Could not load OHRC flow data.';
+        errorBox.hidden = false;
+      }
+    }
+
+    initOhrcPage();
+  </script>
+</body>
+</html>

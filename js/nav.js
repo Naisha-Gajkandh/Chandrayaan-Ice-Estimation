@@ -246,6 +246,10 @@ function ensureStyles() {
   padding: 0;
 }
 
+.df-nav-list li {
+  margin: 0;
+}
+
 .df-nav-link {
   border-bottom: 2px solid transparent;
   color: var(--df-silver);
@@ -782,7 +786,7 @@ export async function loadRegistry() {
   }
   if (!registryPromise) {
     const url = new URL('models.registry.json', PROJECT_ROOT_URL).href;
-    registryPromise = fetch(url)
+    registryPromise = fetch(url, { cache: 'no-store' })
       .then((res) => {
         if (!res.ok) {
           throw new Error(`Could not load navigation registry (status ${res.status}).`);
