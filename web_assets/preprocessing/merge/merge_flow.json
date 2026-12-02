@@ -5,13 +5,13 @@
     {
       "id": "S0",
       "title": "Source inventory",
-      "status": "verified",
+      "why": "Before combining anything, we need to see where each source sits and what overlaps.",
       "input": [
         "LOLA DEM 20 m: LDEM_80S_20MPP_ADJ.tiff, 30,400 x 30,400 px, float32, NaN nodata (about 608 km square)",
         "DFSAR: 6 NCXL scenes (L-band, 4 m) and 1 NCXS scene (S-band, 25 m, 2020-08-08)",
         "OHRC: 4 observations (preprocessed separately; not in the final stack)"
       ],
-      "process": [
+      "action": [
         "Read the bounds of every source; plot footprints on one map"
       ],
       "output": [
@@ -19,167 +19,139 @@
       ],
       "image": {
         "file": "source_footprint_map.png",
-        "status": "available",
-        "caption": "DEM box (thick black), 7 DFSAR footprints (thin black), OHRC sampled coordinates (red strip). Footprints show extent, not valid pixels."
-      },
-      "source": "Merge log L3979-3986, L107-126; figure supplied by owner",
-      "talk": "Three sources sit on different grids and measure different things. The DEM is the reference grid, about 608 km square. The DFSAR radar has seven scenes: six L-band at 4 m and one S-band at 25 m. OHRC has four optical observations, kept separate from the stack."
+        "status": "ready",
+        "caption": "Source footprint of the merged scenes."
+      }
     },
     {
       "id": "S1",
       "title": "CRS and footprint check",
-      "status": "verified",
+      "why": "The DEM and the radar scenes are stored in different coordinate systems. Their coordinates must agree before any values can be combined.",
       "input": [
-        "DEM bounds; each DFSAR scene bounds"
+        "DEM bounds",
+        "Each DFSAR scene's bounds"
       ],
-      "process": [
-        "Transform the DEM bounds into each scene's CRS; intersect with the scene bounds (merge notebook cell 4)",
-        "Compare geographic and projected coordinates per scene"
+      "action": [
+        "Transform the DEM bounds into each scene's coordinate system.",
+        "Intersect them with each scene's bounds.",
+        "Compare geographic and projected coordinates for each scene."
       ],
       "output": [
-        "dfsar_dem_crs_footprint_check.json (overlap per scene)",
-        "NCXS lon error about 0.03 deg = about 23 m (one 25 m pixel)",
-        "Two scenes with lon/lat errors (104.09 deg, 77.17 deg), cause unexplained; projected checks pass (2.3 m, 3.0 m)"
+        "Overlap of each DFSAR scene with the DEM footprint (dfsar_dem_crs_footprint_check.json)",
+        "NCXS longitude error about 0.03 degrees, about 23 m (one 25 m pixel)",
+        "Projected checks pass: 2.3 m and 3.0 m",
+        "Two scenes have longitude/latitude errors of 104.09 and 77.17 degrees. Their cause is not explained."
       ],
-      "image": {
-        "file": "stage1_overlap_per_scene.png",
-        "status": "to generate",
-        "caption": "Overlap of each DFSAR scene with the DEM footprint (from the check JSON)."
-      },
-      "source": "Merge log L1862-1868, L2502-2553; notebook cell 4",
-      "talk": "Before combining anything, we check where each scene sits. We move the DEM bounds into each scene coordinate system and measure the overlap. The S-band scene is off by about 23 m in longitude, one pixel. Two scenes show lon/lat errors we have not explained yet; projected checks pass."
+      "visual": "coord_check",
+      "note": "The two large errors are flagged, not corrected. The projected checks for these scenes pass."
     },
     {
       "id": "S2",
       "title": "Validity mask",
-      "status": "verified",
+      "why": "Only pixels with valid radar data may be used. Invalid pixels would add false values to everything built on top of them.",
       "input": [
         "MA validity band (band 6 per acquisition); bands 1-4 (LH, LV, PPR, NPD)"
       ],
-      "process": [
-        "valid = (MA == 128) AND bands 1-4 finite. MA codes present: 0, 16, 128"
+      "action": [
+        "Valid pixel = MA code equal to 128 AND bands 1 to 4 (LH, LV, PPR, NPD) all finite.",
+        "Count valid pixels for each scene."
       ],
       "output": [
         "Valid pixels per NCXL scene: 19,367,946; 19,690,019; 20,436,191; 20,574,902; 24,755,878; 24,462,516",
-        "NCXS: 1,783,683 valid (15.640%), 1,335 patches"
+        "NCXS: 1,783,683 valid pixels (11.94% of its 14,943,444 pixels with a valid MA code), 1,335 patches"
       ],
+      "visual": "validity",
       "image": {
-        "file": "stage2_valid_counts.png",
-        "status": "to generate",
-        "caption": "Valid pixel count per scene. Valid means MA == 128 and bands 1-4 finite."
-      },
-      "source": "Merge log L3979-3986; source L1370, L1541",
-      "talk": "A radar pixel counts only if its validity code is 128 and its four bands are finite. For the L-band scenes that leaves about 19 to 25 million valid pixels each. The S-band scene keeps 1.78 million, which is 15.6 percent."
+        "file": "merge_valid_coverage_preview.png",
+        "status": "ready",
+        "caption": "Gold marks pixels with valid radar data in at least one acquisition: 7,649,567 pixels, 8.36% of the 7,815 x 11,707 grid."
+      }
     },
     {
       "id": "S3",
       "title": "Speckle filter and indices",
-      "status": "verified",
+      "why": "Radar speckle is grainy noise that makes single pixels unreliable. Smoothing reduces it, but must not mix invalid pixels into valid ones.",
       "input": [
-        "Per-scene LH and LV (linear power)"
+        "LH and LV for each scene (linear power)"
       ],
-      "process": [
-        "Lee 5x5 speckle filter, validity-aware",
-        "PPR = LV / LH; NPD = (1 - PPR) / (1 + PPR)  (algebraic proxies, not CPR or DOP)"
+      "action": [
+        "Apply a 5 x 5 Lee speckle filter that respects valid pixels.",
+        "Compute PPR = LV / LH and NPD = (1 - PPR) / (1 + PPR)."
       ],
       "output": [
-        "PPR and NPD bands per scene"
+        "PPR and NPD bands for each scene"
       ],
-      "image": {
-        "file": "stage3_ppr_npd.png",
-        "status": "to generate",
-        "caption": "PPR and NPD for one scene. Proxies, not verified CPR or DOP."
-      },
-      "source": "DFSAR README as quoted in merge log",
-      "talk": "We smooth speckle with a 5 by 5 Lee filter, then compute two ratios from LH and LV. These are proxies. They are not CPR or DOP, which need data we do not have."
+      "note": "PPR and NPD are ratios used as proxies. They are not CPR or DOP."
     },
     {
       "id": "S4",
-      "title": "Terrain from DEM",
-      "status": "verified",
+      "title": "Terrain from the DEM",
+      "why": "The terrain under each pixel affects how radar returns look, so slope and roughness are added as features.",
       "input": [
-        "LOLA DEM 20 m"
+        "LOLA DEM at 20 m"
       ],
-      "process": [
-        "Slope and roughness derived from the 20 m DEM"
+      "action": [
+        "Compute slope and roughness from the 20 m DEM."
       ],
       "output": [
         "Slope and roughness bands on the 20 m grid"
-      ],
-      "image": {
-        "file": "stage4_terrain.png",
-        "status": "to generate",
-        "caption": "Slope and roughness from the DEM."
-      },
-      "source": "Source L1607-1869",
-      "talk": "Slope and roughness come from the 20 m DEM. They describe terrain, so they give context for the radar signal. They are not evidence of ice."
+      ]
     },
     {
       "id": "S5",
       "title": "20 m per-scene output",
-      "status": "verified",
+      "why": "All scenes must share one 20 m grid. Smooth values are interpolated, but the MA code must keep its exact values, so it uses nearest-neighbour.",
       "input": [
-        "Per-scene bands; DEM terrain"
+        "Per-scene bands",
+        "DEM terrain bands"
       ],
-      "process": [
-        "Continuous bands: bilinear resampling. MA band: nearest. NaN as nodata",
-        "Continuous bands are NOT masked to MA == 128 in this writer (stated limitation)"
+      "action": [
+        "Resample continuous bands with bilinear interpolation.",
+        "Resample the MA band with nearest-neighbour.",
+        "Write one file per scene, 6 bands each: LH, LV, PPR, NPD, incidence, MA."
       ],
       "output": [
-        "7 files: <scene>_20m_aoi.tif, 6 bands each (LH, LV, PPR, NPD, incidence, MA)"
+        "Seven per-scene files at 20 m (6 bands each)"
       ],
-      "image": {
-        "file": "stage5_per_scene_20m.png",
-        "status": "to generate",
-        "caption": "One scene at 20 m, after resampling."
-      },
-      "source": "Writer: source L28440-28496 (not checked against the run log)",
-      "talk": "Each scene is resampled to 20 m. Continuous bands use bilinear interpolation; the validity code uses nearest neighbour. Values outside the valid mask still exist in these files, and Model 2 applies the MA == 128 gate itself."
+      "visual": "band_grid",
+      "note": "Continuous bands are not masked to MA == 128 in this writer. Values exist outside the valid mask."
     },
     {
       "id": "S6",
       "title": "Final 46-band stack",
-      "status": "verified",
+      "why": "One file with every band keeps each pixel's values together, so later steps read one source.",
       "input": [
-        "The seven per-scene 20 m files"
+        "The seven per-scene 20 m files",
+        "Terrain bands"
       ],
-      "process": [
-        "Band-by-band copy into one stack; each band checked equal to its source (0 differing pixels)",
-        "Band 46 = DFSAR_any_acquisition_valid_mask: 1 if any acquisition has finite LH and LV (not MA == 128)"
+      "action": [
+        "Copy band by band into one stack.",
+        "Check each band against its source.",
+        "Band 46 marks pixels with any acquisition where LH and LV are finite (not the MA == 128 rule)."
       ],
       "output": [
-        "lunar_ice_features_20m.tif: 11,707 x 7,815 px, 20 m, 46 bands, float32, NaN nodata, origin (-82160, 68960)",
-        "Stack extent about 234 km x 156 km (from origin and size)",
-        "dataset_provenance_manifest.json; supervised training ready: False"
+        "lunar_ice_features_20m.tif: 11,707 x 7,815 px, 20 m, 46 bands, float32",
+        "Origin (-82160, 68960). Extent about 234 km x 156 km"
       ],
-      "image": {
-        "file": "stage6_band_map.png",
-        "status": "to generate",
-        "caption": "Band layout: 6 acquisitions x 6 bands, plus elevation, slope, roughness and the any-valid mask."
-      },
-      "source": "M2 log L107-116, L173-196; merge log L14910; source L29851-29891",
-      "talk": "All 46 bands sit on one grid of 11,707 by 7,815 pixels, about 234 km by 156 km. Each band was checked against its source with zero differing pixels. Band 46 marks any acquisition with finite LH and LV; it is not the MA == 128 mask."
+      "visual": "stack_extent",
+      "note": "Supervised training is not ready from this stack."
     },
     {
       "id": "S7",
       "title": "Checks and release",
-      "status": "verified",
+      "why": "Confirms that copying did not change any value, and records how the stack was made.",
       "input": [
-        "Final stack and manifest"
+        "Final stack and its manifest"
       ],
-      "process": [
-        "Band equality check; provenance manifest written"
+      "action": [
+        "Compare every band with its source.",
+        "Write the provenance manifest."
       ],
       "output": [
-        "Checks passed (0 differing pixels per band); manifest saved"
+        "0 differing pixels in every band",
+        "Manifest saved (dataset_provenance_manifest.json)"
       ],
-      "image": {
-        "file": "stage7_checks.png",
-        "status": "to generate",
-        "caption": "Check results per band."
-      },
-      "source": "Merge log L29851-30211",
-      "talk": "The checks and provenance are written out. The stack is marked not ready for supervised training. That is the honest status: there are no validated ice labels."
+      "visual": "checks"
     }
   ],
   "limitations": [

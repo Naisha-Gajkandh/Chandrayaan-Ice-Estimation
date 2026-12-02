@@ -13,9 +13,9 @@
       "id": "model2",
       "name": "Model 2",
       "subtitle": "Multi-temporal persistence (Coming soon)",
-      "status": "coming_soon",
+      "status": "ready",
       "module": null,
-      "page": null,
+      "page": "pages/model2.html",
       "navLabel": "Model 2"
     },
     {
@@ -42,6 +42,7 @@
     {"id": "model1", "label": "Model 1", "href": "pages/model1.html"},
     {"id": "preprocessing", "label": "DFSAR Preprocessing", "href": "pages/preprocessing.html"},
     {"id": "merge", "label": "Merge", "href": "pages/merge.html"},
-    {"id": "ohrc", "label": "OHRC", "href": "pages/ohrc.html"}
+    {"id": "ohrc", "label": "OHRC", "href": "pages/ohrc.html"},
+    {"id": "model2", "label": "Model 2", "href": "pages/model2.html"}
   ]
 }
