@@ -1,0 +1,714 @@
+{
+  "pipeline": "pgliccp_model2",
+  "title": "Model 2: Radar-Signature Characterisation",
+  "subtitle": "Physics-Guided Lunar Ice Characterization and Candidate Prioritization (PG-LICCP), Model 2",
+  "name": "Model 2: radar-signature characterisation and clustering",
+  "description": "Groups every eligible south-polar pixel by its DFSAR radar signature, terrain and look geometry, using unsupervised K-Means. It describes patterns in the data; it does not identify ice.",
+  "purpose": [
+    "Characterise how radar signatures group across the eligible south-polar area",
+    "Give each group a physical description from its features (radar return, polarisation ratio, incidence, elevation, slope)",
+    "Flag pixels whose features are unusual, as evidence to investigate",
+    "Produce a traceable cluster map on the 20 m DFSAR-DEM grid, with validation and a package for review"
+  ],
+  "not_claimed": [
+    "Not an ice map: the clusters are not ice classes",
+    "Not a probability, concentration or depth estimate",
+    "Not a validated ground truth comparison",
+    "Model 1 scores are not an input and are not converted into ice fractions"
+  ],
+  "inputs": {
+    "title": "What we give the model",
+    "items": [
+      {
+        "name": "DFSAR–DEM feature stack",
+        "value": "46-band stack at 20 m, 7,815 x 11,707 px, six L-band (NCXL) acquisitions and one S-band (NCXS) acquisition"
+      },
+      {
+        "name": "Per-acquisition bands used",
+        "value": "LH sigma0 (dB), LV sigma0 (dB), PPR proxy (LV/LH), NPD proxy, incidence angle, MA validity code"
+      },
+      {
+        "name": "Terrain bands",
+        "value": "Elevation and slope from the LOLA 20 m DEM"
+      },
+      {
+        "name": "Eligibility gate",
+        "value": "A pixel counts for an acquisition only when MA == 128 and LH, LV, PPR, NPD and incidence are all finite"
+      },
+      {
+        "name": "Grid size",
+        "value": "91,490,205 grid pixels in total"
+      }
+    ]
+  },
+  "eligibility": {
+    "title": "Who gets in: the eligibility filter",
+    "items": [
+      "A pixel is eligible when at least one acquisition passes the strict gate",
+      "Eligible pixels: 3,616,254 of 91,490,205 grid pixels (3.95%)",
+      "Incidence value -2 inside the gate: 0 pixels; no -2 values reach the model",
+      "NCXS (S-band) is excluded from the five-feature stack; its 25 m resolution is not mixed with the 4 m L-band scenes"
+    ]
+  },
+  "features": {
+    "title": "Five features per pixel",
+    "items": [
+      {
+        "name": "LH_mean",
+        "value": "Mean LH sigma0 (dB) over the pixel's valid acquisitions",
+        "range": "-24.62 to 2.08 dB (median -19.18)"
+      },
+      {
+        "name": "PPR_mean",
+        "value": "Mean polarisation power ratio (LV/LH proxy), clipped to p1 and p99",
+        "range": "clip 0.728 to 1.684 (median 1.038 before clip)"
+      },
+      {
+        "name": "INCIDENCE_mean",
+        "value": "Mean incidence angle (degrees)",
+        "range": "-0.35 to 81.35 (median 28.40)"
+      },
+      {
+        "name": "ELEVATION",
+        "value": "LOLA DEM height (m)",
+        "range": "-2974.2 to 1931.5 (median -1195.5)"
+      },
+      {
+        "name": "SLOPE",
+        "value": "Terrain slope (degrees)",
+        "range": "0.003 to 42.27 (median 7.10)"
+      }
+    ],
+    "note": "PPR and NPD are proxies, not verified CPR or DOP. Negative incidence values are kept pending metadata verification."
+  },
+  "flow": {
+    "title": "How the model is trained",
+    "steps": [
+      {
+        "id": "M0",
+        "title": "Preflight",
+        "text": "Check that inputs, the DFSAR-DEM stack and the band manifest are present, and that the Model 1 files are read-only."
+      },
+      {
+        "id": "M1",
+        "title": "Extract eligible pixels",
+        "text": "Apply the MA == 128 gate per acquisition and compute the five feature means for 3,616,254 pixels."
+      },
+      {
+        "id": "M2",
+        "title": "Clip and scale",
+        "text": "Clip PPR_mean to its 1st and 99th percentiles, then standardise all five features with a StandardScaler (fitted on the eligible set)."
+      },
+      {
+        "id": "M3",
+        "title": "Compare k = 2 to 5",
+        "text": "Fit MiniBatch K-Means on the full eligible population for each k, and score each fit with silhouette, Calinski-Harabasz and Davies-Bouldin."
+      },
+      {
+        "id": "M4",
+        "title": "Stability check",
+        "text": "Refit k = 2, 3 and 5 with a second seed (123) and measure agreement with the seed-42 labels (adjusted Rand index)."
+      },
+      {
+        "id": "M5",
+        "title": "Choose the model",
+        "text": "Adopt k = 2 as the primary model: highest silhouette and Calinski-Harabasz, lowest Davies-Bouldin, and the highest seed agreement."
+      },
+      {
+        "id": "M6",
+        "title": "Diagnostics",
+        "text": "Check acquisition coverage bias, feature sensitivity, spatial coherence and feature correlation."
+      },
+      {
+        "id": "M7",
+        "title": "Anomaly evidence",
+        "text": "Flag pixels with a robust z-score above 3 on any feature (median and MAD)."
+      },
+      {
+        "id": "M8",
+        "title": "Map and package",
+        "text": "Write the k = 2 labels to the 20 m map, verify it against the eligible count, and package the outputs with a report."
+      }
+    ]
+  },
+  "training": {
+    "title": "Training settings",
+    "items": [
+      {
+        "name": "Algorithm",
+        "value": "MiniBatch K-Means (scikit-learn)"
+      },
+      {
+        "name": "Batch size",
+        "value": "65,536 pixels"
+      },
+      {
+        "name": "n_init / max_iter",
+        "value": "5 / 100"
+      },
+      {
+        "name": "Random seed",
+        "value": "42 (primary); 123 (stability check)"
+      },
+      {
+        "name": "Scaling",
+        "value": "StandardScaler on the five features"
+      },
+      {
+        "name": "Evaluation subset",
+        "value": "10,000 pixels for silhouette"
+      }
+    ]
+  },
+  "k_comparison": {
+    "title": "Comparison of k = 2 to 5",
+    "rows": [
+      {
+        "k": 2,
+        "silhouette": 0.2767,
+        "calinski_harabasz": 3949.3,
+        "davies_bouldin": 1.41,
+        "counts": [
+          1275897,
+          2340357
+        ],
+        "seed123_ari": 0.667
+      },
+      {
+        "k": 3,
+        "silhouette": 0.2089,
+        "calinski_harabasz": 3158.9,
+        "davies_bouldin": 1.568,
+        "counts": [
+          990184,
+          923038,
+          1703032
+        ],
+        "seed123_ari": 0.273
+      },
+      {
+        "k": 4,
+        "silhouette": 0.1629,
+        "calinski_harabasz": 2635.3,
+        "davies_bouldin": 1.673,
+        "counts": [
+          896798,
+          783373,
+          1348378,
+          587705
+        ],
+        "seed123_ari": null
+      },
+      {
+        "k": 5,
+        "silhouette": 0.1672,
+        "calinski_harabasz": 2358.0,
+        "davies_bouldin": 1.608,
+        "counts": [
+          854948,
+          686813,
+          1240713,
+          533444,
+          300336
+        ],
+        "seed123_ari": 0.372
+      }
+    ],
+    "note": "Silhouette is computed on a fixed 10,000-pixel subset. Counts are on the full 3,616,254-pixel population. k = 4 was not repeated with seed 123."
+  },
+  "chosen": {
+    "title": "Primary model: k = 2",
+    "items": [
+      "Cluster 0: 1,275,897 pixels (35.28%)",
+      "Cluster 1: 2,340,357 pixels (64.72%)",
+      "Highest silhouette (0.277) and Calinski-Harabasz (3,949), lowest Davies-Bouldin (1.41)",
+      "Most stable across seeds: ARI 0.667, against 0.273 for k = 3 and 0.372 for k = 5"
+    ]
+  },
+  "cluster_profiles": {
+    "title": "What the two k = 2 clusters look like",
+    "rows": [
+      {
+        "cluster": 0,
+        "share_pct": 35.28,
+        "LH_mean": -20.29,
+        "PPR_mean": 0.975,
+        "INCIDENCE_mean": 36.61,
+        "ELEVATION": -244.2,
+        "SLOPE": 14.41
+      },
+      {
+        "cluster": 1,
+        "share_pct": 64.72,
+        "LH_mean": -18.35,
+        "PPR_mean": 1.125,
+        "INCIDENCE_mean": 25.61,
+        "ELEVATION": -1515.9,
+        "SLOPE": 6.18
+      }
+    ],
+    "note": "Descriptive only. Cluster 0 is steeper, higher and at higher incidence, with lower LH. Cluster 1 is flatter, lower and at lower incidence. Neither label means ice."
+  },
+  "coverage": {
+    "title": "Does coverage bias the clusters?",
+    "items": [
+      "Chi-square test of cluster against the number of valid LH acquisitions: p < 0.001, Cramer's V = 0.214 (weak to moderate association)",
+      "Cluster 0 holds more pixels with 2 to 5 valid acquisitions; cluster 1 is mostly pixels with one valid acquisition",
+      "A coverage-filtered refit keeps 40.21% of pixels and is a sensitivity test only; the primary labels are unchanged"
+    ]
+  },
+  "sensitivity": {
+    "title": "Feature sensitivity (ARI against the k = 2 labels)",
+    "rows": [
+      {
+        "feature_set": "All five features",
+        "features": 5,
+        "ari": 0.759
+      },
+      {
+        "feature_set": "Without incidence",
+        "features": 4,
+        "ari": 0.397
+      },
+      {
+        "feature_set": "Radar only (LH, PPR, incidence)",
+        "features": 3,
+        "ari": 0.336
+      },
+      {
+        "feature_set": "Terrain only (elevation, slope)",
+        "features": 2,
+        "ari": 0.451
+      },
+      {
+        "feature_set": "LH and PPR only",
+        "features": 2,
+        "ari": 0.041
+      }
+    ],
+    "note": "Shows that the clusters depend on combining radar and terrain. The radar-only and LH+PPR-only splits do not reproduce the main clusters."
+  },
+  "correlations": {
+    "title": "Feature correlations (100,000-pixel sample)",
+    "items": [
+      "PPR_mean vs ELEVATION: r = -0.46",
+      "INCIDENCE_mean vs SLOPE: r = 0.45",
+      "LH_mean vs INCIDENCE_mean: r = -0.41",
+      "LH_mean vs ELEVATION: r = -0.32",
+      "INCIDENCE_mean vs ELEVATION: r = 0.32"
+    ]
+  },
+  "spatial": {
+    "title": "Spatial coherence",
+    "items": [
+      "Neighbouring pixels in the same cluster: 95.4% (horizontal) and 95.4% (vertical)",
+      "Reference for independent labels: 54.3%",
+      "High agreement is expected on smooth terrain, so it is a check on the map, not evidence of ice"
+    ]
+  },
+  "anomaly": {
+    "title": "Anomaly evidence (robust z-score above 3)",
+    "flagged_pixels": 383206,
+    "flagged_fraction_pct": 10.6,
+    "per_feature": {
+      "LH_mean": 49907,
+      "PPR_mean": 70577,
+      "INCIDENCE_mean": 170941,
+      "ELEVATION": 0,
+      "SLOPE": 184400
+    },
+    "note": "Evidence to investigate, not proof of ice. The rule is a robust z-score (median and MAD x 1.4826) above 3 on any of the five features."
+  },
+  "hdbscan": {
+    "title": "HDBSCAN: tested, not used",
+    "status": "Provisional, not adopted",
+    "items": [
+      "Pilot on 30,000 pixels: min_cluster_size 300, min_samples 30 gave 2 clusters and 76% noise",
+      "Stability check on 100,000-pixel samples: noise 29.5% and 22.6%; the two samples gave different cluster counts (3 and 2)",
+      "Conclusion: unstable, so the final map is K-Means k = 2"
+    ]
+  },
+  "outputs": {
+    "title": "What it outputs",
+    "items": [
+      "Cluster map kmeans_k2_cluster_map.tif on the 20 m grid: 0 and 1 for eligible pixels, 255 for nodata",
+      "Map counts match the labels: cluster 0 1,275,897; cluster 1 2,340,357; nodata 87,873,951",
+      "Eligible-pixel count check passed (3,616,254)",
+      "Saved models and scaler: K-Means for each k, StandardScaler, feature matrices (raw and scaled)",
+      "Diagnostics JSON and CSV files: comparison, stability, coverage, sensitivity, correlations, spatial coherence",
+      "Scientific report and summary, packaged in a 40-file archive (143.52 MiB) with an integrity check"
+    ]
+  },
+  "model1_relation": {
+    "title": "Relationship to Model 1",
+    "items": [
+      "Model 1 is not an input to the clustering",
+      "Model 1 candidate map is in a different projection; bounds overlap the Model 2 grid, but the CRS is not identical",
+      "Model 1 scores are proxy scores, not ice probabilities; they are kept as separate evidence"
+    ]
+  },
+  "limitations": [
+    "Clusters describe radar and terrain patterns; they are not ice classes",
+    "PPR and NPD are proxies, not verified CPR or DOP",
+    "Some incidence values are negative (minimum -0.35 degrees); they are retained pending metadata verification. No -2 sentinel values fall inside the gate",
+    "The CRS match between DFSAR and the DEM is not formally proven; grid transforms match",
+    "Spatial coherence is expected on smooth terrain and does not validate the clusters",
+    "Clustering depends on combining radar and terrain features (see sensitivity)"
+  ],
+  "sources": [
+    "PG-LICCP Model 2 run log: 099406d0 (MA == 128 gate, 3,616,254 eligible pixels) — primary source",
+    "Refined notebook: isro-model-2_pgliccp_refined.ipynb (cells 6 to 9, 33 to 39)",
+    "Model 1 audit and handoff document (Model 1 scope and limits)",
+    "Earlier run log 1f233b85 / 72a0524c: 4,286,894 eligible pixels, no MA == 128 gate record; superseded, not used on this page"
+  ],
+  "funnel": {
+    "title": "From grid to clusters",
+    "stages": [
+      {
+        "label": "Grid pixels",
+        "value": 91490205
+      },
+      {
+        "label": "Eligible (MA == 128 gate)",
+        "value": 3616254
+      },
+      {
+        "label": "Cluster 0 (k = 2)",
+        "value": 1275897
+      },
+      {
+        "label": "Cluster 1 (k = 2)",
+        "value": 2340357
+      },
+      {
+        "label": "Anomaly evidence (robust z > 3)",
+        "value": 383206
+      }
+    ],
+    "note": "Anomaly count is taken from the eligible set. Cluster counts add to the eligible total."
+  },
+  "correlation_matrix": {
+    "title": "Feature correlation matrix",
+    "features": [
+      "LH_mean",
+      "PPR_mean",
+      "INCIDENCE_mean",
+      "ELEVATION",
+      "SLOPE"
+    ],
+    "values": [
+      [
+        1.0,
+        0.2682,
+        -0.4066,
+        -0.3201,
+        -0.1402
+      ],
+      [
+        0.2682,
+        1.0,
+        -0.1656,
+        -0.4634,
+        -0.0708
+      ],
+      [
+        -0.4066,
+        -0.1656,
+        1.0,
+        0.3161,
+        0.4473
+      ],
+      [
+        -0.3201,
+        -0.4634,
+        0.3161,
+        1.0,
+        0.184
+      ],
+      [
+        -0.1402,
+        -0.0708,
+        0.4473,
+        0.184,
+        1.0
+      ]
+    ],
+    "note": "Pearson r on a 100,000-pixel sample."
+  },
+  "coverage_table": {
+    "title": "Valid LH acquisitions per pixel, by cluster",
+    "columns": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "rows": [
+      {
+        "cluster": "Cluster 0",
+        "counts": [
+          599724,
+          601236,
+          59570,
+          13541,
+          1826
+        ]
+      },
+      {
+        "cluster": "Cluster 1",
+        "counts": [
+          1563375,
+          664675,
+          112305,
+          2,
+          0
+        ]
+      }
+    ],
+    "note": "Full eligible population. Chi-square p < 0.001, Cramer's V = 0.214."
+  },
+  "feature_ranges": {
+    "title": "Feature spread (eligible population)",
+    "items": [
+      {
+        "name": "LH_mean (dB)",
+        "min": -24.617,
+        "median": -19.178,
+        "max": 2.0802
+      },
+      {
+        "name": "PPR_mean (raw)",
+        "min": 0.46162,
+        "median": 1.0379,
+        "max": 3.7235
+      },
+      {
+        "name": "INCIDENCE_mean (deg)",
+        "min": -0.348,
+        "median": 28.401,
+        "max": 81.35
+      },
+      {
+        "name": "ELEVATION (m)",
+        "min": -2974.2,
+        "median": -1195.5,
+        "max": 1931.5
+      },
+      {
+        "name": "SLOPE (deg)",
+        "min": 0.003,
+        "median": 7.1,
+        "max": 42.267
+      }
+    ],
+    "note": "Raw values before PPR clipping. The clip limits are p1 = 0.728 and p99 = 1.684."
+  },
+  "stages_detailed": {
+    "title": "How Model 2 works, stage by stage",
+    "intro": "Each stage has a reason, an input, an action and an output. Stages run in order: every stage uses the output of the one before it.",
+    "stages": [
+      {
+        "id": "M0",
+        "title": "Preflight: check the inputs",
+        "why": "Stop early if a required input is missing, so no stage runs on the wrong data.",
+        "input": [
+          "DFSAR–DEM feature stack (46 bands, 20 m, 7,815 x 11,707 px)",
+          "Band manifest and provenance record",
+          "Model 1 outputs (read-only)"
+        ],
+        "action": [
+          "Confirm the stack, manifest and provenance files exist",
+          "Confirm the 46-band layout and the band names",
+          "Confirm the Model 1 files are read-only and are not used as inputs"
+        ],
+        "output": [
+          "A passed preflight, or a stop with the missing item named"
+        ],
+        "visual": "none",
+        "note": "Model 1 is checked for presence only. Its score is not an input to Model 2."
+      },
+      {
+        "id": "M1",
+        "title": "Extract the eligible pixels",
+        "why": "Only valid radar observations may contribute. A pixel with no valid data would add noise to the clusters.",
+        "input": [
+          "Six L-band (NCXL) acquisitions, each with LH, LV, PPR, NPD, incidence and MA code bands",
+          "Elevation and slope from the LOLA 20 m DEM"
+        ],
+        "action": [
+          "For each acquisition, keep it only when MA == 128 and all five radar values are finite",
+          "Average LH, PPR and incidence over the kept acquisitions for each pixel",
+          "Add elevation and slope from the DEM"
+        ],
+        "output": [
+          "Feature matrix: 3,616,254 pixels x 5 features",
+          "Gate rule file saved with the run",
+          "Incidence value -2 inside the gate: 0"
+        ],
+        "visual": "funnel",
+        "note": "7,649,567 pixels have any valid LH or LV value. The strict MA == 128 gate leaves 3,616,254."
+      },
+      {
+        "id": "M2",
+        "title": "Clip and scale the features",
+        "why": "PPR has extreme values that would dominate distances. The five features are in different units, so they must share one scale before K-Means.",
+        "input": [
+          "Feature matrix (3,616,254 x 5)"
+        ],
+        "action": [
+          "Clip PPR_mean to its 1st and 99th percentiles (0.728 and 1.684)",
+          "Standardise all five features with a StandardScaler fitted on the eligible set"
+        ],
+        "output": [
+          "Scaled feature matrix, float32, 0.067 GiB",
+          "Saved scaler for reuse"
+        ],
+        "visual": "spread",
+        "note": "Clipping limits the effect of extreme ratios. It does not remove them."
+      },
+      {
+        "id": "M3",
+        "title": "Compare k = 2 to 5",
+        "why": "K-Means needs a number of groups, k. We do not assume one. We test four values and compare the scores.",
+        "input": [
+          "Scaled feature matrix, all 3,616,254 pixels"
+        ],
+        "action": [
+          "Fit MiniBatch K-Means for k = 2, 3, 4 and 5 (batch 65,536, n_init 5, max_iter 100, seed 42)",
+          "Score each fit: silhouette on a 10,000-pixel subset, Calinski-Harabasz, Davies-Bouldin"
+        ],
+        "output": [
+          "Scores for each k",
+          "Labels for each k on the full population"
+        ],
+        "visual": "k_compare",
+        "note": "Higher silhouette and Calinski-Harabasz are better. Lower Davies-Bouldin is better."
+      },
+      {
+        "id": "M4",
+        "title": "Stability check",
+        "why": "A clustering that changes with the random seed is not reliable. We refit with a second seed and measure agreement.",
+        "input": [
+          "Scaled feature matrix",
+          "Seed-42 labels for k = 2, 3 and 5"
+        ],
+        "action": [
+          "Refit k = 2, 3 and 5 with seed 123",
+          "Measure agreement with the seed-42 labels using the adjusted Rand index (ARI)"
+        ],
+        "output": [
+          "ARI: k = 2 0.667, k = 3 0.273, k = 5 0.372",
+          "k = 4 was not repeated"
+        ],
+        "visual": "ari",
+        "note": "An ARI of 1 means identical labels. k = 2 keeps the most agreement."
+      },
+      {
+        "id": "M5",
+        "title": "Choose the model",
+        "why": "We need one clustering to report. The choice is based on the scores and the stability, not on a preferred number.",
+        "input": [
+          "Scores from M3",
+          "Stability results from M4",
+          "HDBSCAN pilot from the run (tested, not adopted)"
+        ],
+        "action": [
+          "Compare the scores and stability for each k",
+          "Adopt k = 2: highest silhouette and Calinski-Harabasz, lowest Davies-Bouldin, highest ARI",
+          "Record HDBSCAN as unstable and not used"
+        ],
+        "output": [
+          "Primary model: k = 2",
+          "Cluster 0: 1,275,897 pixels (35.28%)",
+          "Cluster 1: 2,340,357 pixels (64.72%)"
+        ],
+        "visual": "choice",
+        "note": "HDBSCAN noise was 76% on the 30,000-pixel pilot, and its stability check was poor."
+      },
+      {
+        "id": "M6",
+        "title": "Diagnostics: is the result explained by the data?",
+        "why": "Clusters can follow data coverage or a single feature instead of real structure. These checks test that.",
+        "input": [
+          "Primary labels (k = 2)",
+          "Valid-acquisition counts per pixel",
+          "Feature matrix"
+        ],
+        "action": [
+          "Coverage test: chi-square of cluster against the number of valid acquisitions",
+          "Sensitivity: refit with feature subsets and compare with ARI",
+          "Spatial coherence: share of neighbouring pixels in the same cluster",
+          "Correlation between the five features"
+        ],
+        "output": [
+          "Coverage: p < 0.001, Cramer's V 0.214",
+          "Sensitivity: all five features ARI 0.759; without incidence 0.397; LH and PPR only 0.041",
+          "Neighbour agreement 95.4% (reference 54.3%)"
+        ],
+        "visual": "diagnostics",
+        "note": "High neighbour agreement is expected on smooth terrain. It is a map check, not evidence of ice."
+      },
+      {
+        "id": "M7",
+        "title": "Anomaly evidence",
+        "why": "Some pixels are unusual compared with the rest. These are worth checking, but unusual does not mean ice.",
+        "input": [
+          "Scaled features for the eligible pixels"
+        ],
+        "action": [
+          "Compute median and MAD for each feature",
+          "Flag a pixel when its robust z-score is above 3 on any of the five features"
+        ],
+        "output": [
+          "383,206 flagged pixels (10.6%)",
+          "Flags per feature: incidence 170,941; slope 184,400; PPR 70,577; LH 49,907; elevation 0"
+        ],
+        "visual": "anomaly",
+        "note": "Evidence to investigate, not proof of ice."
+      },
+      {
+        "id": "M8",
+        "title": "Map and package",
+        "why": "The result must be traceable: a map on the grid, checked against the input count, and saved with its settings.",
+        "input": [
+          "Primary labels (k = 2)",
+          "Eligible pixel count (3,616,254)"
+        ],
+        "action": [
+          "Write labels to the 20 m map: 0 and 1 for eligible pixels, 255 for nodata",
+          "Check the map counts against the labels and the eligible count",
+          "Package the outputs with the report and checksums"
+        ],
+        "output": [
+          "Cluster map (kmeans_k2_cluster_map.tif)",
+          "Map counts: cluster 0 1,275,897; cluster 1 2,340,357; nodata 87,873,951",
+          "40-file package, 143.52 MiB, integrity check passed"
+        ],
+        "visual": "map",
+        "note": "The map image is added to the page once it is exported from the run.",
+        "image": {
+          "file": "model2_k2_cluster_map.png",
+          "status": "ready",
+          "caption": "Cluster map on the 20 m grid. Gold: cluster 0 (1,275,897 pixels). Steel blue: cluster 1 (2,340,357 pixels). Navy: nodata (87,873,951 pixels)."
+        }
+      }
+    ],
+    "final_output": {
+      "title": "What comes out of Model 2",
+      "items": [
+        "A cluster map on the 20 m grid with two clusters for the eligible pixels",
+        "Two cluster profiles, each described by its five features",
+        "The k = 2 choice, supported by scores and a seed-stability check",
+        "Anomaly flags (383,206 pixels) as evidence to investigate",
+        "Diagnostics: coverage, sensitivity, spatial coherence and correlation",
+        "A package of models, scalers, labels, reports and the checksum record"
+      ],
+      "not_output": [
+        "An ice map",
+        "An ice probability or concentration",
+        "A depth or thickness estimate"
+      ]
+    }
+  }
+}
