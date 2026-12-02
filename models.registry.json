@@ -29,12 +29,12 @@
     },
     {
       "id": "model4",
-      "name": "Model 4",
-      "subtitle": "Coming soon",
-      "status": "coming_soon",
-      "module": null,
-      "page": null,
-      "navLabel": "Model 4"
+      "name": "Model 4 (TLRAA)",
+      "subtitle": "Terrain-Aware Lunar Radar Anomaly Attribution",
+      "status": "ready",
+      "module": "js/model4.js",
+      "page": "pages/model4.html",
+      "navLabel": "Model 4 (TLRAA)"
     }
   ],
   "nav": [
