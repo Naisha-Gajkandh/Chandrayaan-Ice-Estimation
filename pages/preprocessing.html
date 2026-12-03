@@ -3,691 +3,916 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DFSAR Preprocessing & Scene Explorer — Chandrayaan-2</title>
+  <title>DFSAR Preprocessing &amp; Scene Explorer — Chandrayaan-2 South Pole</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%230c1422' stroke='%2355677d'/%3E%3Cpath d='M12 4a8 8 0 0 0 0 16 6 6 0 0 1 0-16z' fill='%23b79c62'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../css/main.css">
   <style>
-    .preproc-page{max-width:1160px;margin:0 auto;padding:2rem 1.5rem}
-    .page-header{margin-bottom:2.5rem;border-bottom:1px solid rgba(85,103,125,.25);padding-bottom:1.5rem}
-    .page-tag{display:inline-block;padding:.2rem .5rem;background:rgba(85,103,125,.18);border:1px solid var(--color-slate);color:var(--color-silver);font-size:.72rem;letter-spacing:.05em;border-radius:2px;margin-bottom:.8rem;text-transform:uppercase}
-    .page-title{font-family:var(--ff-serif);color:var(--color-moon);font-size:2rem;line-height:1.2;margin-bottom:.6rem}
-    .page-lead{color:var(--color-silver);font-size:1rem;line-height:1.6;max-width:54rem}
+    .pp-page {
+      padding: 1.5rem 0 3rem;
+    }
+    .pp-header {
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+    .pp-header h1 {
+      font-size: 1.875rem;
+      margin-bottom: 0.4rem;
+    }
+    .pp-lead {
+      color: var(--color-silver);
+      font-size: 1rem;
+      max-width: 72ch;
+      margin: 0;
+    }
+    .pp-tabs {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--color-hairline);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1.5rem;
+      position: sticky;
+      top: var(--nav-height);
+      background: var(--color-navy);
+      z-index: 20;
+      padding-top: 0.5rem;
+    }
+    .pp-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--color-silver);
+      padding: 0.45rem 0.9rem;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      border-radius: 3px;
+    }
+    .pp-tab-btn:hover {
+      color: var(--color-moon);
+      background: var(--color-surface-hover);
+      border-color: var(--color-slate);
+    }
+    .pp-tab-btn.is-active {
+      color: var(--color-gold);
+      background: var(--color-gold-tint);
+      border-color: var(--color-gold);
+    }
 
-    /* Sub-navigation Tabs */
-    .section-nav{display:flex;gap:.5rem;margin-bottom:2.5rem;border-bottom:1px solid var(--color-slate);padding-bottom:.6rem;flex-wrap:wrap;position:sticky;top:60px;background:var(--color-navy);z-index:20;padding-top:.5rem}
-    .sec-tab-btn{background:transparent;border:none;color:var(--color-silver);padding:.5rem .9rem;font-size:.85rem;font-family:var(--ff-sans);font-weight:500;cursor:pointer;border-radius:3px;transition:all .15s}
-    .sec-tab-btn:hover{color:var(--color-moon);background:rgba(85,103,125,.2)}
-    .sec-tab-btn.active{color:var(--color-gold);background:rgba(180,154,104,.15);border-bottom:2px solid var(--color-gold)}
-    .sec-tab-btn:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+    /* Overview Pipeline */
+    .pp-pipeline-stages {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+    .pp-stage-btn {
+      text-align: left;
+      padding: 0.85rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .pp-stage-btn:hover {
+      background: var(--color-surface-hover);
+      border-color: var(--color-ice);
+    }
+    .pp-stage-btn.is-active {
+      border-color: var(--color-gold);
+      background: var(--color-surface-hover);
+    }
+    .pp-stage-num {
+      color: var(--color-gold);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .pp-stage-btn strong {
+      color: var(--color-moon);
+      font-family: var(--font-serif);
+      font-size: 1rem;
+    }
+    .pp-stage-btn span:last-child {
+      color: var(--color-tertiary);
+      font-size: 0.875rem;
+    }
+    .pp-stage-panel {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .pp-formula {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      color: var(--color-ice);
+      background: var(--color-navy);
+      border-left: 2px solid var(--color-gold);
+      padding: 0.5rem 0.75rem;
+      margin: 0.75rem 0 1rem;
+      overflow-x: auto;
+    }
+    .pp-metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      padding: 0.85rem 0;
+      border-top: 1px solid var(--color-hairline);
+      border-bottom: 1px solid var(--color-hairline);
+      margin-bottom: 1rem;
+    }
+    .pp-metrics-strip div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .pp-metrics-strip span {
+      color: var(--color-tertiary);
+      font-size: 0.875rem;
+    }
+    .pp-metrics-strip strong {
+      color: var(--color-moon);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9375rem;
+    }
+    .pp-stage-dual {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .pp-fig-label {
+      color: var(--color-silver);
+      font-size: 0.875rem;
+      margin-bottom: 0.4rem;
+    }
+    .pp-stage-canvas,
+    .pp-stage-viz img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      background: var(--color-navy);
+      border: 1px solid var(--color-slate);
+      image-rendering: pixelated;
+    }
 
-    .tab-content{display:none}
-    .tab-content.active{display:block}
+    /* Lee comparison slider */
+    .lee-compare-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 512px;
+      aspect-ratio: 1 / 1;
+      border: 1px solid var(--color-slate);
+      background: var(--color-navy);
+      overflow: hidden;
+      cursor: ew-resize;
+      user-select: none;
+    }
+    .lee-compare-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    .lee-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--color-gold);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .lee-label {
+      position: absolute;
+      bottom: 8px;
+      background: rgba(12, 20, 34, 0.85);
+      color: var(--color-moon);
+      font-size: 0.875rem;
+      padding: 2px 8px;
+      border: 1px solid var(--color-slate);
+      border-radius: 2px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .lee-label--left { left: 8px; }
+    .lee-label--right { right: 8px; }
 
-    .content-box{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:1.5rem;margin-bottom:2rem}
-    .content-box h2{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.3rem;margin-bottom:.8rem}
-    .content-box h3{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.05rem;margin:1.4rem 0 .5rem}
-    .content-box p{color:var(--color-silver);font-size:.88rem;line-height:1.65;margin-bottom:1rem}
+    /* Scenes Explorer */
+    .sc-meta-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.6rem 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+      margin-bottom: 1rem;
+    }
+    .sc-meta-bar div { display: flex; flex-direction: column; }
+    .sc-meta-bar span { color: var(--color-tertiary); font-size: 0.875rem; }
+    .sc-meta-bar strong { color: var(--color-moon); font-size: 0.875rem; font-variant-numeric: tabular-nums; word-break: break-all; }
 
-    /* Pipeline Step Flow */
-    .step-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1.5rem 0}
-    .step-node{background:rgba(16,24,32,.75);border:1px solid var(--color-slate);border-radius:3px;padding:1rem;position:relative}
-    .step-num{display:inline-block;width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;border:1px solid var(--color-gold);color:var(--color-gold);font-size:.72rem;font-weight:600;margin-bottom:.5rem}
-    .step-node h4{font-family:var(--ff-serif);font-size:.92rem;color:var(--color-moon);margin-bottom:.3rem}
-    .step-node p{font-size:.78rem;color:var(--color-silver);line-height:1.45;margin:0}
+    .sc-workbench {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 320px;
+      gap: 1rem;
+      align-items: start;
+    }
+    .sc-panel {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+      padding: 0.85rem;
+    }
+    .sc-panel h3 {
+      font-size: 1rem;
+      margin-bottom: 0.6rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+    .sc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+    .sc-item {
+      width: 100%;
+      text-align: left;
+      padding: 0.6rem 0.7rem;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .sc-item:hover {
+      background: var(--color-surface-hover);
+      border-color: var(--color-slate);
+    }
+    .sc-item.is-active {
+      border-color: var(--color-gold);
+      background: var(--color-gold-tint);
+    }
+    .sc-item-title {
+      color: var(--color-moon);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .sc-item-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+    .sc-viewport-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+    .sc-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+    }
+    .sc-viewport {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: var(--color-navy);
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    #sc-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    .sc-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 20, 34, 0.85);
+      color: var(--color-moon);
+      font-size: 0.9375rem;
+      z-index: 6;
+    }
+    .sc-loading[hidden] { display: none; }
+    .sc-scalebar {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(12, 20, 34, 0.88);
+      border: 1px solid var(--color-slate);
+      padding: 4px 8px;
+      border-radius: 2px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .sc-scalebar-line {
+      height: 4px;
+      border-left: 2px solid var(--color-moon);
+      border-right: 2px solid var(--color-moon);
+      border-bottom: 2px solid var(--color-moon);
+      margin-bottom: 2px;
+    }
+    .sc-scalebar span {
+      font-size: 0.875rem;
+      color: var(--color-moon);
+      font-variant-numeric: tabular-nums;
+    }
+    .sc-layer-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem;
+      margin-bottom: 0.85rem;
+    }
+    .sc-layer-btn {
+      padding: 0.4rem 0.5rem;
+      font-size: 0.875rem;
+      text-align: left;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      color: var(--color-silver);
+    }
+    .sc-layer-btn:hover {
+      background: var(--color-surface-hover);
+      color: var(--color-moon);
+    }
+    .sc-layer-btn.is-active {
+      border-color: var(--color-gold);
+      color: var(--color-gold);
+      background: var(--color-gold-tint);
+    }
+    .sc-rd-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      border-bottom: 1px solid var(--color-hairline);
+      font-size: 0.875rem;
+    }
+    .sc-rd-row span:first-child { color: var(--color-silver); }
+    .sc-rd-row span:last-child { color: var(--color-moon); font-variant-numeric: tabular-nums; text-align: right; }
+    .sc-tool-box {
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      background: var(--color-navy);
+      border: 1px solid var(--color-gold);
+      border-radius: 3px;
+    }
+    .sc-hist-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      font-size: 0.875rem;
+      color: var(--color-silver);
+      margin-bottom: 0.35rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .sc-hist-legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .dot-ice { background: var(--color-ice); }
+    .dot-gold { background: var(--color-gold); }
+    .sc-plots-row {
+      display: grid;
+      grid-template-columns: 1fr 250px;
+      gap: 1rem;
+      align-items: start;
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      padding: 0.85rem;
+      border-radius: 3px;
+    }
 
-    /* Scene Explorer Layout */
-    .explorer-grid{display:grid;grid-template-columns:250px 1fr 280px;gap:1.2rem;margin-top:1.2rem}
-    .scene-selector-box{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);border-radius:3px;padding:1rem;max-height:640px;overflow-y:auto}
-    .scene-card{padding:.6rem .8rem;margin-bottom:.6rem;border:1px solid var(--color-slate);border-radius:3px;cursor:pointer;transition:all .15s}
-    .scene-card:hover{border-color:var(--color-ice);background:rgba(85,103,125,.1)}
-    .scene-card.active{border-color:var(--color-gold);background:rgba(180,154,104,.15)}
-    .scene-card h4{font-size:.85rem;color:var(--color-moon);margin-bottom:.2rem;font-family:var(--ff-sans)}
-    .scene-meta-line{font-size:.72rem;color:var(--color-silver);line-height:1.4}
+    /* Patches */
+    .pl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+      gap: 4px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 0.5rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+      margin-bottom: 1.25rem;
+    }
+    .pl-thumb-btn {
+      padding: 0;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+    }
+    .pl-thumb-btn.is-active {
+      border: 2px solid var(--color-gold);
+    }
+    .pl-thumb-btn canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    .pl-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.85rem;
+      margin: 0.75rem 0 1rem;
+    }
+    .pl-ch-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      padding: 0.5rem;
+      border-radius: 3px;
+    }
+    .pl-ch-card canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      image-rendering: pixelated;
+      background: var(--color-navy);
+    }
+    .pl-ch-title {
+      color: var(--color-silver);
+      font-size: 0.875rem;
+      margin-top: 0.35rem;
+      text-align: center;
+    }
 
-    .viewer-box{position:relative;background:#050910;border:1px solid var(--color-slate);border-radius:3px;overflow:hidden;min-height:560px;display:flex;flex-direction:column}
-    .canvas-container{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
-    #scene-canvas{max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated;cursor:crosshair}
-    .viewer-loading{position:absolute;inset:0;background:rgba(16,24,32,.85);display:flex;align-items:center;justify-content:center;color:var(--color-silver);font-size:.85rem;z-index:5}
+    /* Calculators */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+    .calc-panel {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1.25rem;
+    }
+    .calc-out {
+      font-size: 1.625rem;
+      font-weight: 600;
+      color: var(--color-gold);
+      font-variant-numeric: tabular-nums;
+      margin: 0.65rem 0;
+    }
+    .ppr-demo-bar {
+      height: 18px;
+      background: var(--color-navy);
+      border: 1px solid var(--color-slate);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    .ppr-demo-fill {
+      height: 100%;
+      background: var(--color-gold);
+      transition: width 0.1s ease;
+    }
+    .npd-scale {
+      position: relative;
+      height: 22px;
+      background: var(--color-navy);
+      border: 1px solid var(--color-slate);
+      border-radius: 2px;
+      margin: 0.5rem 0 0.25rem;
+    }
+    .npd-zero-tick {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--color-slate);
+    }
+    .npd-marker {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 4px;
+      background: var(--color-gold);
+      transform: translateX(-50%);
+    }
+    .npd-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      color: var(--color-silver);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 0.5rem;
+    }
 
-    .inspector-box{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);border-radius:3px;padding:1rem;max-height:640px;overflow-y:auto}
-    .layer-btn-group{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1.2rem}
-    .l-btn{padding:.4rem .6rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);border-radius:2px;font-size:.75rem;text-align:left;cursor:pointer;transition:all .15s}
-    .l-btn:hover{color:var(--color-moon);border-color:var(--color-ice)}
-    .l-btn.active{border-color:var(--color-gold);color:var(--color-gold);background:rgba(180,154,104,.12)}
+    .pp-fix-item {
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+    .pp-fix-item h3 {
+      font-size: 1.0625rem;
+      margin-bottom: 0.3rem;
+    }
 
-    .readout-box{border-top:1px solid rgba(85,103,125,.2);padding-top:.8rem;font-size:.78rem}
-    .rd-row{display:flex;justify-content:space-between;padding:.2rem 0;color:var(--color-silver)}
-    .rd-row span:last-child{color:var(--color-moon);font-variant-numeric:tabular-nums;font-weight:500}
-
-    /* Threshold Controls Bar */
-    .thr-controls{background:rgba(16,24,32,.9);border-top:1px solid var(--color-slate);padding:.8rem 1rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
-    .thr-slider-wrap{display:flex;align-items:center;gap:.6rem;flex:1;min-width:260px}
-    .thr-slider-wrap label{font-size:.8rem;color:var(--color-silver);white-space:nowrap}
-    .thr-slider-wrap input{flex:1}
-    .thr-val-display{font-size:.85rem;color:var(--color-gold);font-variant-numeric:tabular-nums;font-weight:600;min-width:3.5em}
-    .hist-preview{width:160px;height:45px;border:1px solid var(--color-slate);border-radius:2px}
-
-    /* 4m Patches section */
-    .patches-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px;max-height:280px;overflow-y:auto;background:rgba(16,24,32,.7);border:1px solid var(--color-slate);padding:.6rem;border-radius:3px}
-    .patch-thumb{aspect-ratio:1;cursor:pointer;border:1px solid transparent;background:#050910}
-    .patch-thumb:hover{border-color:var(--color-ice)}
-    .patch-thumb.active{border-color:var(--color-gold);box-shadow:0 0 0 1px var(--color-gold)}
-    .patch-thumb canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
-
-    .patch-detail-view{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-top:1.2rem}
-    .ch-view{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);border-radius:3px;padding:.6rem;text-align:center}
-    .ch-view span{font-size:.72rem;color:var(--color-silver);display:block;margin-bottom:4px}
-    .ch-view canvas{width:100%;aspect-ratio:1;border:1px solid var(--color-slate);image-rendering:pixelated}
-
-    /* 512px Crops */
-    .crop-selector{display:flex;gap:.5rem;margin-bottom:1rem;overflow-x:auto;padding-bottom:.4rem}
-    .crop-btn{padding:.3rem .7rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);border-radius:2px;font-size:.75rem;white-space:nowrap;cursor:pointer}
-    .crop-btn.active{border-color:var(--color-gold);color:var(--color-gold);background:rgba(180,154,104,.15)}
-    .crop-display{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
-    .crop-box{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);padding:.8rem;border-radius:3px;text-align:center}
-    .crop-box span{display:block;font-size:.75rem;color:var(--color-silver);margin-bottom:6px}
-    .crop-box img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--color-slate);border-radius:2px}
-
-    /* Table styling */
-    .table-scroll{max-height:420px;overflow-y:auto;border:1px solid var(--color-slate);border-radius:3px;margin:1rem 0}
-    .data-table{width:100%;border-collapse:collapse;font-size:.8rem}
-    .data-table th,.data-table td{padding:.4rem .6rem;border-bottom:1px solid rgba(85,103,125,.2);text-align:left}
-    .data-table th{background:rgba(16,24,32,.95);color:var(--color-silver);position:sticky;top:0;font-weight:500}
-    .data-table td{color:var(--color-moon);font-variant-numeric:tabular-nums}
-    .badge-pass{color:#7a9e7a;font-weight:600}
-    .badge-warn{color:var(--color-gold);font-weight:600}
-
-    @media(max-width:960px){
-      .explorer-grid{grid-template-columns:1fr;height:auto}
-      .scene-selector-box,.inspector-box{max-height:220px}
-      .viewer-box{min-height:420px}
-      .section-nav{top:0}
+    @media (max-width: 1080px) {
+      .sc-workbench {
+        grid-template-columns: 1fr;
+      }
+      .sc-list {
+        flex-direction: row;
+        overflow-x: auto;
+        max-height: none;
+      }
+      .sc-item {
+        min-width: 230px;
+      }
+      .sc-plots-row {
+        grid-template-columns: 1fr;
+      }
+      .pp-pipeline-stages {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .pp-pipeline-stages {
+        grid-template-columns: 1fr;
+      }
+      .pp-tabs {
+        position: static;
+      }
+      .sc-viewport {
+        height: 360px;
+      }
     }
   </style>
 </head>
 <body>
   <div id="nav"></div>
-  <div id="disclaimer"></div>
 
-  <main class="preproc-page">
-    <header class="page-header">
-      <span class="page-tag">Instrument Calibration & Pipeline</span>
-      <h1 class="page-title">DFSAR Preprocessing & Scene Explorer</h1>
-      <p class="page-lead">
-        Systematic preprocessing of Chandrayaan-2 Dual-Frequency Synthetic Aperture Radar (DFSAR) Level-1 data: 6 L-band acquisitions (4 m) and 1 S-band acquisition (25 m) covering the permanently shadowed craters of the lunar south pole.
+  <main class="container pp-page" id="pp-main">
+    <header class="pp-header">
+      <h1>DFSAR preprocessing &amp; scene explorer</h1>
+      <p class="pp-lead">
+        Amplitude-only Chandrayaan-2 DFSAR calibration across six L-band scenes (4 m) and one S-band scene (25 m): pipeline stage outputs, 128 m binary grids, 4 m patches, proxy calculators, and 92 integrity checks.
       </p>
     </header>
 
-    <!-- Sub-navigation tabs -->
-    <nav class="section-nav" aria-label="Preprocessing Sections">
-      <button class="sec-tab-btn active" data-tab="tab-explorer">Scene Explorer</button>
-      <button class="sec-tab-btn" data-tab="tab-pipeline">Pipeline Overview</button>
-      <button class="sec-tab-btn" data-tab="tab-patches">Real 4 m Patches</button>
-      <button class="sec-tab-btn" data-tab="tab-crops">512 px Full Crops</button>
-      <button class="sec-tab-btn" data-tab="tab-audits">Integrity & Audits</button>
+    <nav class="pp-tabs" role="tablist" aria-label="Preprocessing sections">
+      <button type="button" class="pp-tab-btn is-active" data-tab="overview" role="tab">Overview</button>
+      <button type="button" class="pp-tab-btn" data-tab="scenes" role="tab">Scenes</button>
+      <button type="button" class="pp-tab-btn" data-tab="patches" role="tab">Patches</button>
+      <button type="button" class="pp-tab-btn" data-tab="calculator" role="tab">Calculator</button>
+      <button type="button" class="pp-tab-btn" data-tab="quality" role="tab">Quality</button>
+      <button type="button" class="pp-tab-btn" data-tab="fixes" role="tab">Fixes</button>
+      <button type="button" class="pp-tab-btn" data-tab="bands" role="tab">Bands</button>
     </nav>
 
-    <!-- 1. SCENE EXPLORER (HIGHEST PRIORITY) -->
-    <div id="tab-explorer" class="tab-content active">
-      <div class="content-box">
-        <h2>Scene & Radar Layer Explorer</h2>
-        <p>
-          Select any of the 7 acquisitions to inspect calibrated radar layers, change the interactive PPR threshold, view live pixel histograms, and read out calibrated cell measurements.
-        </p>
+    <!-- 1. OVERVIEW -->
+    <section id="panel-overview" class="pp-panel" role="tabpanel">
+      <div class="controls-row">
+        <label for="overview-scene-select" style="color:var(--color-silver)">Inspect processing record for acquisition:</label>
+        <select id="overview-scene-select" class="form-select" style="width:auto;min-width:280px"></select>
+      </div>
 
-        <div class="explorer-grid">
-          <!-- Left: Compact Scene Selector -->
-          <div class="scene-selector-box" id="scene-selector-box">
-            <h4 style="font-family:var(--ff-serif);font-size:.92rem;color:var(--color-moon);margin-bottom:.6rem">7 Acquisitions</h4>
-            <div id="scenes-list"></div>
-          </div>
+      <h2 style="font-size:1.375rem;margin-bottom:0.25rem">Interactive 5-stage preprocessing pipeline</h2>
+      <p style="color:var(--color-silver);margin-bottom:0.75rem">Click any stage to view its formula, saved processing metrics, and saved output.</p>
 
-          <!-- Middle: Viewer Area -->
-          <div class="viewer-box">
-            <div class="canvas-container">
-              <canvas id="scene-canvas"></canvas>
-              <div class="viewer-loading" id="viewer-loading">Loading scene data...</div>
+      <div class="pp-pipeline-stages" id="pp-pipeline-stages"></div>
+
+      <div class="pp-stage-panel">
+        <h3 id="pp-stage-title" style="font-size:1.25rem">Stage 1: Input data</h3>
+        <p id="pp-stage-desc" style="color:var(--color-silver)"></p>
+        <div class="pp-formula" id="pp-stage-formula"></div>
+        <div class="pp-metrics-strip" id="pp-stage-metrics"></div>
+        <div class="pp-stage-viz" id="pp-stage-viz"></div>
+      </div>
+
+      <h2 style="font-size:1.375rem;margin-top:2rem">Preprocessing methodology notes</h2>
+      <div id="pp-methods-md" class="prose"></div>
+    </section>
+
+    <!-- 2. SCENES EXPLORER -->
+    <section id="panel-scenes" class="pp-panel" role="tabpanel" hidden>
+      <div class="sc-meta-bar" id="sc-meta-bar"></div>
+      <div id="sc-error"></div>
+
+      <div class="sc-workbench">
+        <aside class="sc-panel">
+          <h3>Acquisitions (7)</h3>
+          <div class="sc-list" id="sc-list"></div>
+        </aside>
+
+        <div class="sc-viewport-col">
+          <div class="sc-toolbar">
+            <div class="cluster">
+              <button type="button" class="btn btn-sm sc-tool-btn is-active" data-tool="pan">Pan / inspect</button>
+              <button type="button" class="btn btn-sm sc-tool-btn" data-tool="rect">Region stats box</button>
+              <button type="button" class="btn btn-sm sc-tool-btn" data-tool="ruler">Distance ruler</button>
+              <button type="button" class="btn btn-sm" id="sc-reset-view">Reset view</button>
             </div>
-
-            <!-- Controls bar -->
-            <div class="thr-controls">
-              <div class="thr-slider-wrap">
-                <label for="slider-thr">PPR threshold:</label>
-                <input type="range" id="slider-thr" min="0.8" max="3.0" step="0.01" value="1.20">
-                <span class="thr-val-display" id="disp-thr">1.20</span>
-              </div>
-              <canvas class="hist-preview" id="cvs-hist" width="160" height="45"></canvas>
-            </div>
-          </div>
-
-          <!-- Right: Layer & Hover Readout -->
-          <div class="inspector-box">
-            <h4 style="font-family:var(--ff-serif);font-size:.92rem;color:var(--color-moon);margin-bottom:.6rem">Radar Layers</h4>
-            <div class="layer-btn-group" id="layer-btn-group">
-              <button class="l-btn active" data-l="lh">LH backscatter (dB)</button>
-              <button class="l-btn" data-l="lv">LV backscatter (dB)</button>
-              <button class="l-btn" data-l="ppr_log10">PPR log10 ratio</button>
-              <button class="l-btn" data-l="npd">NPD proxy</button>
-              <button class="l-btn" data-l="inc">Incidence angle (°)</button>
-              <button class="l-btn" data-l="valid">Observed validity</button>
-              <button class="l-btn" data-l="pilr">PILR proxy rate</button>
-              <button class="l-btn" data-l="rgb_composite">RGB composite</button>
-              <button class="l-btn" data-l="joint_hist">Joint LH/LV density</button>
-            </div>
-
-            <div class="readout-box" id="scene-readout">
-              <h4 style="font-family:var(--ff-serif);font-size:.88rem;color:var(--color-moon);margin-bottom:.4rem">Hover Readout (128 m)</h4>
-              <div class="rd-row"><span>Cell (col, row):</span><span id="sc-cell">—</span></div>
-              <div class="rd-row"><span>Position (x, y):</span><span id="sc-xy">—</span></div>
-              <div class="rd-row"><span>Coordinates:</span><span id="sc-latlon">—</span></div>
-              <div class="rd-row"><span>Active value:</span><span id="sc-val">—</span></div>
-              <div class="rd-row"><span>Share &gt; threshold:</span><span id="sc-ge">—</span></div>
+            <div class="cluster">
+              <label class="check-field"><input type="checkbox" id="sc-compare-chk"> Swipe compare</label>
+              <span id="sc-compare-controls" class="cluster" hidden>
+                <select id="sc-compare-sel" class="form-select" style="width:auto;min-height:30px;padding:2px 26px 2px 8px"></select>
+                <input type="range" id="sc-swipe-slider" min="5" max="95" value="50" style="width:85px" aria-label="Layer swipe split" />
+              </span>
             </div>
           </div>
+
+          <div class="sc-viewport" id="sc-viewport">
+            <canvas id="sc-canvas"></canvas>
+            <div class="sc-loading" id="sc-loading" hidden>Loading binary grid…</div>
+            <div class="sc-scalebar">
+              <div class="sc-scalebar-line" id="sc-scale-bar" style="width:80px"></div>
+              <span id="sc-scale-label">10 km</span>
+            </div>
+          </div>
+
+          <div class="legend-bar" style="border-top:1px solid var(--color-slate)">
+            <div class="legend-header">
+              <span id="sc-legend-title">LH backscatter (dB)</span>
+              <span>128 m cell averages (S-band 100 m)</span>
+            </div>
+            <canvas id="sc-legend-ramp" class="legend-ramp" width="256" height="12"></canvas>
+            <div class="legend-ticks" id="sc-legend-ticks"><span>-30</span><span>-15</span><span>0</span></div>
+          </div>
+
+          <div class="sc-plots-row">
+            <div>
+              <h4 style="font-size:1rem;margin-bottom:0.35rem">Scene log10(PPR) distribution</h4>
+              <div class="sc-hist-legend" id="sc-hist-legend"></div>
+              <canvas id="sc-hist-canvas" width="420" height="130" style="width:100%;height:130px;border:1px solid var(--color-slate);border-radius:2px"></canvas>
+            </div>
+            <div>
+              <h4 style="font-size:1rem;margin-bottom:0.35rem">Joint LH vs LV density</h4>
+              <canvas id="sc-joint-canvas" width="240" height="240" style="width:100%;max-width:240px;aspect-ratio:1/1;border:1px solid var(--color-slate);border-radius:2px"></canvas>
+              <p id="sc-joint-caption" style="color:var(--color-silver);font-size:0.875rem;margin-top:0.35rem"></p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="sc-panel">
+          <h3>Radar layers</h3>
+          <div class="sc-layer-tabs" id="sc-layer-tabs"></div>
+
+          <div style="margin-bottom:0.9rem;padding-top:0.5rem;border-top:1px solid var(--color-hairline)">
+            <label for="sc-thr-slider" class="control-label">
+              <span>PPR threshold</span>
+              <span id="sc-thr-val" class="control-value" style="color:var(--color-gold)">1.59</span>
+            </label>
+            <input type="range" id="sc-thr-slider" min="0.8" max="3.0" step="0.01" value="1.59" style="width:100%">
+            <label for="sc-op-slider" class="control-label" style="margin-top:0.4rem">
+              <span>Layer opacity</span>
+              <span id="sc-op-val" class="control-value">100%</span>
+            </label>
+            <input type="range" id="sc-op-slider" min="0.1" max="1" step="0.02" value="1" style="width:100%">
+          </div>
+
+          <h3>Cell readout</h3>
+          <div id="sc-readout-body">
+            <p style="color:var(--color-tertiary);margin:0">Move over the map to inspect calibrated cell values.</p>
+          </div>
+          <div id="sc-tool-stats"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. PATCHES -->
+    <section id="panel-patches" class="pp-panel" role="tabpanel" hidden>
+      <h2 style="font-size:1.375rem">Real 4 m radar patches (64 × 64 px)</h2>
+      <p style="color:var(--color-silver)">
+        80 sample patches per scene decoded directly from <code>patches.f16</code> and <code>labels.i8</code>. Unobserved pixels (-1) remain transparent and are never treated as negative (0).
+      </p>
+
+      <div id="pl-error"></div>
+
+      <div class="controls-row">
+        <div>
+          <label for="pl-scene-select" style="display:block;color:var(--color-silver);margin-bottom:4px">Scene</label>
+          <select id="pl-scene-select" class="form-select" style="min-width:260px"></select>
+        </div>
+        <div>
+          <label for="pl-channel-select" style="display:block;color:var(--color-silver);margin-bottom:4px">Thumbnail channel</label>
+          <select id="pl-channel-select" class="form-select" style="min-width:160px">
+            <option value="0">LH (dB)</option>
+            <option value="1">LV (dB)</option>
+            <option value="2" selected>PPR (LV/LH)</option>
+            <option value="3">NPD</option>
+            <option value="4">Incidence</option>
+            <option value="5">Saved label</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:220px">
+          <label for="pl-thr-slider" class="control-label">
+            <span>Live relabel PPR threshold</span>
+            <span id="pl-thr-val" class="control-value" style="color:var(--color-gold)">1.59</span>
+          </label>
+          <input type="range" id="pl-thr-slider" min="0.8" max="3.0" step="0.01" value="1.59" style="width:100%">
         </div>
       </div>
-    </div>
 
-    <!-- 2. PIPELINE OVERVIEW -->
-    <div id="tab-pipeline" class="tab-content">
-      <div class="content-box">
-        <h2>The 10-Step Preprocessing Pipeline</h2>
-        <p>
-          Every raw DFSAR acquisition undergoes strict deterministic radiometric and geometric calibration prior to patch slicing and proxy model screening:
+      <div class="pl-grid" id="pl-grid"></div>
+
+      <div id="pl-meta-summary" style="color:var(--color-moon);margin-bottom:0.5rem"></div>
+      <div class="pl-detail-grid" id="pl-detail"></div>
+      <div id="pl-hover-readout" style="color:var(--color-silver);padding:0.6rem;background:var(--color-surface);border:1px solid var(--color-hairline);border-radius:3px;font-variant-numeric:tabular-nums">
+        Hover over any channel tile to inspect pixel-level measurements.
+      </div>
+
+      <h3 style="margin-top:2rem">Isolated positive pixels per scene (label diagnostics)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Scene</th>
+              <th>Threshold (PPR)</th>
+              <th>Pixel positive %</th>
+              <th>Isolated positive %</th>
+              <th>Region positive %</th>
+              <th>|NPD| &lt; 0.13 share</th>
+            </tr>
+          </thead>
+          <tbody id="pl-diag-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. CALCULATOR -->
+    <section id="panel-calculator" class="pp-panel" role="tabpanel" hidden>
+      <h2 style="font-size:1.375rem">Interactive radar proxy calculators</h2>
+      <p style="color:var(--color-silver)">
+        Separate interactive demonstrations for Polarisation Power Ratio (PPR) and Normalised Polarisation Difference (NPD) from linear backscatter powers, followed by scene-specific decibel (dB) conversion.
+      </p>
+
+      <div class="calc-grid">
+        <!-- B. PPR Interactive Demonstration -->
+        <div class="calc-panel">
+          <h3 style="font-size:1.125rem">PPR interactive demonstration</h3>
+          <p style="color:var(--color-tertiary);font-size:0.875rem">Illustrative linear-power values only — not measurements from a particular lunar pixel. Not CPR.</p>
+          <div class="pp-formula">PPR = LV_power / LH_power</div>
+          <div class="input-group">
+            <div>
+              <label for="calc-ppr-lh" style="display:block;color:var(--color-silver);margin-bottom:4px">LH power (linear)</label>
+              <input type="number" id="calc-ppr-lh" value="63" min="0.1" step="1" style="width:120px">
+            </div>
+            <div>
+              <label for="calc-ppr-lv" style="display:block;color:var(--color-silver);margin-bottom:4px">LV power (linear)</label>
+              <input type="number" id="calc-ppr-lv" value="60" min="0" step="1" style="width:120px">
+            </div>
+            <button type="button" class="btn btn-sm" id="calc-ppr-reset">Reset example</button>
+          </div>
+          <div style="color:var(--color-silver)">Calculated PPR (LV / LH)</div>
+          <div class="calc-out" id="calc-ppr-out">0.952</div>
+          <div class="ppr-demo-bar"><div class="ppr-demo-fill" id="calc-ppr-fill" style="width:38%"></div></div>
+          <p id="calc-ppr-msg" style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0"></p>
+        </div>
+
+        <!-- C. NPD Interactive Demonstration -->
+        <div class="calc-panel">
+          <h3 style="font-size:1.125rem">NPD interactive demonstration</h3>
+          <p style="color:var(--color-tertiary);font-size:0.875rem">Illustrative linear-power values only — not a measured pixel. Not DOP (no Stokes phase).</p>
+          <div class="pp-formula">NPD = (LH_power − LV_power) / (LH_power + LV_power)</div>
+          <div class="input-group">
+            <div>
+              <label for="calc-npd-lh" style="display:block;color:var(--color-silver);margin-bottom:4px">LH power (linear)</label>
+              <input type="number" id="calc-npd-lh" value="100" min="0" step="1" style="width:120px">
+            </div>
+            <div>
+              <label for="calc-npd-lv" style="display:block;color:var(--color-silver);margin-bottom:4px">LV power (linear)</label>
+              <input type="number" id="calc-npd-lv" value="40" min="0" step="1" style="width:120px">
+            </div>
+            <button type="button" class="btn btn-sm" id="calc-npd-reset">Reset example</button>
+          </div>
+          <div style="color:var(--color-silver)">Calculated NPD</div>
+          <div class="calc-out" id="calc-npd-out">0.429</div>
+          <div class="npd-scale">
+            <div class="npd-zero-tick"></div>
+            <div class="npd-marker" id="calc-npd-marker" style="left:71.4%"></div>
+          </div>
+          <div class="npd-ticks"><span>-1</span><span>0</span><span>+1</span></div>
+          <p id="calc-npd-msg" style="color:var(--color-silver);font-size:0.875rem;margin:0"></p>
+        </div>
+      </div>
+
+      <!-- Scene dB Threshold Calculator -->
+      <div class="calc-panel">
+        <h3 style="font-size:1.125rem">Scene threshold check from dB backscatter</h3>
+        <p style="color:var(--color-silver)">
+          When inputs are in calibrated dB, they are first converted to linear power using <code>P = 10^(dB / 10)</code> before computing ratios.
         </p>
+        <div class="input-group">
+          <div>
+            <label for="calc-scene-select" style="display:block;color:var(--color-silver);margin-bottom:4px">Scene</label>
+            <select id="calc-scene-select" class="form-select" style="min-width:300px"></select>
+          </div>
+          <div>
+            <label for="calc-db-lh" style="display:block;color:var(--color-silver);margin-bottom:4px">LH (dB)</label>
+            <input type="number" id="calc-db-lh" value="-19.0" step="0.1" style="width:110px">
+          </div>
+          <div>
+            <label for="calc-db-lv" style="display:block;color:var(--color-silver);margin-bottom:4px">LV (dB)</label>
+            <input type="number" id="calc-db-lv" value="-17.0" step="0.1" style="width:110px">
+          </div>
+        </div>
+        <div class="sc-rd-row"><span>PPR = 10^((LV − LH)/10)</span><span id="calc-r-ppr">—</span></div>
+        <div class="sc-rd-row"><span>NPD = (1 − PPR) / (1 + PPR)</span><span id="calc-r-npd">—</span></div>
+        <div class="sc-rd-row"><span>Scene Otsu threshold (PPR)</span><span id="calc-r-thr">—</span></div>
+        <div class="sc-rd-row"><span>Proxy label verdict</span><span id="calc-r-verdict">—</span></div>
+        <div class="sc-rd-row"><span>Minimum |NPD| for any positive pixel in scene</span><span id="calc-r-minnpd">—</span></div>
+        <p id="calc-scene-explain" style="color:var(--color-silver);margin-top:0.75rem"></p>
+      </div>
+    </section>
 
-        <div class="step-flow">
-          <div class="step-node">
-            <span class="step-num">1</span>
-            <h4>Source Ingestion</h4>
-            <p>Verification of raw XML metadata, raster dimensions, and MD5 checksums.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">2</span>
-            <h4>Integrity Audits</h4>
-            <p>92 programmatic unit checks validating channel counts, bounds, and nodata rules.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">3</span>
-            <h4>Validity Masking</h4>
-            <p>Isolation of unobserved receiver pixels, outer boundary frames, and null values.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">4</span>
-            <h4>Lee Filtering</h4>
-            <p>Adaptive 7x7 speckle reduction preserving edge structure and backscatter fidelity.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">5</span>
-            <h4>Radiometric Calibration</h4>
-            <p>Conversion from digital counts to normalized sigma-zero radar cross section (dB).</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">6</span>
-            <h4>Proxy Ratio Generation</h4>
-            <p>PPR = 10^((LV-LH)/10) and NPD = (LH-LV)/(LH+LV) calculated across every cell.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">7</span>
-            <h4>6-Band Stack</h4>
-            <p>Unified GeoTIFF rasters containing LH, LV, PPR, NPD, incidence, and validity.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">8</span>
-            <h4>Otsu Proxy Labelling</h4>
-            <p>Empirical per-scene thresholding to identify upper-tail ratio anomalies.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">9</span>
-            <h4>64x64 Patch Slicing</h4>
-            <p>Sampling 256 m patches stored as float16 channels and int8 label arrays.</p>
-          </div>
-          <div class="step-node">
-            <span class="step-num">10</span>
-            <h4>Geometry Validation</h4>
-            <p>Moon south-polar stereographic verification comparing corners with mission ephemeris.</p>
-          </div>
+    <!-- 5. QUALITY -->
+    <section id="panel-quality" class="pp-panel" role="tabpanel" hidden>
+      <h2 style="font-size:1.375rem">Source integrity (42 files)</h2>
+      <p id="q-integrity-summary" style="color:var(--color-silver)"></p>
+      <div class="table-wrap" style="max-height:340px;overflow-y:auto;margin-bottom:2rem">
+        <table class="data-table is-sticky-head">
+          <thead>
+            <tr>
+              <th>Acquisition</th>
+              <th>Role</th>
+              <th>Filename</th>
+              <th class="num">Size</th>
+              <th>Size ok</th>
+              <th>MD5 ok</th>
+            </tr>
+          </thead>
+          <tbody id="q-integrity-tbody"></tbody>
+        </table>
+      </div>
+
+      <h2 style="font-size:1.375rem">Automated audit checks (92)</h2>
+      <div class="controls-row">
+        <span id="q-audit-summary" style="color:var(--color-silver)"></span>
+        <div class="cluster">
+          <button type="button" class="btn btn-sm q-filter-btn is-active" data-status="ALL">All</button>
+          <button type="button" class="btn btn-sm q-filter-btn" data-status="PASS">Pass</button>
+          <button type="button" class="btn btn-sm q-filter-btn" data-status="WARN">Warning</button>
+          <button type="button" class="btn btn-sm q-filter-btn" data-status="FAIL">Failed</button>
         </div>
       </div>
-    </div>
-
-    <!-- 3. REAL 4M PATCHES -->
-    <div id="tab-patches" class="tab-content">
-      <div class="content-box">
-        <h2>Real 4 m Patch Laboratory</h2>
-        <p>
-          Inspect genuine 64x64 pixel patches (256 m ground extent) sampled from the current acquisition. Labels mark pixels where PPR exceeds the scene's Otsu threshold (-1 = unobserved, 0 = negative, 1 = positive).
-        </p>
-
-        <div style="margin-bottom:1rem">
-          <span style="font-size:.82rem;color:var(--color-silver)">Sample Patches for Active Scene (ordered by positive fraction):</span>
-        </div>
-        <div class="patches-grid" id="patches-grid"></div>
-
-        <h3 style="margin-top:1.5rem">Selected Patch Channels (64x64 px)</h3>
-        <div class="patch-detail-view" id="patch-detail-view">
-          <div class="ch-view"><span>LH Backscatter (dB)</span><canvas id="ch-lh"></canvas></div>
-          <div class="ch-view"><span>LV Backscatter (dB)</span><canvas id="ch-lv"></canvas></div>
-          <div class="ch-view"><span>PPR Proxy Ratio</span><canvas id="ch-ppr"></canvas></div>
-          <div class="ch-view"><span>NPD Proxy</span><canvas id="ch-npd"></canvas></div>
-          <div class="ch-view"><span>Proxy Label Mask</span><canvas id="ch-label"></canvas></div>
-        </div>
-        <div id="patch-readout" style="font-size:.78rem;color:var(--color-silver);margin-top:.8rem">
-          Select a patch above to inspect its 5 calibrated channels.
-        </div>
+      <div class="table-wrap" style="max-height:360px;overflow-y:auto;margin-bottom:2rem">
+        <table class="data-table is-sticky-head">
+          <thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead>
+          <tbody id="q-audit-tbody"></tbody>
+        </table>
       </div>
-    </div>
 
-    <!-- 4. 512PX FULL CROPS -->
-    <div id="tab-crops" class="tab-content">
-      <div class="content-box">
-        <h2>Full-Resolution 512 × 512 px Candidate Crops</h2>
-        <p>
-          High-resolution 4 m crops centered around Shackleton crater and candidate regions. Compare backscatter against the binary proxy label mask with pixel-level alignment:
-        </p>
-
-        <div class="crop-selector" id="crop-selector"></div>
-
-        <div class="crop-display">
-          <div class="crop-box">
-            <span>LH Backscatter (dB)</span>
-            <img id="crop-img-lh" src="" alt="LH Crop">
-          </div>
-          <div class="crop-box">
-            <span>LV Backscatter (dB)</span>
-            <img id="crop-img-lv" src="" alt="LV Crop">
-          </div>
-          <div class="crop-box">
-            <span>PPR Log10 Proxy</span>
-            <img id="crop-img-ppr" src="" alt="PPR Crop">
-          </div>
-          <div class="crop-box">
-            <span>Proxy Positive Mask</span>
-            <img id="crop-img-label" src="" alt="Label Crop">
-          </div>
-        </div>
-        <div id="crop-meta" style="font-size:.82rem;color:var(--color-silver);margin-top:1rem;line-height:1.5"></div>
+      <h2 style="font-size:1.375rem">Georeference verification per scene</h2>
+      <div class="table-wrap" style="margin-bottom:2rem">
+        <table class="data-table">
+          <thead><tr><th>Scene (UTC)</th><th>Band</th><th>Role</th><th>Status</th><th class="num">Corner error</th></tr></thead>
+          <tbody id="q-georef-tbody"></tbody>
+        </table>
       </div>
-    </div>
 
-    <!-- 5. INTEGRITY & AUDITS -->
-    <div id="tab-audits" class="tab-content">
-      <div class="content-box">
-        <h2>Integrity Audits & Diagnostics</h2>
-        <p>
-          Complete transparency logs from <code>audit_checks.json</code> (92 automated checks), <code>integrity.json</code>, and <code>label_diagnostics.json</code>.
-        </p>
-
-        <h3>Audit Checks (91 Pass, 1 Warning)</h3>
-        <div class="table-scroll">
-          <table class="data-table" id="audit-table">
-            <thead><tr><th>Check Name</th><th>Status</th><th>Diagnostic Detail</th></tr></thead>
-            <tbody id="audit-tbody"></tbody>
-          </table>
-        </div>
-
-        <h3>Per-Scene Label Diagnostics</h3>
-        <div class="table-scroll">
-          <table class="data-table" id="diag-table">
-            <thead>
-              <tr>
-                <th>Scene Date</th>
-                <th>Band</th>
-                <th>Threshold</th>
-                <th>NPD at thr</th>
-                <th>Pixel Pos %</th>
-                <th>Isolated %</th>
-                <th>|NPD| &lt; 0.13 %</th>
-              </tr>
-            </thead>
-            <tbody id="diag-tbody"></tbody>
-          </table>
-        </div>
+      <h2 style="font-size:1.375rem">Patch statistics per scene</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Scene (UTC)</th><th class="num">Patches</th><th class="num">Pos. p05</th><th class="num">Pos. p50</th><th class="num">Pos. p95</th><th class="num">Majority positive</th></tr></thead>
+          <tbody id="q-patches-tbody"></tbody>
+        </table>
       </div>
-    </div>
+    </section>
+
+    <!-- 6. FIXES -->
+    <section id="panel-fixes" class="pp-panel" role="tabpanel" hidden>
+      <h2 style="font-size:1.375rem">Problems found and fixed in preprocessing</h2>
+      <p style="color:var(--color-silver)">Seven pipeline issues discovered during independent auditing and resolved before Model 1 evaluation.</p>
+      <div id="pp-fixes-list"></div>
+    </section>
+
+    <!-- 7. BANDS -->
+    <section id="panel-bands" class="pp-panel" role="tabpanel" hidden>
+      <h2 style="font-size:1.375rem">Band definitions &amp; file layout</h2>
+      <div id="pp-bands-content"></div>
+    </section>
   </main>
 
   <div id="footer"></div>
 
-  <script type="module">
-    import { initNav } from '../js/nav.js';
-    import { getBasePath } from '../js/data.js';
-
-    initNav('nav', 'disclaimer', 'preprocessing');
-
-    const base = getBasePath();
-
-    // Section Tab Switching
-    const tabs = document.querySelectorAll('.sec-tab-btn');
-    const contents = document.querySelectorAll('.tab-content');
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.remove('active'));
-        contents.forEach(c => c.classList.remove('active'));
-        tab.classList.add('active');
-        const target = document.getElementById(tab.dataset.tab);
-        if (target) target.classList.add('active');
-      });
-    });
-
-    let scenes = [];
-    let currentScene = null;
-    let currentLayer = 'lh';
-    let currentManifest = null;
-    let imagesIndex = null;
-    let patchesMeta = null;
-
-    // Canvas elements
-    const cvs = document.getElementById('scene-canvas');
-    const ctx = cvs.getContext('2d');
-    const cvsHist = document.getElementById('cvs-hist');
-    const ctxHist = cvsHist.getContext('2d');
-    const loading = document.getElementById('viewer-loading');
-
-    // Readout elements
-    const scCell = document.getElementById('sc-cell');
-    const scXY = document.getElementById('sc-xy');
-    const scLatLon = document.getElementById('sc-latlon');
-    const scVal = document.getElementById('sc-val');
-    const scGe = document.getElementById('sc-ge');
-    const sliderThr = document.getElementById('slider-thr');
-    const dispThr = document.getElementById('disp-thr');
-
-    async function initPreprocessing() {
-      try {
-        const [scenesData, imgData, audits, diags] = await Promise.all([
-          fetch(`${base}web_assets/preprocessing/scenes.json`).then(r => r.json()),
-          fetch(`${base}web_assets/images/images_index.json`).then(r => r.json()),
-          fetch(`${base}web_assets/preprocessing/audit_checks.json`).then(r => r.json()),
-          fetch(`${base}web_assets/preprocessing/label_diagnostics.json`).then(r => r.json())
-        ]);
-
-        scenes = scenesData;
-        imagesIndex = imgData;
-
-        // Render Scene list
-        const scList = document.getElementById('scenes-list');
-        scList.innerHTML = scenes.map((s, idx) => `
-          <div class="scene-card ${idx === 0 ? 'active' : ''}" data-id="${s.id}">
-            <h4>${s.date.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3')}</h4>
-            <div class="scene-meta-line">
-              ${s.band}-band • ${s.pixel_m} m/px • <strong>${s.role}</strong><br>
-              ${s.georef_ok ? '<span style="color:var(--color-ice)">Georeferenced</span>' : '<span style="color:var(--color-gold)">Georef unverified</span>'}
-            </div>
-          </div>
-        `).join('');
-
-        scList.querySelectorAll('.scene-card').forEach(card => {
-          card.addEventListener('click', () => {
-            scList.querySelectorAll('.scene-card').forEach(c => c.classList.remove('active'));
-            card.classList.add('active');
-            loadScene(card.dataset.id);
-          });
-        });
-
-        // Layer selection buttons
-        document.querySelectorAll('.l-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            document.querySelectorAll('.l-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            currentLayer = btn.dataset.l;
-            drawCurrentLayer();
-          });
-        });
-
-        // Threshold slider event
-        sliderThr.addEventListener('input', (e) => {
-          const val = parseFloat(e.target.value);
-          dispThr.textContent = val.toFixed(2);
-          drawHistogram(val);
-        });
-
-        // Audits table
-        const auditTbody = document.getElementById('audit-tbody');
-        auditTbody.innerHTML = audits.map(a => `
-          <tr>
-            <td style="color:var(--color-moon)">${a.check}</td>
-            <td class="${a.status === 'PASS' ? 'badge-pass' : 'badge-warn'}">${a.status}</td>
-            <td style="color:var(--color-silver);font-size:.75rem">${a.detail || '—'}</td>
-          </tr>
-        `).join('');
-
-        // Diagnostics table
-        const diagTbody = document.getElementById('diag-tbody');
-        diagTbody.innerHTML = diags.map(d => `
-          <tr>
-            <td style="font-weight:600;color:var(--color-moon)">${d.scene.substring(0,8)}</td>
-            <td>${d.band}</td>
-            <td>${d.threshold_ppr.toFixed(3)}</td>
-            <td>${(d.npd_at_threshold).toFixed(3)}</td>
-            <td>${(d.pixel_positive_fraction * 100).toFixed(1)}%</td>
-            <td style="color:var(--color-gold)">${(d.isolated_positive_pixel_fraction * 100).toFixed(1)}%</td>
-            <td>${(d.fraction_positives_npd_abs_lt_013 * 100).toFixed(1)}%</td>
-          </tr>
-        `).join('');
-
-        // 512px Crops Setup
-        initCrops();
-
-        // Load first scene
-        loadScene(scenes[0].id);
-
-      } catch (err) {
-        console.error('Error initializing preprocessing:', err);
-      }
-    }
-
-    async function loadScene(sceneId) {
-      currentScene = scenes.find(s => s.id === sceneId);
-      loading.style.display = 'flex';
-      loading.textContent = `Loading ${currentScene.date}...`;
-
-      try {
-        currentManifest = await fetch(`${base}web_assets/preprocessing/grids/${sceneId}/manifest.json`).then(r => r.json());
-        sliderThr.value = currentScene.threshold_ppr.toFixed(2);
-        dispThr.textContent = currentScene.threshold_ppr.toFixed(2);
-
-        drawCurrentLayer();
-        drawHistogram(currentScene.threshold_ppr);
-        loadPatchesForScene(sceneId);
-
-      } catch (err) {
-        console.error('Failed to load scene manifest:', err);
-      }
-    }
-
-    function drawCurrentLayer() {
-      if (!currentScene || !currentManifest) return;
-
-      const W = currentManifest.grid_w;
-      const H = currentManifest.grid_h;
-      cvs.width = W;
-      cvs.height = H;
-
-      const sceneInfo = imagesIndex.scenes ? imagesIndex.scenes[currentScene.id] : null;
-      let imgPath = `${base}web_assets/images/scenes/${currentScene.id}/${currentLayer}.png`;
-      if (currentLayer === 'joint_hist') {
-        imgPath = `${base}web_assets/images/scenes/${currentScene.id}/joint_hist_lh_lv.png`;
-      }
-
-      const img = new Image();
-      img.src = imgPath;
-      img.onload = () => {
-        ctx.clearRect(0, 0, W, H);
-        ctx.drawImage(img, 0, 0, W, H);
-        loading.style.display = 'none';
-      };
-      img.onerror = () => {
-        // Fallback placeholder
-        ctx.fillStyle = '#101820';
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#b49a68';
-        ctx.font = '16px Inter, sans-serif';
-        ctx.fillText(`Layer ${currentLayer} not pre-rendered`, 20, 40);
-        loading.style.display = 'none';
-      };
-    }
-
-    function drawHistogram(thrVal) {
-      if (!currentManifest || !currentManifest.hist || !currentManifest.hist.log10_ppr) return;
-      const hist = currentManifest.hist.log10_ppr;
-      const counts = hist.counts;
-      const range = hist.range;
-      const W = cvsHist.width;
-      const H = cvsHist.height;
-
-      ctxHist.fillStyle = '#101820';
-      ctxHist.fillRect(0, 0, W, H);
-
-      const maxCount = Math.max(...counts);
-      const binW = W / counts.length;
-      const logThr = Math.log10(thrVal);
-
-      counts.forEach((c, i) => {
-        const binStart = range[0] + i * (range[1] - range[0]) / counts.length;
-        const barH = (c / maxCount) * (H - 6);
-        ctxHist.fillStyle = binStart >= logThr ? 'rgba(180,154,104,0.85)' : 'rgba(85,103,125,0.45)';
-        ctxHist.fillRect(i * binW, H - barH, Math.max(binW, 1), barH);
-      });
-    }
-
-    // Hover Cell Readout
-    cvs.addEventListener('mousemove', (e) => {
-      if (!currentManifest) return;
-      const rect = cvs.getBoundingClientRect();
-      const col = Math.floor(((e.clientX - rect.left) / rect.width) * currentManifest.grid_w);
-      const row = Math.floor(((e.clientY - rect.top) / rect.height) * currentManifest.grid_h);
-
-      if (col >= 0 && col < currentManifest.grid_w && row >= 0 && row < currentManifest.grid_h) {
-        const x = currentManifest.x0 + (col + 0.5) * currentManifest.cell_m;
-        const y = currentManifest.y0 - (row + 0.5) * currentManifest.cell_m;
-
-        scCell.textContent = `${col}, ${row}`;
-        scXY.textContent = `${Math.round(x)} m, ${Math.round(y)} m`;
-
-        if (currentScene.georef_ok) {
-          const dist = Math.hypot(x, y);
-          const lat = (2 * Math.atan(dist / (2 * 1737400))) * 180 / Math.PI - 90;
-          const lon = Math.atan2(x, y) * 180 / Math.PI;
-          scLatLon.textContent = `${lat.toFixed(4)}°, ${lon.toFixed(3)}°`;
-        } else {
-          scLatLon.textContent = 'georeference unverified';
-        }
-
-        scVal.textContent = currentLayer;
-        scGe.textContent = `Thr ${sliderThr.value}`;
-      }
-    });
-
-    // 4 m Real Patches Loader
-    async function loadPatchesForScene(sceneId) {
-      const gridBox = document.getElementById('patches-grid');
-      gridBox.innerHTML = '<span style="color:var(--color-silver);font-size:.78rem">Loading patch metadata...</span>';
-
-      try {
-        patchesMeta = await fetch(`${base}web_assets/preprocessing/patches/${sceneId}/patches.json`).then(r => r.json());
-        const rows = patchesMeta.rows || [];
-
-        gridBox.innerHTML = rows.slice(0, 80).map((p, idx) => `
-          <div class="patch-thumb ${idx === 0 ? 'active' : ''}" data-idx="${idx}" title="Patch #${p.patch_idx} • Pos: ${(p.positive_fraction * 100).toFixed(1)}%">
-            <canvas id="thumb-${idx}" width="64" height="64"></canvas>
-          </div>
-        `).join('');
-
-        // Draw thumbnails using patch sprite sheet
-        const sheetImg = new Image();
-        sheetImg.src = `${base}web_assets/images/patch_sheets/${sceneId}/label.png`;
-        sheetImg.onload = () => {
-          rows.slice(0, 80).forEach((p, idx) => {
-            const thumbCvs = document.getElementById(`thumb-${idx}`);
-            if (thumbCvs) {
-              const tCtx = thumbCvs.getContext('2d');
-              const sx = (idx % 10) * 64;
-              const sy = Math.floor(idx / 10) * 64;
-              tCtx.drawImage(sheetImg, sx, sy, 64, 64, 0, 0, 64, 64);
-            }
-          });
-        };
-
-        gridBox.querySelectorAll('.patch-thumb').forEach(thumb => {
-          thumb.addEventListener('click', () => {
-            gridBox.querySelectorAll('.patch-thumb').forEach(t => t.classList.remove('active'));
-            thumb.classList.add('active');
-            displaySelectedPatch(parseInt(thumb.dataset.idx, 10));
-          });
-        });
-
-        displaySelectedPatch(0);
-
-      } catch (err) {
-        gridBox.innerHTML = '<span style="color:var(--color-silver);font-size:.78rem">No patches available for this scene.</span>';
-      }
-    }
-
-    function displaySelectedPatch(idx) {
-      if (!patchesMeta || !patchesMeta.rows) return;
-      const p = patchesMeta.rows[idx];
-      const channels = ['lh', 'lv', 'ppr', 'npd', 'label'];
-
-      channels.forEach(ch => {
-        const cCvs = document.getElementById(`ch-${ch}`);
-        if (!cCvs) return;
-        const cCtx = cCvs.getContext('2d');
-        cCvs.width = 64;
-        cCvs.height = 64;
-
-        const sheet = new Image();
-        sheet.src = `${base}web_assets/images/patch_sheets/${currentScene.id}/${ch}.png`;
-        sheet.onload = () => {
-          const sx = (idx % 10) * 64;
-          const sy = Math.floor(idx / 10) * 64;
-          cCtx.drawImage(sheet, sx, sy, 64, 64, 0, 0, 64, 64);
-        };
-      });
-
-      document.getElementById('patch-readout').innerHTML = `
-        <strong>Patch #${p.patch_idx}</strong> • Positive pixel rate: <strong>${(p.positive_fraction * 100).toFixed(1)}%</strong> •
-        Valid fraction: ${(p.valid_fraction * 100).toFixed(1)}% •
-        Center cell: (${p.center_col}, ${p.center_row})
-      `;
-    }
-
-    // 512px Crops Setup
-    function initCrops() {
-      const cropList = [
-        { id: 'shackleton_centre', name: 'Shackleton Crater Centre' },
-        { id: 'zone_49', name: 'Zone 49 (Shackleton Rim)' },
-        { id: 'zone_28', name: 'Zone 28 (Shackleton Floor)' },
-        { id: 'zone_24', name: 'Zone 24 (Ridge)' },
-        { id: 'zone_6', name: 'Zone 6 (de Gerlache)' },
-        { id: 'zone_2', name: 'Zone 2 (Plains)' }
-      ];
-
-      const cropSel = document.getElementById('crop-selector');
-      cropSel.innerHTML = cropList.map((c, i) => `
-        <button class="crop-btn ${i === 0 ? 'active' : ''}" data-crop="${c.id}">${c.name}</button>
-      `).join('');
-
-      cropSel.querySelectorAll('.crop-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          cropSel.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          loadCrop(btn.dataset.crop);
-        });
-      });
-
-      loadCrop(cropList[0].id);
-    }
-
-    function loadCrop(cropId) {
-      document.getElementById('crop-img-lh').src = `${base}web_assets/images/crops/${cropId}_lh.png`;
-      document.getElementById('crop-img-lv').src = `${base}web_assets/images/crops/${cropId}_lv.png`;
-      document.getElementById('crop-img-ppr').src = `${base}web_assets/images/crops/${cropId}_ppr.png`;
-      document.getElementById('crop-img-label').src = `${base}web_assets/images/crops/${cropId}_label.png`;
-
-      document.getElementById('crop-meta').textContent = `512 × 512 pixels at 4 m ground resolution (2.05 km ground swath) centered on ${cropId.replace('_', ' ')}.`;
-    }
-
-    initPreprocessing();
-  </script>
+  <script type="module" src="../js/preprocessing.js"></script>
 </body>
 </html>

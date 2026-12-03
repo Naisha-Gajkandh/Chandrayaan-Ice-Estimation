@@ -4,749 +4,701 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Model 1: Radar-Proxy Candidate Screening — Chandrayaan-2 DFSAR</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%230c1422' stroke='%2355677d'/%3E%3Cpath d='M12 4a8 8 0 0 0 0 16 6 6 0 0 1 0-16z' fill='%23b79c62'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../css/main.css">
   <style>
-    .model-page{max-width:1120px;margin:0 auto;padding:2rem 1.5rem}
-    .page-header{margin-bottom:2.5rem;border-bottom:1px solid rgba(85,103,125,.25);padding-bottom:1.5rem}
-    .page-tag{display:inline-block;padding:.2rem .5rem;background:rgba(85,103,125,.18);border:1px solid var(--color-slate);color:var(--color-silver);font-size:.72rem;letter-spacing:.05em;border-radius:2px;margin-bottom:.8rem;text-transform:uppercase}
-    .page-title{font-family:var(--ff-serif);color:var(--color-moon);font-size:2rem;line-height:1.2;margin-bottom:.6rem}
-    .page-lead{color:var(--color-silver);font-size:1rem;line-height:1.6;max-width:54rem}
+    .m1-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 2.25rem;
+      padding: 1.75rem 0 3.5rem;
+      align-items: start;
+    }
+    .m1-sidebar {
+      position: sticky;
+      top: calc(var(--nav-height) + 1.25rem);
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 0.75rem;
+    }
+    .m1-sidebar h2 {
+      font-size: 1rem;
+      color: var(--color-moon);
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+    .m1-side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .m1-side-link {
+      display: block;
+      padding: 0.4rem 0.65rem;
+      color: var(--color-silver);
+      text-decoration: none;
+      font-size: 0.9375rem;
+      border-left: 2px solid transparent;
+      border-radius: 2px;
+    }
+    .m1-side-link:hover {
+      background: var(--color-surface-hover);
+      color: var(--color-moon);
+    }
+    .m1-side-link.is-active {
+      border-left-color: var(--color-gold);
+      color: var(--color-gold);
+      background: var(--color-gold-tint);
+    }
 
-    /* Sub-navigation Tabs */
-    .section-nav{display:flex;gap:.5rem;margin-bottom:2.5rem;border-bottom:1px solid var(--color-slate);padding-bottom:.6rem;flex-wrap:wrap;position:sticky;top:60px;background:var(--color-navy);z-index:20;padding-top:.5rem}
-    .sec-tab-btn{background:transparent;border:none;color:var(--color-silver);padding:.5rem .9rem;font-size:.85rem;font-family:var(--ff-sans);font-weight:500;cursor:pointer;border-radius:3px;transition:all .15s}
-    .sec-tab-btn:hover{color:var(--color-moon);background:rgba(85,103,125,.2)}
-    .sec-tab-btn.active{color:var(--color-gold);background:rgba(180,154,104,.15);border-bottom:2px solid var(--color-gold)}
-    .sec-tab-btn:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+    .m1-section {
+      padding: 1.75rem 0;
+      border-bottom: 1px solid var(--color-hairline);
+      scroll-margin-top: calc(var(--nav-height) + 1rem);
+    }
+    .m1-section:first-child {
+      padding-top: 0;
+    }
+    .m1-section:last-child {
+      border-bottom: none;
+    }
+    .m1-section > h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .m1-section > h3 {
+      font-size: 1.125rem;
+      margin-top: 1.5rem;
+      margin-bottom: 0.6rem;
+    }
 
-    .tab-content{display:none}
-    .tab-content.active{display:block}
+    .m1-kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.75rem 1.25rem;
+      padding: 0.85rem 0;
+      border-top: 1px solid var(--color-hairline);
+      border-bottom: 1px solid var(--color-hairline);
+      margin: 0.75rem 0;
+    }
+    .m1-kv-grid div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .m1-kv-grid span {
+      color: var(--color-tertiary);
+      font-size: 0.875rem;
+    }
+    .m1-kv-grid strong {
+      color: var(--color-moon);
+      font-size: 0.9375rem;
+      font-variant-numeric: tabular-nums;
+    }
 
-    .content-box{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:1.5rem;margin-bottom:2rem}
-    .content-box h2{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.3rem;margin-bottom:.8rem}
-    .content-box h3{font-family:var(--ff-serif);color:var(--color-moon);font-size:1.05rem;margin:1.2rem 0 .5rem}
-    .content-box p{color:var(--color-silver);font-size:.88rem;line-height:1.65;margin-bottom:1rem}
+    /* Pipeline Flow Diagram */
+    .m1-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 1.25rem 0;
+      padding: 1rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+    }
+    .m1-flow-node {
+      padding: 0.5rem 0.75rem;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-radius: 3px;
+      font-size: 0.875rem;
+    }
+    .m1-flow-node--accent {
+      border-color: var(--color-gold);
+    }
+    .m1-flow-arrow {
+      color: var(--color-gold);
+      font-weight: 600;
+    }
 
-    /* Experiment Cards */
-    .exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin:1.5rem 0}
-    .exp-card{background:rgba(16,24,32,.75);border:1px solid var(--color-slate);border-radius:3px;padding:1.2rem;display:flex;flex-direction:column;justify-content:space-between}
-    .exp-card h4{font-family:var(--ff-serif);font-size:1.05rem;color:var(--color-moon);margin-bottom:.3rem}
-    .badge-learned{background:rgba(180,154,104,.2);color:var(--color-gold);border:1px solid var(--color-gold);padding:2px 6px;border-radius:2px;font-size:.68rem;text-transform:uppercase;font-weight:600;display:inline-block;margin-bottom:.6rem}
-    .badge-sanity{background:rgba(85,103,125,.3);color:var(--color-silver);border:1px solid var(--color-slate);padding:2px 6px;border-radius:2px;font-size:.68rem;text-transform:uppercase;font-weight:600;display:inline-block;margin-bottom:.6rem}
-    .badge-collapsed{background:rgba(194,112,112,.2);color:#c27070;border:1px solid #c27070;padding:2px 6px;border-radius:2px;font-size:.68rem;text-transform:uppercase;font-weight:600;display:inline-block;margin-bottom:.6rem}
-    .badge-random{background:rgba(85,103,125,.2);color:var(--color-silver);border:1px solid var(--color-slate);padding:2px 6px;border-radius:2px;font-size:.68rem;text-transform:uppercase;font-weight:600;display:inline-block;margin-bottom:.6rem}
-    .exp-card p{font-size:.8rem;line-height:1.45;color:var(--color-silver);margin-bottom:.4rem}
+    /* Expandable Experiment Cards */
+    .m1-exp-accordion {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      margin-bottom: 0.75rem;
+    }
+    .m1-exp-accordion > summary {
+      padding: 0.85rem 1rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .m1-exp-accordion > summary:hover {
+      background: var(--color-surface-hover);
+    }
+    .m1-exp-body {
+      padding: 0 1rem 1rem;
+      border-top: 1px solid var(--color-hairline);
+    }
 
-    /* Table styling */
-    .table-responsive{overflow-x:auto;margin:1.2rem 0;border:1px solid var(--color-slate);border-radius:3px}
-    .data-table{width:100%;border-collapse:collapse;font-size:.82rem}
-    .data-table th,.data-table td{padding:.5rem .7rem;border-bottom:1px solid rgba(85,103,125,.2);text-align:left}
-    .data-table th{background:rgba(16,24,32,.95);color:var(--color-silver);font-weight:500;white-space:nowrap}
-    .data-table td{color:var(--color-moon);font-variant-numeric:tabular-nums}
-    .toggle-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;flex-wrap:wrap;gap:.5rem}
-    .btn-toggle{padding:.35rem .75rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);border-radius:2px;font-size:.78rem;cursor:pointer}
-    .btn-toggle:hover{border-color:var(--color-gold);color:var(--color-gold)}
-    .btn-toggle.active{background:rgba(180,154,104,.15);border-color:var(--color-gold);color:var(--color-gold)}
-
-    /* Interactive Map Area */
-    .map-container{display:grid;grid-template-columns:1fr 300px;gap:1.5rem;margin-top:1.2rem}
-    .map-viewport{position:relative;background:#050910;border:1px solid var(--color-slate);border-radius:4px;overflow:hidden;min-height:520px;display:flex;align-items:center;justify-content:center}
-    #candidate-canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;cursor:crosshair}
-    .map-side{background:rgba(16,24,32,.8);border:1px solid var(--color-slate);border-radius:4px;padding:1.2rem;overflow-y:auto;max-height:560px}
-    .layer-selector{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1.5rem}
-    .layer-btn{padding:.4rem .6rem;background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);border-radius:2px;font-size:.78rem;text-align:left;cursor:pointer;transition:all .15s}
-    .layer-btn:hover{color:var(--color-moon);border-color:var(--color-ice)}
-    .layer-btn.active{border-color:var(--color-gold);color:var(--color-gold);background:rgba(180,154,104,.12)}
-    .map-readout{border-top:1px solid rgba(85,103,125,.2);padding-top:1rem;font-size:.8rem}
-    .readout-line{display:flex;justify-content:space-between;padding:.2rem 0;color:var(--color-silver)}
-    .readout-line span:last-child{color:var(--color-moon);font-variant-numeric:tabular-nums;font-weight:500}
-
-    /* Zones Grid */
-    .zones-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin:1.5rem 0}
-    .zone-box{background:rgba(16,24,32,.75);border:1px solid var(--color-slate);border-radius:3px;padding:1rem}
-    .zone-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem}
-    .zone-title{font-family:var(--ff-serif);font-size:.95rem;color:var(--color-moon)}
-    .zone-score{color:var(--color-gold);font-size:.78rem;font-weight:600}
-    .zone-info{font-size:.78rem;color:var(--color-silver);line-height:1.5;margin-bottom:.8rem}
-    .zone-crop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:.8rem}
-    .zone-crop-cell{text-align:center}
-    .zone-crop-cell span{font-size:.65rem;color:var(--color-silver);display:block;margin-bottom:2px}
-    .zone-crop-cell img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--color-slate);border-radius:2px}
+    /* Charts */
+    .m1-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+      margin: 1rem 0 1.5rem;
+    }
+    .m1-chart-box {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1rem;
+    }
+    .m1-chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .m1-chart-head h4 {
+      margin: 0;
+      font-size: 1.0625rem;
+    }
+    .m1-legend {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--color-silver);
+    }
+    .m1-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .m1-legend i {
+      display: inline-block;
+      width: 12px;
+      height: 3px;
+    }
 
     /* Reality checks cards */
-    .rc-card{background:rgba(16,24,32,.7);border:1px solid var(--color-slate);border-radius:3px;padding:1.2rem;margin-bottom:1rem}
-    .rc-card h4{font-family:var(--ff-serif);color:var(--color-moon);font-size:1rem;margin-bottom:.3rem}
-    .rc-card p{color:var(--color-silver);font-size:.82rem;line-height:1.55;margin:0}
+    .rc-result-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1.15rem;
+      margin-bottom: 1.15rem;
+    }
+    .rc-result-card h3 {
+      margin-top: 0;
+      font-size: 1.125rem;
+      margin-bottom: 0.5rem;
+    }
 
-    /* Charts container */
-    .chart-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem;margin:1.5rem 0}
-    .chart-box{background:rgba(16,24,32,.75);border:1px solid var(--color-slate);border-radius:3px;padding:1rem}
-    .chart-box h4{font-family:var(--ff-serif);font-size:.95rem;color:var(--color-moon);margin-bottom:.8rem}
-    .chart-canvas-wrap{width:100%;height:220px;position:relative}
-    canvas{display:block;width:100%;height:100%}
+    /* Candidate map preview */
+    .m1-map-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 1rem;
+      margin: 1rem 0 1.5rem;
+    }
+    .m1-map-stage {
+      position: relative;
+      background: var(--color-navy);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      min-height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #m1-map-canvas {
+      max-width: 100%;
+      max-height: 460px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      cursor: crosshair;
+    }
+    .m1-map-side {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1rem;
+    }
 
-    @media(max-width:960px){
-      .map-container{grid-template-columns:1fr}
-      .section-nav{top:0}
+    /* Candidate zones & crops */
+    .zones-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .zone-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .zone-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.4rem;
+    }
+    .zone-card-head h4 {
+      margin: 0;
+      font-size: 1.0625rem;
+    }
+    .zone-meta {
+      color: var(--color-silver);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      margin-bottom: 0.6rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .zone-crops {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    .zone-crops span {
+      display: block;
+      color: var(--color-tertiary);
+      font-size: 0.875rem;
+      margin-bottom: 2px;
+    }
+    .zone-crops img,
+    .zone-crops canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      image-rendering: pixelated;
+      border: 1px solid var(--color-slate);
+      background: var(--color-navy);
+      cursor: zoom-in;
+    }
+
+    /* Lightbox */
+    .m1-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 20, 34, 0.92);
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .m1-lightbox[hidden] { display: none; }
+    .m1-lb-inner {
+      background: var(--color-surface);
+      border: 1px solid var(--color-gold);
+      border-radius: 4px;
+      max-width: 600px;
+      width: 100%;
+      padding: 1rem;
+    }
+    .m1-lb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    #m1-lb-img {
+      width: 100%;
+      max-height: 520px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      background: var(--color-navy);
+    }
+
+    .m1-persistence {
+      background: var(--color-surface);
+      border: 1px dashed var(--color-slate);
+      border-radius: 4px;
+      padding: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    @media (max-width: 960px) {
+      .m1-layout {
+        grid-template-columns: 1fr;
+      }
+      .m1-sidebar {
+        position: static;
+      }
+      .m1-side-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+      .m1-side-link {
+        border-left: none;
+        border-bottom: 2px solid transparent;
+      }
+      .m1-side-link.is-active {
+        border-bottom-color: var(--color-gold);
+      }
+      .m1-map-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
   <div id="nav"></div>
-  <div id="disclaimer"></div>
 
-  <main class="model-page">
-    <header class="page-header">
-      <span class="page-tag">Scientific Model Analysis</span>
-      <h1 class="page-title">Model 1: Radar-Proxy Candidate Screening</h1>
-      <p class="page-lead">
-        Investigation into spatial context features around circular-polarisation LH backscatter to predict anomalous LV/LH ratios in permanent lunar shadow. <strong>Contextual disclaimer:</strong> Candidate score is a ranking, not a probability; no confirmed ice was found.
-      </p>
-    </header>
+  <main class="container m1-layout">
+    <aside class="m1-sidebar" aria-label="Model 1 sections">
+      <h2>Model 1 sections</h2>
+      <nav class="m1-side-nav">
+        <a class="m1-side-link is-active" href="#summary">Summary</a>
+        <a class="m1-side-link" href="#experiments">Experiments</a>
+        <a class="m1-side-link" href="#results">Results</a>
+        <a class="m1-side-link" href="#reality-checks">Reality checks</a>
+        <a class="m1-side-link" href="#candidate-map">Candidate map &amp; zones</a>
+        <a class="m1-side-link" href="#calibration">Calibration</a>
+        <a class="m1-side-link" href="#limitations">Limitations</a>
+        <a class="m1-side-link" href="#downloads">Downloads</a>
+      </nav>
+    </aside>
 
-    <!-- Sub-navigation tabs -->
-    <nav class="section-nav" aria-label="Model 1 Sections">
-      <button class="sec-tab-btn active" data-tab="tab-overview">Overview</button>
-      <button class="sec-tab-btn" data-tab="tab-experiments">Experiments</button>
-      <button class="sec-tab-btn" data-tab="tab-metrics">Metrics & Charts</button>
-      <button class="sec-tab-btn" data-tab="tab-candidate-map">Candidate Map Explorer</button>
-      <button class="sec-tab-btn" data-tab="tab-reality">Reality Checks</button>
-      <button class="sec-tab-btn" data-tab="tab-methods">Methodology</button>
-    </nav>
-
-    <!-- 1. OVERVIEW -->
-    <div id="tab-overview" class="tab-content active">
-      <div class="content-box">
-        <h2>A. Model Purpose and Role in Lunar Polar Research</h2>
-        <p>
-          Model 1 assesses whether local texture and context in calibrated Left-Hand circular (LH) radar backscatter can estimate radar proxy-positive pixels (where the ratio LV/LH exceeds a scene-specific threshold) without directly observing Left-Vertical (LV) cross-polarisation.
-        </p>
-        <p>
-          In lunar polar radar science, genuine ice volume scattering typically produces anomalous circular polarization ratios (CPR &gt; 1). Since DFSAR data products in this package provide only amplitude without complex phase Stokes vectors, the Polarisation Power Ratio (PPR = LV/LH) and Normalised Polarisation Difference (NPD) serve as empirical radar proxies.
+    <div id="m1-stage">
+      <!-- 1. SUMMARY -->
+      <section id="summary" class="m1-section">
+        <h1 style="font-size:1.875rem;margin-bottom:0.5rem">Model 1: Radar-proxy candidate screening</h1>
+        <p style="color:var(--color-silver)">
+          Candidate-mapping screening trained on radar-derived proxy labels across Chandrayaan-2 DFSAR south polar scenes. Candidate score is a within-scene statistical ranking, not a proven lunar ice detector.
         </p>
 
-        <h3>The Four Experimental Configurations</h3>
-        <p>The research evaluated four distinct modeling setups:</p>
-        <div class="exp-grid" id="overview-exp-grid"></div>
-
-        <h3>Candidate Map Generator</h3>
-        <p>
-          Only one learned configuration demonstrated genuine predictive lift above the single-pixel baseline: <strong>gbm-pixel</strong> (LightGBM trained on 13 spatial context features). It was used to generate the candidate map and radar candidate index (RCI) for test scene <code>20251003t123305739</code>.
-        </p>
-      </div>
-    </div>
-
-    <!-- 2. EXPERIMENT COMPARISON -->
-    <div id="tab-experiments" class="tab-content">
-      <div class="content-box">
-        <h2>B. Experiment Comparison and Verdict Corrections</h2>
-        <p>
-          The original legacy notebook report (<code>legacy_model1_report_WRONG_VERDICTS.md</code>) evaluated model verdicts without checking for all-positive collapse or comparing against natural label prevalence. The table below presents the verified and corrected findings.
-        </p>
-
-        <div class="toggle-bar">
-          <span style="font-size:.8rem;color:var(--color-silver)">Standardized evaluation across 8,000 test patches (test scene 20251003)</span>
-          <button id="toggle-verdicts-btn" class="btn-toggle">Show legacy notebook verdict</button>
+        <div class="m1-kv-grid">
+          <div><span>Model name</span><strong>Gradient Boosted Model — gbm-pixel</strong></div>
+          <div><span>Task</span><strong>Pixel-level radar-proxy screening (ranking, not probability)</strong></div>
+          <div><span>Inputs</span><strong>13 engineered LH-context features (LV/PPR/NPD hidden at inference)</strong></div>
+          <div><span>Output</span><strong>Candidate score &amp; RCI percentile map (test scene 2025-10-03)</strong></div>
+          <div><span>Evaluation</span><strong>Leakage-aware acquisition train / validation / test split</strong></div>
         </div>
 
-        <div class="table-responsive">
-          <table class="data-table" id="experiments-table">
+        <div class="m1-flow" aria-label="Model 1 pipeline">
+          <div class="m1-flow-node"><strong>DFSAR radar data</strong><br><span style="color:var(--color-silver)">Calibrated LH &amp; incidence</span></div>
+          <span class="m1-flow-arrow">&rarr;</span>
+          <div class="m1-flow-node"><strong>Feature construction</strong><br><span style="color:var(--color-silver)">13 engineered LH-context features</span></div>
+          <span class="m1-flow-arrow">&rarr;</span>
+          <div class="m1-flow-node m1-flow-node--accent"><strong>Gradient Boosted Model</strong><br><span style="color:var(--color-gold)">gbm-pixel</span></div>
+          <span class="m1-flow-arrow">&rarr;</span>
+          <div class="m1-flow-node"><strong>Candidate score map</strong><br><span style="color:var(--color-silver)">Spatial ranking of candidate pixels</span></div>
+        </div>
+
+        <div id="m1-persistence-box" class="m1-persistence"></div>
+      </section>
+
+      <!-- 2. EXPERIMENTS -->
+      <section id="experiments" class="m1-section">
+        <h2>Experiments comparison</h2>
+        <p style="color:var(--color-silver)">
+          Four experiments tested whether spatial context around LH backscatter predicts proxy labels constructed from LV/LH. Click any experiment below to inspect its inputs, target, metrics, limitations, and why it was retained or rejected.
+        </p>
+
+        <div class="table-wrap" style="margin:1rem 0 1.25rem">
+          <table class="data-table">
+            <thead>
+              <tr><th>Experiment</th><th>Purpose</th><th>Documented outcome</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>emulate-pixel</td><td>Tests whether the pipeline can reproduce its constructed labels</td><td>Near-perfect performance (AP 0.9998), because the label is derived from an input feature (sanity check)</td></tr>
+              <tr><td>blind-region</td><td>Tests generalisation using scene-relative LH and incidence</td><td style="color:var(--color-clay)">Collapsed to all-positive predictions (F1 frozen at 0.6191)</td></tr>
+              <tr><td style="color:var(--color-gold)">gbm-pixel</td><td>Uses 13 engineered LH-context features</td><td style="color:var(--color-gold)">Only learned model scoring above random (AP 0.4680, 2.6× lift)</td></tr>
+              <tr><td>gbm-region</td><td>Tests region-level (7×7) modelling</td><td>Indistinguishable from random on test scene (AP 0.1712, 1.0× lift)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="m1-exp-details"></div>
+
+        <h3>Test-scene evaluation metrics (2025-10-03)</h3>
+        <div class="controls-row">
+          <span style="color:var(--color-silver)">Corrected verdicts apply prevalence and collapse checks; original notebook verdict logic did not.</span>
+          <button type="button" id="m1-verdict-toggle" class="btn btn-sm" aria-pressed="false">Show original notebook verdict</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>Experiment</th>
                 <th>Subset</th>
-                <th>AP [95% CI]</th>
-                <th>Lift vs Random</th>
-                <th>Baseline AP</th>
-                <th>F1 Score</th>
-                <th>IoU</th>
-                <th>Precision</th>
-                <th>Recall</th>
-                <th id="th-verdict">Corrected Verdict</th>
+                <th class="num">Prevalence</th>
+                <th class="num">AP (95% CI)</th>
+                <th class="num">Lift</th>
+                <th class="num">Baseline AP</th>
+                <th class="num">F1</th>
+                <th class="num">Precision</th>
+                <th class="num">Recall</th>
+                <th class="num">ECE</th>
+                <th id="m1-th-verdict">Corrected verdict</th>
               </tr>
             </thead>
-            <tbody id="experiments-tbody"></tbody>
+            <tbody id="m1-metrics-tbody"></tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </section>
 
-    <!-- 3. EVALUATION METRICS & CHARTS -->
-    <div id="tab-metrics" class="tab-content">
-      <div class="content-box">
-        <h2>C. Quantitative Metrics & Training History</h2>
-        <p>
-          Evaluation metrics derived from <code>metrics.json</code>, <code>training_history.json</code>, and <code>experiment_meta.json</code>.
+      <!-- 3. RESULTS -->
+      <section id="results" class="m1-section">
+        <h2>Training results, feature importance &amp; self-tests</h2>
+
+        <div class="m1-charts-grid">
+          <div class="m1-chart-box">
+            <div class="m1-chart-head">
+              <h4>Emulate-pixel training (3 epochs)</h4>
+              <div class="m1-legend">
+                <span><i style="background:var(--color-gold)"></i>Loss</span>
+                <span><i style="background:var(--color-ice)"></i>Val AP</span>
+                <span><i style="background:var(--color-clay)"></i>Val F1</span>
+              </div>
+            </div>
+            <canvas id="m1-cvs-emulate" style="width:100%;height:240px"></canvas>
+            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Rapid convergence confirms the U-Net pipeline works end-to-end when the decision margin is exposed.</p>
+          </div>
+
+          <div class="m1-chart-box">
+            <div class="m1-chart-head">
+              <h4>Blind-region training (12 epochs)</h4>
+              <div class="m1-legend">
+                <span><i style="background:var(--color-gold)"></i>Loss</span>
+                <span><i style="background:var(--color-ice)"></i>Val AP</span>
+                <span><i style="background:var(--color-clay)"></i>Val F1</span>
+              </div>
+            </div>
+            <canvas id="m1-cvs-blind" style="width:100%;height:240px"></canvas>
+            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Val F1 remains flat at 0.6191 across all 12 epochs, diagnosing all-positive class collapse.</p>
+          </div>
+        </div>
+
+        <div class="m1-charts-grid">
+          <div class="m1-chart-box">
+            <div class="m1-chart-head">
+              <h4>gbm-pixel: 13 feature importances</h4>
+            </div>
+            <canvas id="m1-cvs-features" style="width:100%;height:340px"></canvas>
+            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0"><code>LH_dev_7</code> (7×7 local LH deviation) contributes 58.3% of total split gain, followed by <code>LH_dev_13</code> (21.2%).</p>
+          </div>
+
+          <div class="m1-chart-box">
+            <div class="m1-chart-head">
+              <h4>Precision–recall curve (saved model output)</h4>
+            </div>
+            <img id="m1-pr-img" alt="Saved Precision-Recall curve from Model 1 evaluation" style="width:100%;border:1px solid var(--color-slate);border-radius:2px" />
+            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Static evaluation curve saved by the notebook run (numeric PR coordinates were not exported).</p>
+          </div>
+        </div>
+
+        <h3>Training configuration &amp; automated self-tests</h3>
+        <div class="m1-kv-grid" id="m1-config-grid"></div>
+        <p id="m1-selftests-summary" style="color:var(--color-silver);margin-top:0.75rem"></p>
+        <div class="table-wrap" style="max-height:300px;overflow-y:auto">
+          <table class="data-table is-sticky-head">
+            <thead><tr><th>Unit test</th><th>Status</th><th>Detail</th></tr></thead>
+            <tbody id="m1-selftests-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. REALITY CHECKS -->
+      <section id="reality-checks" class="m1-section">
+        <h2>Scientific reality checks</h2>
+        <p style="color:var(--color-silver)">
+          Independent checks from <code>reality_checks.json</code> testing whether predictive lift reflects genuine ice anomalies or radar ratio arithmetic and backscatter speckle.
         </p>
 
-        <div class="chart-row">
-          <div class="chart-box">
-            <h4>Emulate-Pixel Training History (3 Epochs)</h4>
-            <div class="chart-canvas-wrap">
-              <canvas id="cvs-emulate"></canvas>
-            </div>
-            <p style="font-size:.72rem;color:var(--color-silver);margin-top:.4rem">Near-instant convergence to AP 0.9998; sanity check proving pipeline execution.</p>
+        <div class="rc-result-card">
+          <h3>Null-label test (rebuilt from LH + unrelated LV)</h3>
+          <p style="color:var(--color-silver)">
+            Skill = (AP − prevalence) / (1 − prevalence). Rebuilding a synthetic label from LH and an unrelated LV from another patch remained highly predictable (AP 0.6517 vs 0.4667), showing much of the signal comes from the ratio denominator effect.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Target</th><th class="num">Prevalence</th><th class="num">AP</th><th class="num">Lift</th><th class="num">Skill</th></tr></thead>
+              <tbody id="rc-null-tbody"></tbody>
+            </table>
           </div>
-          <div class="chart-box">
-            <h4>Blind-Region Training History (12 Epochs)</h4>
-            <div class="chart-canvas-wrap">
-              <canvas id="cvs-blind"></canvas>
-            </div>
-            <p style="font-size:.72rem;color:var(--color-silver);margin-top:.4rem">F1 remained stationary at 0.6191 throughout training (all-positive collapse).</p>
+          <p id="rc-shuffle-note" style="color:var(--color-tertiary);margin-top:0.65rem;margin-bottom:0"></p>
+        </div>
+
+        <div class="rc-result-card">
+          <h3>Leave-one-scene-out (LOSO) with &amp; without incidence</h3>
+          <p style="color:var(--color-silver)">Holding out each L-band scene yields 1.94×–2.61× lift, with nearly zero difference when incidence angle is dropped.</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Held-out scene</th><th class="num">Prevalence</th><th class="num">AP / lift (all)</th><th class="num">AP / lift (no incidence)</th><th>Georeference</th></tr></thead>
+              <tbody id="rc-loso-tbody"></tbody>
+            </table>
           </div>
         </div>
 
-        <div class="chart-row">
-          <div class="chart-box">
-            <h4>GBM-Pixel: 13 Feature Importances</h4>
-            <div class="chart-canvas-wrap" style="height:280px">
-              <canvas id="cvs-features"></canvas>
-            </div>
-            <p style="font-size:.72rem;color:var(--color-silver);margin-top:.4rem"><code>LH_dev_7</code> (local backscatter deviation in 7x7 px window) dominates at 58.3% gain.</p>
-          </div>
-          <div class="chart-box">
-            <h4>Calibration Curve (LUT vs Diagonal)</h4>
-            <div class="chart-canvas-wrap" style="height:280px">
-              <canvas id="cvs-calibration"></canvas>
-            </div>
-            <p style="font-size:.72rem;color:var(--color-silver);margin-top:.4rem">Mean stored score is 34.9% vs. 18.3% true proxy prevalence (indicates overconfidence).</p>
+        <div class="rc-result-card">
+          <h3>Backscatter dependence (darkest 20% of LH)</h3>
+          <p style="color:var(--color-silver)">Correlation between LH and LV/LH ratio is negative across all 6 L-band scenes: 32–36% of proxy positives fall inside the darkest 20% of LH backscatter.</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Scene</th><th class="num">corr(LH, LV)</th><th class="num">corr(LH, log ratio)</th><th class="num">Darkest 20% rate</th><th class="num">Brightest 20% rate</th><th class="num">Positives in darkest 20%</th></tr></thead>
+              <tbody id="rc-backscatter-tbody"></tbody>
+            </table>
           </div>
         </div>
 
-        <h3>Precision-Recall (PR) Curve</h3>
-        <p style="font-size:.82rem;color:var(--color-silver)">Official test-scene Precision-Recall curve exported from the model evaluation pipeline:</p>
-        <div style="max-width:520px;margin:1rem auto;text-align:center">
-          <img src="../web_assets/model/pr_curve.png" alt="Precision-Recall Curve" style="width:100%;border:1px solid var(--color-slate);border-radius:3px">
-          <span style="font-size:.72rem;color:var(--color-silver);display:block;margin-top:.3rem">Figure: Empirical PR curves for Emulate-Pixel, GBM-Pixel, Baseline, and Blind-Region</span>
+        <div class="rc-result-card">
+          <h3>Shackleton crater floor vs surroundings</h3>
+          <p style="color:var(--color-silver)">Across all 4 georeferenced scenes, Shackleton crater floor exhibits lower proxy-positive rates than surrounding terrain (no enrichment found).</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Scene</th><th>Crater</th><th class="num">Floor patches</th><th class="num">Floor pos. rate</th><th class="num">Surroundings rate</th><th class="num">Floor / surr ratio (95% CI)</th></tr></thead>
+              <tbody id="rc-crater-tbody"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- 4. CANDIDATE MAP EXPLORER -->
-    <div id="tab-candidate-map" class="tab-content">
-      <div class="content-box">
-        <h2>D. Test Scene Candidate Map Explorer (20251003)</h2>
-        <p>
-          Interactive visualizer for the candidate screening score and Radar Candidate Index (RCI) generated over the south polar terrain of acquisition <code>20251003t123305739</code>.
+        <div class="rc-result-card">
+          <h3>Calibration sanity &amp; DOP/NPD consistency</h3>
+          <p id="rc-calib-note" style="color:var(--color-silver)"></p>
+          <p id="rc-dop-note" style="color:var(--color-gold);margin-bottom:0"></p>
+        </div>
+
+        <h3>Model issues identified &amp; corrected (model_fixes_timeline.json)</h3>
+        <div id="rc-fixes-timeline"></div>
+      </section>
+
+      <!-- 5. CANDIDATE MAP & ZONES -->
+      <section id="candidate-map" class="m1-section">
+        <h2>Candidate map, craters &amp; 12 candidate zones</h2>
+        <p style="color:var(--color-silver)">
+          Only the test acquisition (<code>2025-10-03</code>, <code>georef_ok = true</code>) has stored candidate scores and RCI percentiles. Candidate score is a ranking, not a probability.
         </p>
 
-        <div class="map-container">
-          <div class="map-viewport">
-            <canvas id="candidate-canvas"></canvas>
-            <div id="map-loading" style="position:absolute;inset:0;background:rgba(16,24,32,.85);display:flex;align-items:center;justify-content:center;color:var(--color-silver);font-size:.85rem">
-              Loading candidate map grid...
+        <div class="m1-kv-grid" id="m1-cand-stats"></div>
+
+        <div class="controls-row">
+          <a class="btn btn-primary btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=score">Open candidate score in Scenes explorer &rarr;</a>
+          <a class="btn btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=rci">Open RCI percentile in Scenes explorer &rarr;</a>
+          <a class="btn btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=lh">Compare against LH backscatter &rarr;</a>
+        </div>
+
+        <div id="m1-map-error"></div>
+        <div class="m1-map-grid">
+          <div class="m1-map-stage">
+            <canvas id="m1-map-canvas"></canvas>
+            <div class="sc-loading" id="m1-map-loading">Loading candidate score grid…</div>
+          </div>
+          <div class="m1-map-side">
+            <h4 style="margin-top:0">Layer preview</h4>
+            <div class="cluster" style="margin-bottom:1rem">
+              <button type="button" class="btn btn-sm m1-map-layer-btn is-active" data-layer="score">Candidate score</button>
+              <button type="button" class="btn btn-sm m1-map-layer-btn" data-layer="rci">RCI percentile</button>
+            </div>
+            <h4>Cell readout</h4>
+            <div class="sc-rd-row"><span>Cell (col, row)</span><span id="m1-rd-cell">—</span></div>
+            <div class="sc-rd-row"><span>Position (m)</span><span id="m1-rd-xy">—</span></div>
+            <div class="sc-rd-row"><span>Lat, Lon (verified)</span><span id="m1-rd-latlon">—</span></div>
+            <div class="sc-rd-row"><span>Stored score</span><span id="m1-rd-score">—</span></div>
+            <div class="sc-rd-row"><span>RCI percentile</span><span id="m1-rd-rci">—</span></div>
+            <p style="color:var(--color-tertiary);font-size:0.875rem;margin-top:0.75rem">Move over the preview map above or open in the full zoomable Scenes tab.</p>
+          </div>
+        </div>
+
+        <h3>South polar crater coverage (approximate coordinates — verify before citing)</h3>
+        <div class="table-wrap" style="margin-bottom:2rem">
+          <table class="data-table">
+            <thead><tr><th>Crater</th><th class="num">Approximate lat, lon</th><th class="num">Approx. radius</th><th>Scene coverage</th></tr></thead>
+            <tbody id="m1-craters-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3>Unordered candidate zones &amp; 4 m crops (43.2% – 43.5% flat plateau)</h3>
+        <p style="color:var(--color-silver)">
+          All 12 candidate zones sit on a virtually flat 43.2–43.5% candidate score plateau and are displayed as an <strong>unordered list</strong> (never ranked by score). Click any 512×512 px crop (LH, LV, recoloured PPR, or proxy label) to enlarge.
+        </p>
+        <div class="zones-grid" id="m1-zones-grid"></div>
+      </section>
+
+      <!-- 6. CALIBRATION -->
+      <section id="calibration" class="m1-section">
+        <h2>Calibration curve</h2>
+        <div class="m1-chart-box" style="max-width:640px">
+          <div class="m1-chart-head">
+            <h4>Validation LUT calibration curve vs ideal diagonal</h4>
+            <div class="m1-legend">
+              <span><i style="background:var(--color-gold)"></i>Empirical LUT</span>
+              <span><i style="background:var(--color-tertiary)"></i>Ideal y = x</span>
             </div>
           </div>
-
-          <aside class="map-side">
-            <h4 style="font-family:var(--ff-serif);color:var(--color-moon);font-size:.95rem;margin-bottom:.6rem">Layers</h4>
-            <div class="layer-selector">
-              <button class="layer-btn active" data-layer="score">Candidate Score (Ranking)</button>
-              <button class="layer-btn" data-layer="rci">Radar Candidate Index (RCI %)</button>
-              <button class="layer-btn" data-layer="top2pct">Top 2% Overlay</button>
-              <button class="layer-btn" data-layer="lh">LH Backscatter (dB)</button>
-              <button class="layer-btn" data-layer="lv">LV Backscatter (dB)</button>
-              <button class="layer-btn" data-layer="ppr">PPR Proxy Ratio</button>
-            </div>
-
-            <div class="map-readout" id="map-readout">
-              <h4 style="font-family:var(--ff-serif);color:var(--color-moon);font-size:.9rem;margin-bottom:.4rem">Cell Inspection</h4>
-              <div class="readout-line"><span>Cell (col, row):</span><span id="rd-cell">—</span></div>
-              <div class="readout-line"><span>Polar stereographic:</span><span id="rd-xy">—</span></div>
-              <div class="readout-line"><span>Approx Coordinates:</span><span id="rd-latlon">—</span></div>
-              <div class="readout-line"><span>Score (ranking):</span><span id="rd-score">—</span></div>
-              <div class="readout-line"><span>RCI Percentile:</span><span id="rd-rci">—</span></div>
-            </div>
-
-            <div style="margin-top:1.2rem;padding-top:.8rem;border-top:1px solid rgba(85,103,125,.2);font-size:.72rem;color:var(--color-silver);line-height:1.4">
-              <strong>Edge warning:</strong> Highest-scoring cell (96.85%) is located 1.1 km from the scene border, indicating possible filter boundary artifacts.
-            </div>
-          </aside>
-        </div>
-
-        <h3 style="margin-top:2rem">The 12 Candidate Zones (Flat Statistical Plateau)</h3>
-        <p style="font-size:.82rem;color:var(--color-silver)">
-          All 12 candidate zones cluster on a narrow score plateau between <strong>43.2% and 43.5%</strong>. They are an <strong>unordered list</strong> and must not be ranked by score. Lat/lon coordinates are approximate.
-        </p>
-
-        <div class="zones-list" id="zones-list"></div>
-      </div>
-    </div>
-
-    <!-- 5. REALITY CHECKS -->
-    <div id="tab-reality" class="tab-content">
-      <div class="content-box">
-        <h2>E. Scientific Reality Checks and Integrity Diagnostics</h2>
-        <p>
-          Honest disclosure of empirical validation tests from <code>reality_checks.json</code> and <code>model_fixes_timeline.json</code>.
-        </p>
-
-        <div class="rc-card">
-          <h4>1. Null-Label Test (Reconstructed LV)</h4>
-          <p>
-            Shuffling labels proved to be a weak test (observed AP 0.475 vs shuffled 0.180). In a rigorous null test, the proxy label was rebuilt from LH and an unrelated LV borrowed from another scene patch. The model predicted this synthetic null target with AP 0.6517 (lift 2.06x), demonstrating that much of the learned predictive capacity stems from LH backscatter distribution properties rather than anomalous physical scatterers.
+          <canvas id="m1-cvs-calib" style="width:100%;height:290px"></canvas>
+          <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">
+            Stored candidate scores are substantially overconfident relative to the test scene's true proxy prevalence (mean score 34.9% vs true proxy positive rate 18.3%; 69.6% of valid cells score &ge; 20%).
           </p>
         </div>
+      </section>
 
-        <div class="rc-card">
-          <h4>2. Leave-One-Scene-Out (LOSO) Transfer Analysis</h4>
-          <p>
-            Trained iteratively while holding out each L-band scene. Across all 6 scenes, lift remains stable (1.94x to 2.61x). Models trained with and without incidence angle yield virtually identical Average Precision (difference &lt; 0.003), confirming that incidence angle provides no meaningful predictive signal at polar stereographic geometry.
-          </p>
+      <!-- 7. LIMITATIONS -->
+      <section id="limitations" class="m1-section">
+        <h2>Limitations &amp; methodology notes</h2>
+        <div id="m1-limits-md" class="prose" style="margin-bottom:1.5rem"></div>
+        <h3>Training &amp; evaluation protocol</h3>
+        <div id="m1-methods-md" class="prose"></div>
+      </section>
+
+      <!-- 8. DOWNLOADS -->
+      <section id="downloads" class="m1-section">
+        <h2>Downloads &amp; source notebooks</h2>
+        <div class="controls-row">
+          <button type="button" class="btn btn-primary btn-sm" id="m1-csv-export">Export 12 candidate zones CSV</button>
+          <div id="m1-kaggle-links" class="cluster"></div>
         </div>
 
-        <div class="rc-card">
-          <h4>3. Backscatter Noise and Speckle Correlation</h4>
-          <p>
-            Correlation between LH and the LV/LH ratio is strongly negative (-0.35 to -0.42). Between 32% and 36% of all proxy positives concentrate in the darkest 20% of LH pixels. This indicates that shadow speckle near receiver noise floors drives a substantial proportion of proxy-positive labels.
-          </p>
+        <h3>Model artifacts, GeoTIFF map &amp; notebooks (<code>downloads/</code>)</h3>
+        <div class="table-wrap" style="margin-bottom:1.5rem">
+          <table class="data-table">
+            <thead><tr><th>File</th><th>Description</th><th class="num">Size</th><th>Action</th></tr></thead>
+            <tbody id="m1-downloads-tbody"></tbody>
+          </table>
         </div>
 
-        <div class="rc-card">
-          <h4>4. Shackleton Crater Floor vs. Surroundings</h4>
-          <p>
-            Evaluating permanent shadow inside Shackleton against surrounding terrain across 4 verified scenes shows no enrichment: the ratio of crater floor positive rate to surroundings is 0.73 to 0.94 (all 95% confidence intervals below or touching 1.0).
-          </p>
-        </div>
-
-        <div class="rc-card">
-          <h4>5. Circular Polarization / DOP Geometry Note</h4>
-          <p>
-            In test scene 20251003, threshold PPR &gt; 1.589 strictly forces |NPD| &gt; 0.227. Exactly 0.0% of positive pixels can ever satisfy |NPD| &lt; 0.13. Consequently, Degree of Polarization (DOP) consistency cannot be cited as supportive evidence for candidate detections in this scene.
-          </p>
-        </div>
-
-        <div class="rc-card">
-          <h4>6. Model Fixes & Refinements Timeline</h4>
-          <div id="fixes-timeline-container" style="margin-top:.8rem"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 6. METHODOLOGY -->
-    <div id="tab-methods" class="tab-content">
-      <div class="content-box">
-        <h2>F. Training Split, Features, and Architecture</h2>
-        <div id="methods-markdown" style="font-size:.85rem;line-height:1.65;color:var(--color-silver)"></div>
-      </div>
+        <details style="background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:0.75rem 1rem">
+          <summary style="cursor:pointer;font-weight:600;color:var(--color-moon)">Binary web asset specification (ASSET_GUIDE.md)</summary>
+          <pre id="m1-asset-guide" style="margin-top:0.75rem;white-space:pre-wrap;color:var(--color-silver);font-family:var(--font-mono);font-size:0.875rem;overflow-x:auto"></pre>
+        </details>
+      </section>
     </div>
   </main>
 
+  <div id="m1-lightbox" class="m1-lightbox" role="dialog" aria-modal="true" hidden>
+    <div class="m1-lb-inner">
+      <div class="m1-lb-head">
+        <strong id="m1-lb-title" style="color:var(--color-moon)">Crop preview</strong>
+        <button type="button" id="m1-lb-close" class="btn btn-sm">Close</button>
+      </div>
+      <img id="m1-lb-img" alt="Enlarged 4 m radar crop" />
+    </div>
+  </div>
+
   <div id="footer"></div>
 
-  <script type="module">
-    import { initNav } from '../js/nav.js';
-    import { getBasePath, renderMarkdown } from '../js/data.js';
-
-    initNav('nav', 'disclaimer', 'model1');
-
-    const base = getBasePath();
-
-    // Tab switching logic
-    const tabs = document.querySelectorAll('.sec-tab-btn');
-    const contents = document.querySelectorAll('.tab-content');
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.remove('active'));
-        contents.forEach(c => c.classList.remove('active'));
-        tab.classList.add('active');
-        const target = document.getElementById(tab.dataset.tab);
-        if (target) target.classList.add('active');
-        if (tab.dataset.tab === 'tab-candidate-map') {
-          initCandidateMap();
-        }
-      });
-    });
-
-    async function initModelPage() {
-      try {
-        const [
-          expOverview,
-          metrics,
-          trainingHist,
-          expMeta,
-          calibData,
-          realityChecks,
-          candidateSummary,
-          fixesTimeline,
-          methodsMd
-        ] = await Promise.all([
-          fetch(`${base}web_assets/model/experiments_overview.json`).then(r => r.json()),
-          fetch(`${base}web_assets/model/metrics.json`).then(r => r.json()),
-          fetch(`${base}web_assets/model/training_history.json`).then(r => r.json()),
-          fetch(`${base}web_assets/model/experiment_meta.json`).then(r => r.json()),
-          fetch(`${base}web_assets/model/calibration.json`).then(r => r.json()),
-          fetch(`${base}web_assets/model/reality_checks.json`).then(r => r.json()),
-          fetch(`${base}web_assets/model/candidate_map_summary.json`).then(r => r.json()),
-          fetch(`${base}web_assets/model/model_fixes_timeline.json`).then(r => r.json()),
-          fetch(`${base}web_assets/content/model_methods.md`).then(r => r.text())
-        ]);
-
-        // 1. Overview cards
-        const expGrid = document.getElementById('overview-exp-grid');
-        expGrid.innerHTML = expOverview.map(exp => {
-          let badge = '<span class="badge-sanity">Sanity Check</span>';
-          if (exp.id === 'gbm-pixel') badge = '<span class="badge-learned">Learned Model</span>';
-          else if (exp.id === 'blind-region') badge = '<span class="badge-collapsed">Collapsed Network</span>';
-          else if (exp.id === 'gbm-region') badge = '<span class="badge-random">Random Level</span>';
-
-          return `
-            <div class="exp-card">
-              <div>
-                ${badge}
-                <h4>${exp.id}</h4>
-                <p><strong>Inputs:</strong> ${exp.inputs}</p>
-                <p><strong>Label:</strong> ${exp.label}</p>
-              </div>
-              <p style="font-size:.75rem;color:var(--color-moon);margin-top:.4rem">${exp.purpose}</p>
-            </div>
-          `;
-        }).join('');
-
-        // 2. Metrics Table with Verdict Toggle
-        const tbody = document.getElementById('experiments-tbody');
-        const toggleBtn = document.getElementById('toggle-verdicts-btn');
-        const thVerdict = document.getElementById('th-verdict');
-        let showLegacy = false;
-
-        function renderMetricsTable() {
-          thVerdict.textContent = showLegacy ? 'Original Notebook Verdict' : 'Corrected Verdict';
-          tbody.innerHTML = metrics.map(m => {
-            const verdict = showLegacy ? m.verdict_original_notebook : m.verdict_corrected;
-            const isAlert = !showLegacy && (verdict.includes('COLLAPSED') || verdict.includes('Sanity') || verdict.includes('random'));
-            return `
-              <tr>
-                <td style="font-weight:600;color:var(--color-moon)">${m.experiment}</td>
-                <td>${m.subset}</td>
-                <td>${(m.AP).toFixed(4)} [${m.AP_CI95}]</td>
-                <td style="color:var(--color-gold);font-weight:600">${m.lift_vs_random.toFixed(1)}x</td>
-                <td>${(m.per_pixel_baseline_AP).toFixed(4)}</td>
-                <td>${(m.F1).toFixed(4)}</td>
-                <td>${(m.IoU).toFixed(4)}</td>
-                <td>${(m.precision).toFixed(4)}</td>
-                <td>${(m.recall).toFixed(4)}</td>
-                <td style="color:${isAlert ? 'var(--color-gold)' : 'var(--color-moon)'}">${verdict}</td>
-              </tr>
-            `;
-          }).join('');
-        }
-        renderMetricsTable();
-
-        toggleBtn.addEventListener('click', () => {
-          showLegacy = !showLegacy;
-          toggleBtn.classList.toggle('active', showLegacy);
-          toggleBtn.textContent = showLegacy ? 'Show corrected verdict' : 'Show legacy notebook verdict';
-          renderMetricsTable();
-        });
-
-        // 3. Render Canvas Charts
-        function renderHistoryChart(canvasId, historyData) {
-          const cvs = document.getElementById(canvasId);
-          if (!cvs || !historyData) return;
-          const rect = cvs.getBoundingClientRect();
-          const dpr = window.devicePixelRatio || 1;
-          cvs.width = rect.width * dpr;
-          cvs.height = rect.height * dpr;
-          const ctx = cvs.getContext('2d');
-          ctx.scale(dpr, dpr);
-          const W = rect.width, H = rect.height;
-          const pad = { top: 20, right: 25, bottom: 25, left: 35 };
-          const pW = W - pad.left - pad.right;
-          const pH = H - pad.top - pad.bottom;
-
-          ctx.strokeStyle = 'rgba(85,103,125,0.2)';
-          ctx.lineWidth = 1;
-          for (let i = 0; i <= 3; i++) {
-            const y = pad.top + (pH / 3) * i;
-            ctx.beginPath();
-            ctx.moveTo(pad.left, y);
-            ctx.lineTo(pad.left + pW, y);
-            ctx.stroke();
-          }
-
-          const n = historyData.length;
-          const maxLoss = Math.max(...historyData.map(d => d.loss), 1.0);
-
-          function drawLine(key, color, maxVal) {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            historyData.forEach((d, idx) => {
-              const x = pad.left + (idx / Math.max(n - 1, 1)) * pW;
-              const y = pad.top + pH - (d[key] / maxVal) * pH;
-              if (idx === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            });
-            ctx.stroke();
-          }
-
-          drawLine('loss', '#b49a68', maxLoss);
-          drawLine('val_ap', '#d5e2e4', 1.0);
-          drawLine('val_f1', '#9da8b0', 1.0);
-
-          ctx.fillStyle = '#9da8b0';
-          ctx.font = '10px Inter, sans-serif';
-          ctx.fillText('0', pad.left - 15, pad.top + pH);
-          ctx.fillText('1.0', pad.left - 20, pad.top + 8);
-          ctx.fillText('Ep 1', pad.left, H - 6);
-          ctx.fillText(`Ep ${n}`, pad.left + pW - 25, H - 6);
-        }
-
-        renderHistoryChart('cvs-emulate', trainingHist['emulate-pixel']);
-        renderHistoryChart('cvs-blind', trainingHist['blind-region']);
-
-        // Feature Importance
-        const cvsFeat = document.getElementById('cvs-features');
-        if (cvsFeat && expMeta['gbm-pixel']) {
-          const rect = cvsFeat.getBoundingClientRect();
-          const dpr = window.devicePixelRatio || 1;
-          cvsFeat.width = rect.width * dpr;
-          cvsFeat.height = rect.height * dpr;
-          const ctx = cvsFeat.getContext('2d');
-          ctx.scale(dpr, dpr);
-          const W = rect.width, H = rect.height;
-
-          const imp = expMeta['gbm-pixel'].importance;
-          const sorted = Object.entries(imp).sort((a,b) => b[1] - a[1]);
-          const maxVal = sorted[0][1];
-          const rowH = (H - 20) / sorted.length;
-
-          sorted.forEach(([name, val], i) => {
-            const y = 10 + i * rowH;
-            ctx.fillStyle = '#f1f0e9';
-            ctx.font = '10px Inter, sans-serif';
-            ctx.fillText(name, 8, y + rowH * 0.7);
-
-            const barX = 85;
-            const barW = (val / maxVal) * (W - barX - 55);
-            ctx.fillStyle = name === 'LH_dev_7' ? '#b49a68' : '#55677d';
-            ctx.fillRect(barX, y + 2, Math.max(barW, 2), rowH - 4);
-
-            ctx.fillStyle = '#9da8b0';
-            ctx.fillText((val * 100).toFixed(1) + '%', barX + barW + 6, y + rowH * 0.7);
-          });
-        }
-
-        // Calibration Curve
-        const cvsCal = document.getElementById('cvs-calibration');
-        if (cvsCal && calibData['emulate-pixel']) {
-          const rect = cvsCal.getBoundingClientRect();
-          const dpr = window.devicePixelRatio || 1;
-          cvsCal.width = rect.width * dpr;
-          cvsCal.height = rect.height * dpr;
-          const ctx = cvsCal.getContext('2d');
-          ctx.scale(dpr, dpr);
-          const W = rect.width, H = rect.height;
-          const pad = { top: 20, right: 20, bottom: 25, left: 35 };
-          const pW = W - pad.left - pad.right;
-          const pH = H - pad.top - pad.bottom;
-
-          ctx.strokeStyle = 'rgba(157,168,176,0.3)';
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(pad.left, pad.top + pH);
-          ctx.lineTo(pad.left + pW, pad.top);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          const lut = calibData['emulate-pixel'].lut;
-          ctx.strokeStyle = '#b49a68';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let i = 0; i < lut.length; i += 5) {
-            const x = pad.left + (i / (lut.length - 1)) * pW;
-            const y = pad.top + pH - lut[i] * pH;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-
-          ctx.fillStyle = '#9da8b0';
-          ctx.font = '10px Inter, sans-serif';
-          ctx.fillText('0.0', pad.left - 20, pad.top + pH);
-          ctx.fillText('1.0', pad.left - 20, pad.top + 8);
-          ctx.fillText('0.0 (Predicted)', pad.left, H - 8);
-          ctx.fillText('1.0', pad.left + pW - 20, H - 8);
-        }
-
-        // Candidate Zones List
-        const zonesList = document.getElementById('zones-list');
-        const zones = realityChecks.zones_v1 || [];
-        zonesList.innerHTML = zones.map(z => `
-          <div class="zone-box">
-            <div class="zone-header">
-              <span class="zone-title">Candidate Region ${z.region}</span>
-              <span class="zone-score">${z.candidate_score_pct}% plateau score</span>
-            </div>
-            <div class="zone-info">
-              Area: ${z.area_km2} km² • Near ${z.nearest_known_crater} (${z.dist_to_centre_km} km)<br>
-              Approx Lat: ${z.lat_deg.toFixed(3)}°, Lon: ${z.lon_deg.toFixed(3)}°<br>
-              Setting: ${z.inside_rim ? 'Inside crater rim' : 'Exterior plains'}
-            </div>
-            <div class="zone-crop-grid">
-              <div class="zone-crop-cell">
-                <span>LH dB</span>
-                <img src="${base}web_assets/images/crops/zone_${z.region}_lh.png" alt="Zone ${z.region} LH" loading="lazy">
-              </div>
-              <div class="zone-crop-cell">
-                <span>LV dB</span>
-                <img src="${base}web_assets/images/crops/zone_${z.region}_lv.png" alt="Zone ${z.region} LV" loading="lazy">
-              </div>
-              <div class="zone-crop-cell">
-                <span>Proxy Label</span>
-                <img src="${base}web_assets/images/crops/zone_${z.region}_label.png" alt="Zone ${z.region} Label" loading="lazy">
-              </div>
-            </div>
-          </div>
-        `).join('');
-
-        // Fixes Timeline
-        const fixesCont = document.getElementById('fixes-timeline-container');
-        fixesCont.innerHTML = fixesTimeline.map((f, i) => `
-          <div style="border-left:2px solid var(--color-gold);padding-left:.8rem;margin-bottom:1rem">
-            <strong style="color:var(--color-moon);font-size:.85rem">${i + 1}. ${f.title}</strong>
-            <p style="font-size:.78rem;color:var(--color-silver);margin:.2rem 0"><strong>Finding:</strong> ${f.finding}</p>
-            <p style="font-size:.78rem;color:var(--color-gold);margin:0"><strong>Correction:</strong> ${f.fix}</p>
-          </div>
-        `).join('');
-
-        // Methodology Markdown
-        document.getElementById('methods-markdown').innerHTML = renderMarkdown(methodsMd);
-
-      } catch (err) {
-        console.error('Error loading Model 1 data:', err);
-      }
-    }
-
-    // 4. Candidate Map Explorer Logic
-    let candidateMapInitialized = false;
-    async function initCandidateMap() {
-      if (candidateMapInitialized) return;
-      candidateMapInitialized = true;
-
-      const cvs = document.getElementById('candidate-canvas');
-      const loading = document.getElementById('map-loading');
-      const rdCell = document.getElementById('rd-cell');
-      const rdXY = document.getElementById('rd-xy');
-      const rdLatLon = document.getElementById('rd-latlon');
-      const rdScore = document.getElementById('rd-score');
-      const rdRCI = document.getElementById('rd-rci');
-
-      const sceneId = 'ch2_sar_ncxl_20251003t123305739';
-
-      try {
-        // Fetch manifests & grid binary
-        const [mManifest, pManifest] = await Promise.all([
-          fetch(`${base}web_assets/model/grids/${sceneId}/manifest.json`).then(r => r.json()),
-          fetch(`${base}web_assets/preprocessing/grids/${sceneId}/manifest.json`).then(r => r.json())
-        ]);
-
-        const H = mManifest.grid_h;
-        const W = mManifest.grid_w;
-        cvs.width = W;
-        cvs.height = H;
-        const ctx = cvs.getContext('2d');
-
-        // Load score.u8 and rci.u8
-        const [scoreBuf, rciBuf] = await Promise.all([
-          fetch(`${base}web_assets/model/grids/${sceneId}/score.u8`).then(r => r.arrayBuffer()),
-          fetch(`${base}web_assets/model/grids/${sceneId}/rci.u8`).then(r => r.arrayBuffer())
-        ]);
-
-        const scoreRaw = new Uint8Array(scoreBuf);
-        const rciRaw = new Uint8Array(rciBuf);
-
-        // Pre-render image buffers
-        const imgDataScore = ctx.createImageData(W, H);
-        const imgDataRCI = ctx.createImageData(W, H);
-
-        for (let i = 0; i < scoreRaw.length; i++) {
-          const sVal = scoreRaw[i];
-          const rVal = rciRaw[i];
-          const pxIdx = i * 4;
-
-          if (sVal === 255) {
-            imgDataScore.data[pxIdx + 3] = 0;
-            imgDataRCI.data[pxIdx + 3] = 0;
-          } else {
-            // Navy to slate to gold ramp
-            const normS = Math.min(Math.max((sVal - 58) / (111 - 58), 0), 1);
-            imgDataScore.data[pxIdx] = Math.floor(16 + normS * (180 - 16));
-            imgDataScore.data[pxIdx + 1] = Math.floor(24 + normS * (154 - 24));
-            imgDataScore.data[pxIdx + 2] = Math.floor(32 + normS * (104 - 32));
-            imgDataScore.data[pxIdx + 3] = 255;
-
-            // RCI Percentile ramp
-            const normR = rVal / 100;
-            imgDataRCI.data[pxIdx] = Math.floor(25 + normR * 190);
-            imgDataRCI.data[pxIdx + 1] = Math.floor(35 + normR * 175);
-            imgDataRCI.data[pxIdx + 2] = Math.floor(45 + normR * 140);
-            imgDataRCI.data[pxIdx + 3] = 255;
-          }
-        }
-
-        let currentLayer = 'score';
-        function drawActiveLayer() {
-          if (currentLayer === 'score') {
-            ctx.putImageData(imgDataScore, 0, 0);
-          } else if (currentLayer === 'rci') {
-            ctx.putImageData(imgDataRCI, 0, 0);
-          } else {
-            // Fallback preview
-            const img = new Image();
-            img.src = `${base}web_assets/images/scenes/${sceneId}/${currentLayer === 'top2pct' ? 'top2pct_overlay' : currentLayer}.png`;
-            img.onload = () => {
-              ctx.clearRect(0, 0, W, H);
-              ctx.drawImage(img, 0, 0, W, H);
-            };
-          }
-        }
-
-        drawActiveLayer();
-        loading.style.display = 'none';
-
-        // Layer selection buttons
-        document.querySelectorAll('.layer-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            document.querySelectorAll('.layer-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            currentLayer = btn.dataset.layer;
-            drawActiveLayer();
-          });
-        });
-
-        // Hover readout
-        cvs.addEventListener('mousemove', (e) => {
-          const rect = cvs.getBoundingClientRect();
-          const col = Math.floor(((e.clientX - rect.left) / rect.width) * W);
-          const row = Math.floor(((e.clientY - rect.top) / rect.height) * H);
-
-          if (col >= 0 && col < W && row >= 0 && row < H) {
-            const idx = row * W + col;
-            const sVal = scoreRaw[idx];
-            const rVal = rciRaw[idx];
-
-            const x = mManifest.x0 + (col + 0.5) * mManifest.cell_m;
-            const y = mManifest.y0 - (row + 0.5) * mManifest.cell_m;
-            const dist = Math.hypot(x, y);
-            const lat = (2 * Math.atan(dist / (2 * 1737400))) * 180 / Math.PI - 90;
-            const lon = Math.atan2(x, y) * 180 / Math.PI;
-
-            rdCell.textContent = `${col}, ${row}`;
-            rdXY.textContent = `${Math.round(x)} m, ${Math.round(y)} m`;
-            rdLatLon.textContent = `${lat.toFixed(4)}°, ${lon.toFixed(3)}°`;
-            rdScore.textContent = sVal !== 255 ? `${sVal}` : 'No data';
-            rdRCI.textContent = rVal !== 255 ? `${rVal}%` : 'No data';
-          }
-        });
-
-      } catch (err) {
-        console.error('Error initializing candidate map:', err);
-        loading.textContent = 'Could not load candidate map binary.';
-      }
-    }
-
-    initModelPage();
-  </script>
+  <script type="module" src="../js/model1.js"></script>
 </body>
 </html>

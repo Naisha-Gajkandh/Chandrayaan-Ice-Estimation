@@ -10,6 +10,9 @@
  * Vanilla ES module (no bundler required).
  */
 
+import { assetUrl, rootUrl } from './paths.js';
+export { assetUrl, rootUrl };
+
 // ---------------------------------------------------------------------------
 // Constants & Palette
 // ---------------------------------------------------------------------------
@@ -109,43 +112,8 @@ const patchCache = new Map();
 const jsonCache = new Map();
 
 // ---------------------------------------------------------------------------
-// Path Resolution & Fetch Helpers
+// Path Resolution & Fetch Helpers (delegated to js/paths.js)
 // ---------------------------------------------------------------------------
-
-/**
- * Determine the relative base path to `web_assets/`.
- * Pages located under `/pages/` resolve to `../web_assets/`;
- * the root `index.html` resolves to `web_assets/`.
- *
- * @returns {string} Base path ending with `/`
- */
-export function getBasePath() {
-  if (typeof window !== 'undefined' && window.location) {
-    const pathname = window.location.pathname || '';
-    if (/\/pages(?:\/|$)/i.test(pathname)) {
-      return '../web_assets/';
-    }
-    return 'web_assets/';
-  }
-
-  // Non-browser fallback (e.g. Node unit checks): resolve from module URL.
-  if (typeof import.meta !== 'undefined' && import.meta.url) {
-    return new URL('../web_assets/', import.meta.url).href;
-  }
-  return 'web_assets/';
-}
-
-/**
- * Build a full URL for a path inside `web_assets/`.
- *
- * @param {string} relativePath Path relative to `web_assets/`, e.g. `model/metrics.json`
- * @returns {string}
- */
-export function assetUrl(relativePath) {
-  const base = getBasePath();
-  const clean = String(relativePath).replace(/^\/+/, '');
-  return `${base}${clean}`;
-}
 
 /**
  * Fetch and parse a JSON file under `web_assets/`.
@@ -696,6 +664,89 @@ export function getSceneShortDate(scene) {
   }
 
   return String(rawDate);
+}
+
+/**
+ * Format a scene's acquisition date and UTC time as `YYYY-MM-DD HH:MM`
+ * from its `id` or `short` identifier (e.g. `20251106t181422757` -> `"2025-11-06 18:14"`).
+ * Distinguishes multiple acquisitions on the same day.
+ *
+ * @param {object | string} scene
+ * @returns {string}
+ */
+export function getSceneDateTime(scene) {
+  if (!scene) return '';
+  const raw =
+    typeof scene === 'string'
+      ? scene
+      : scene.short || scene.id || scene.manifest?.scene_start || scene.date || '';
+  const m = String(raw).match(/(\d{4})(\d{2})(\d{2})t(\d{2})(\d{2})/i);
+  if (m) {
+    return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}`;
+  }
+  const iso = String(raw).match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/i);
+  if (iso) {
+    return `${iso[1]}-${iso[2]}-${iso[3]} ${iso[4]}:${iso[5]}`;
+  }
+  return getSceneShortDate(scene);
+}
+
+/**
+ * Human-readable scene label combining date, time, band, and split role,
+ * e.g. `"2025-11-06 18:14 (L-band, train)"`.
+ *
+ * @param {object} scene
+ * @returns {string}
+ */
+export function formatSceneLabel(scene) {
+  if (!scene) return '';
+  const dt = getSceneDateTime(scene);
+  const band = scene.band ? `${scene.band}-band` : '';
+  const role = scene.role || '';
+  const detail = [band, role].filter(Boolean).join(', ');
+  return detail ? `${dt} (${detail})` : dt;
+}
+
+/**
+ * Compute tight column/row bounding box of valid cells (`validGrid[i] > 0`)
+ * so diagonal swath grids can be fitted to fill the viewport.
+ *
+ * @param {ArrayLike<number>} validGrid
+ * @param {number} width
+ * @param {number} height
+ * @returns {{ minCol: number, maxCol: number, minRow: number, maxRow: number, boxWidth: number, boxHeight: number }}
+ */
+export function computeValidBounds(validGrid, width, height) {
+  if (!validGrid || !width || !height) {
+    return { minCol: 0, maxCol: Math.max(0, width - 1), minRow: 0, maxRow: Math.max(0, height - 1), boxWidth: width || 1, boxHeight: height || 1 };
+  }
+  let minCol = width;
+  let maxCol = -1;
+  let minRow = height;
+  let maxRow = -1;
+  for (let r = 0; r < height; r++) {
+    const rowOff = r * width;
+    for (let c = 0; c < width; c++) {
+      const v = validGrid[rowOff + c];
+      if (Number.isFinite(v) && v > 0) {
+        if (c < minCol) minCol = c;
+        if (c > maxCol) maxCol = c;
+        if (r < minRow) minRow = r;
+        if (r > maxRow) maxRow = r;
+      }
+    }
+  }
+  if (maxCol < minCol || maxRow < minRow) {
+    return { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1, boxWidth: width, boxHeight: height };
+  }
+  return {
+    minCol,
+    maxCol,
+    minRow,
+    maxRow,
+    boxWidth: maxCol - minCol + 1,
+    boxHeight: maxRow - minRow + 1,
+  };
 }
 
 // ---------------------------------------------------------------------------

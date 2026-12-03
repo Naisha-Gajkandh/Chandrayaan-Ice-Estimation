@@ -3,135 +3,415 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chandrayaan-2 DFSAR — Lunar South Polar Radar Proxy Analysis</title>
+  <title>Chandrayaan-2 DFSAR — Lunar south pole radar-proxy study</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%230c1422' stroke='%2355677d'/%3E%3Cpath d='M12 4a8 8 0 0 0 0 16 6 6 0 0 1 0-16z' fill='%23b79c62'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/main.css">
   <style>
-    .home-hero{display:grid;grid-template-columns:1.15fr 0.85fr;gap:3rem;align-items:center;padding:2.5rem 0 3.5rem;min-height:78vh}
-    .hero-moon{position:relative;width:100%;height:560px;display:flex;align-items:center;justify-content:center}
-    #moon-canvas{width:100%;height:100%;cursor:grab;border-radius:4px;display:block}
-    #moon-canvas:active{cursor:grabbing}
-    .moon-controls-overlay{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:.5rem;background:rgba(16,24,32,.85);border:1px solid var(--color-slate);border-radius:20px;padding:4px 8px;backdrop-filter:blur(4px);z-index:10}
-    .moon-ctrl-btn{background:transparent;border:none;color:var(--color-silver);font-size:.75rem;padding:4px 8px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s}
-    .moon-ctrl-btn:hover{color:var(--color-moon);background:rgba(85,103,125,.2)}
-    .moon-ctrl-btn:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
-    .moon-ctrl-btn.active{color:var(--color-gold);background:rgba(180,154,104,.15)}
-
-    .hero-text{max-width:38rem}
-    .hero-tag{display:inline-block;padding:.2rem .6rem;background:rgba(85,103,125,.18);border:1px solid var(--color-slate);color:var(--color-silver);font-size:.72rem;letter-spacing:.05em;border-radius:2px;margin-bottom:1rem;text-transform:uppercase}
-    .hero-text h1{font-family:var(--ff-serif);font-weight:600;font-size:2.2rem;line-height:1.2;color:var(--color-moon);margin-bottom:1.2rem}
-    .hero-lead{color:var(--color-silver);font-size:1.02rem;line-height:1.65;margin-bottom:1.2rem}
-    .hero-lead strong{color:var(--color-moon)}
-
-    .primary-nav-cards{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin:2rem 0}
-    .primary-card{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:1.4rem;text-decoration:none;transition:all .2s;display:flex;flex-direction:column;justify-content:space-between}
-    .primary-card:hover{border-color:var(--color-gold);transform:translateY(-2px);background:rgba(25,35,45,.95)}
-    .primary-card:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
-    .primary-card h2{font-family:var(--ff-serif);font-size:1.15rem;color:var(--color-moon);margin-bottom:.4rem;display:flex;align-items:center;justify-content:space-between}
-    .primary-card h2 svg{transition:transform .2s;color:var(--color-gold)}
-    .primary-card:hover h2 svg{transform:translateX(4px)}
-    .primary-card p{color:var(--color-silver);font-size:.82rem;line-height:1.5;margin:0}
-
-    .notice-box{background:var(--color-surface);border-left:3px solid var(--color-gold);padding:1rem 1.2rem;border-radius:2px;margin-top:1.5rem}
-    .notice-box h4{font-family:var(--ff-sans);font-weight:600;color:var(--color-moon);font-size:.85rem;margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.03em}
-    .notice-box p{color:var(--color-silver);font-size:.82rem;line-height:1.55;margin:0}
-
-    .overview-section{padding:3.5rem 0;border-top:1px solid rgba(85,103,125,.2)}
-    .overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2rem}
-    .overview-col h3{font-family:var(--ff-serif);font-size:1.1rem;color:var(--color-moon);margin-bottom:.8rem}
-    .overview-col p{color:var(--color-silver);font-size:.85rem;line-height:1.6}
-
-    #webgl-fallback{display:none;text-align:center;padding:3rem 1rem}
-    #webgl-fallback img{max-width:100%;border-radius:4px;opacity:.8}
-
-    @media(max-width:960px){
-      .home-hero{grid-template-columns:1fr;gap:2rem}
-      .hero-moon{height:420px;order:-1}
-      .primary-nav-cards{grid-template-columns:1fr}
+    .home-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 2.5rem;
+      align-items: start;
+      padding: 2rem 0 2.5rem;
+    }
+    .hero-moon {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #moon-canvas {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      display: block;
+    }
+    #moon-canvas:active {
+      cursor: grabbing;
+    }
+    .moon-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(12, 20, 34, 0.9);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 4px 8px;
+      z-index: 10;
+    }
+    .moon-ctrl-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--color-silver);
+      font-size: 0.875rem;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .moon-ctrl-btn:hover {
+      color: var(--color-moon);
+      background: var(--color-surface-hover);
+      border-color: var(--color-slate);
+    }
+    .moon-ctrl-btn.is-active {
+      color: var(--color-gold);
+      border-color: var(--color-gold);
+      background: var(--color-gold-tint);
+    }
+    .moon-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--color-surface);
+      border: 1px solid var(--color-gold);
+      color: var(--color-moon);
+      padding: 4px 8px;
+      font-size: 0.875rem;
+      border-radius: 3px;
+      z-index: 12;
+      display: none;
+      white-space: nowrap;
+    }
+    .crater-labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 8;
+    }
+    .crater-label {
+      position: absolute;
+      transform: translate(6px, -50%);
+      font-size: 0.875rem;
+      color: var(--color-ice);
+      background: rgba(12, 20, 34, 0.78);
+      padding: 1px 5px;
+      border-radius: 2px;
+      border-left: 2px solid var(--color-gold);
+      white-space: nowrap;
+    }
+    .hero-text {
+      max-width: 42rem;
+    }
+    .hero-subtitle {
+      color: var(--color-gold);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+    .hero-text h1 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1.2;
+      color: var(--color-moon);
+      margin-bottom: 1rem;
+    }
+    .hero-lead {
+      color: var(--color-silver);
+      font-size: 1rem;
+      line-height: 1.65;
+      margin-bottom: 1rem;
+    }
+    .project-statement {
+      background: var(--color-surface);
+      border: 1px solid var(--color-hairline);
+      border-left: 3px solid var(--color-gold);
+      padding: 0.9rem 1.1rem;
+      border-radius: 3px;
+      margin: 1.2rem 0;
+    }
+    .project-statement p {
+      color: var(--color-moon);
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+    .evidence-ladder {
+      margin-top: 1.5rem;
+      border-left: 2px solid var(--color-slate);
+      padding-left: 1.25rem;
+    }
+    .ladder-rung {
+      padding: 0.5rem 0;
+      position: relative;
+    }
+    .ladder-rung::before {
+      content: '';
+      position: absolute;
+      left: -1.58rem;
+      top: 0.8rem;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--color-navy);
+      border: 2px solid var(--color-slate);
+    }
+    .ladder-rung.reached::before {
+      background: var(--color-gold);
+      border-color: var(--color-gold);
+    }
+    .ladder-rung .rung-name {
+      font-weight: 500;
+      color: var(--color-moon);
+      font-size: 0.9375rem;
+    }
+    .ladder-rung .rung-detail {
+      color: var(--color-silver);
+      font-size: 0.875rem;
+      margin-top: 0.15rem;
+    }
+    .ladder-rung .rung-status {
+      color: var(--color-gold);
+      font-size: 0.875rem;
+      margin-top: 0.1rem;
+    }
+    .entry-section {
+      padding: 2rem 0;
+      border-top: 1px solid var(--color-hairline);
+    }
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+    .entry-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1.35rem;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    a.entry-card:hover {
+      border-color: var(--color-gold);
+      background: var(--color-surface-hover);
+    }
+    .entry-card--soon {
+      border-style: dashed;
+      opacity: 0.88;
+    }
+    .entry-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      color: var(--color-moon);
+      margin-bottom: 0.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .entry-card p {
+      color: var(--color-silver);
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      margin: 0 0 0.75rem;
+    }
+    .entry-action {
+      color: var(--color-gold);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .reference-section {
+      padding: 1.5rem 0 2.5rem;
+      border-top: 1px solid var(--color-hairline);
+    }
+    .reference-drawer {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 0;
+    }
+    .reference-drawer > summary {
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      font-family: var(--font-serif);
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--color-moon);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .reference-drawer > summary:hover {
+      background: var(--color-surface-hover);
+    }
+    .reference-drawer-body {
+      padding: 1.25rem;
+      border-top: 1px solid var(--color-hairline);
+    }
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .ref-item {
+      padding: 0.85rem;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-radius: 3px;
+    }
+    .ref-item dt {
+      font-weight: 600;
+      color: var(--color-gold);
+      font-size: 0.9375rem;
+      margin-bottom: 0.25rem;
+    }
+    .ref-item dd {
+      margin: 0;
+      color: var(--color-silver);
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+    .moon-credit-note {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--color-hairline);
+      color: var(--color-tertiary);
+      font-size: 0.875rem;
+    }
+    #webgl-fallback {
+      display: none;
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+    #webgl-fallback img {
+      max-width: 100%;
+      border-radius: 4px;
+      margin: 0 auto 0.75rem;
+    }
+    @media (max-width: 960px) {
+      .home-hero {
+        grid-template-columns: 1fr;
+      }
+      .hero-moon {
+        height: 400px;
+      }
+      .entry-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
   <div id="nav"></div>
-  <div id="disclaimer"></div>
 
-  <main class="container">
+  <main class="container" id="home-main">
     <section class="home-hero">
-      <div class="hero-text">
-        <span class="hero-tag">ISRO Chandrayaan-2 DFSAR Research</span>
-        <h1>Radar-proxy candidate screening at the lunar south pole</h1>
-        <p class="hero-lead">
-          An interactive scientific study evaluating Polarisation Power Ratio (PPR) and Normalised Polarisation Difference (NPD) radar proxies across seven high-resolution SAR acquisitions over the permanently shadowed craters of the lunar south pole.
-        </p>
-
-        <!-- Two primary navigation options -->
-        <div class="primary-nav-cards">
-          <a href="pages/model1.html" class="primary-card">
-            <div>
-              <h2>Model 1: Screening <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></h2>
-              <p>Explore the 4 model experiments, LightGBM feature importance, test-scene candidate map, and rigorous reality checks.</p>
-            </div>
-          </a>
-          <a href="pages/preprocessing.html" class="primary-card">
-            <div>
-              <h2>DFSAR Preprocessing <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></h2>
-              <p>Comprehensive scene explorer with 9 radar layers, 14-step PPR threshold slider, 4 m real patches, and 512 px crops.</p>
-            </div>
-          </a>
+      <div class="hero-moon" id="hero-moon">
+        <canvas id="moon-canvas"></canvas>
+        <div class="crater-labels-layer" id="crater-labels"></div>
+        <div class="moon-tooltip" id="moon-tooltip"></div>
+        <div class="moon-controls">
+          <button type="button" class="moon-ctrl-btn" id="south-pole-btn">Go to the south pole</button>
+          <button type="button" class="moon-ctrl-btn" id="btn-pause-rot">Pause</button>
+          <button type="button" class="moon-ctrl-btn" id="btn-reset-view">Reset</button>
         </div>
-
-        <div class="notice-box">
-          <h4>Scientific Notice & Scope</h4>
-          <p>
-            <strong>No confirmed ice was found.</strong> DFSAR data products are amplitude-only LH and LV channels; true CPR and DOP Stokes vectors cannot be directly calculated. PPR and NPD are proxies, and candidate scores represent statistical percentiles within the scene, not physical probabilities of ice.
-          </p>
+        <div id="webgl-fallback">
+          <img src="assets/moon/moon_color_2k.jpg" alt="Moon surface basemap">
+          <p>3D globe requires WebGL. Showing static lunar map.</p>
         </div>
       </div>
 
-      <div class="hero-moon">
-        <canvas id="moon-canvas"></canvas>
-        <div class="moon-controls-overlay">
-          <button class="moon-ctrl-btn" id="btn-south-pole" title="Rotate to South Pole view">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/></svg>
-            South pole
-          </button>
-          <button class="moon-ctrl-btn" id="btn-pause-rot" title="Pause or resume auto-rotation">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-            Pause
-          </button>
-          <button class="moon-ctrl-btn" id="btn-reset-view" title="Reset view and zoom">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            Reset
-          </button>
+      <div class="hero-text">
+        <p class="hero-subtitle">Chandrayaan-2 DFSAR south-polar study</p>
+        <h1>Radar-proxy candidate screening at the lunar south pole</h1>
+        <p class="hero-lead">
+          This site presents data preprocessing and Model 1 screening across seven Chandrayaan-2 Dual-Frequency Synthetic Aperture Radar (DFSAR) acquisitions over the south polar region: six L-band scenes (4 m pixels) and one S-band scene (25 m).
+        </p>
+
+        <div class="project-statement" role="note" aria-label="Primary scientific qualification">
+          <p><strong>No confirmed ice was found. Every value is a radar proxy; indices are rankings, not probabilities.</strong></p>
         </div>
-        <div id="webgl-fallback">
-          <img src="assets/moon/moon_color_2k.jpg" alt="Moon surface photograph">
-          <p>3D globe requires WebGL. Displaying static preview image.</p>
+
+        <p class="hero-lead">
+          Because the input products provide amplitude-only LH and LV backscatter without phase or Stokes parameters, true circular polarisation ratio (CPR) and degree of polarisation (DOP) cannot be computed. Two empirical proxy indices are reported instead: PILR (Proxy Ice-Likeness Rate) and RCI (Radar Candidate Index).
+        </p>
+
+        <div class="evidence-ladder" id="evidence-ladder">
+          <p style="font-weight:600;color:var(--color-moon);font-size:0.9375rem;margin-bottom:0.4rem">Evidence ladder (currently at rungs 1–2 of 5)</p>
         </div>
       </div>
     </section>
 
-    <!-- Small project overview -->
-    <section class="overview-section">
-      <div class="overview-grid">
-        <div class="overview-col">
-          <h3>Dual-Frequency Synthetic Aperture Radar</h3>
-          <p>
-            Chandrayaan-2's DFSAR instrument operates in fully polarimetric L-band and circular-polarimetric S-band modes. Its orbital vantage over the lunar poles allows deep radar penetration through regolith and shadowed crater floors invisible to optical sensors.
-          </p>
-        </div>
-        <div class="overview-col">
-          <h3>The 5-Rung Evidence Ladder</h3>
-          <p>
-            This project explicitly situates its findings at Rungs 1–2 of the 5-rung lunar ice verification scale: identifying anomalous radar-proxy backscatter ratios. Progression to confirmed ice requires complex Stokes phase data and direct surface verification.
-          </p>
-        </div>
-        <div class="overview-col">
-          <h3>Standardized & Audited Pipeline</h3>
-          <p>
-            All 7 acquisitions undergo automated Lee speckle filtering, radiometric noise subtraction, Otsu proxy thresholding, and 92 independent integrity checks to ensure repeatable and open reproducible science.
-          </p>
+    <section class="entry-section" aria-label="Research sections">
+      <h2 style="font-size:1.375rem;margin-bottom:0.35rem">Explore the research</h2>
+      <p style="color:var(--color-silver);font-size:0.9375rem">All data processing, scene visualisations, model metrics, and candidate zone inspection live in two dedicated sections.</p>
+
+      <div class="entry-grid">
+        <a href="pages/preprocessing.html" class="entry-card">
+          <div>
+            <h3>Preprocessing <span class="badge badge-status-reached">7 scenes</span></h3>
+            <p>Interactive 5-stage pipeline, 7-scene radar layer explorer, PPR threshold slider, joint LH/LV density plot, 4 m patch inspector, linear PPR &amp; NPD calculators, and 92 audit checks.</p>
+          </div>
+          <span class="entry-action">Open Preprocessing &rarr;</span>
+        </a>
+
+        <a href="pages/model1.html" class="entry-card">
+          <div>
+            <h3>Model 1 <span class="badge badge-status-tested">gbm-pixel</span></h3>
+            <p>Comparison of all four experiments with corrected verdicts, training and calibration curves, reality checks, the 12 unordered candidate zones with 4 m crops, and downloads.</p>
+          </div>
+          <span class="entry-action">Open Model 1 &rarr;</span>
+        </a>
+
+        <div class="entry-card entry-card--soon" aria-disabled="true">
+          <div>
+            <h3>Models 2–4 <span class="badge badge-status-muted">Coming soon</span></h3>
+            <p>Multi-temporal cross-scene persistence (Model 2) and downstream team models will plug directly into the shared navigation registry when completed.</p>
+          </div>
+          <span class="entry-action" style="color:var(--color-tertiary)">Scheduled modules</span>
         </div>
       </div>
+    </section>
+
+    <section class="reference-section">
+      <details class="reference-drawer" id="reference">
+        <summary>
+          <span>Reference: index definitions, glossary, project scope, and Kaggle links</span>
+          <span style="font-size:0.875rem;color:var(--color-gold);font-family:var(--font-sans)">Expand / collapse</span>
+        </summary>
+        <div class="reference-drawer-body" id="reference-body">
+          <div id="ref-errors"></div>
+          <h3 style="font-size:1.125rem;margin-bottom:0.75rem">Proxy index definitions</h3>
+          <dl class="ref-grid" id="index-defs-grid"></dl>
+
+          <h3 style="font-size:1.125rem;margin-bottom:0.75rem">Scientific glossary</h3>
+          <dl class="ref-grid" id="glossary-grid"></dl>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-top:1rem">
+            <div>
+              <h3 style="font-size:1.125rem;margin-bottom:0.5rem">Project overview &amp; contributions</h3>
+              <div id="about-md" style="color:var(--color-silver);font-size:0.875rem;line-height:1.6"></div>
+            </div>
+            <div>
+              <h3 style="font-size:1.125rem;margin-bottom:0.5rem">Kaggle source notebooks &amp; datasets</h3>
+              <ul id="kaggle-links-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.5rem"></ul>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <p class="moon-credit-note">
+        Moon map: NASA Scientific Visualization Studio, CGI Moon Kit (LRO LROC and LOLA data). Optimised for appearance, not for science.
+      </p>
     </section>
   </main>
 
@@ -139,22 +419,94 @@
 
   <script src="assets/vendor/three.min.js"></script>
   <script type="module">
-    import { renderNav, renderDisclaimer, renderFooter, initPresenterMode } from './js/nav.js';
-    import { getBasePath } from './js/data.js';
+    import { initPage, showPageError } from './js/nav.js';
+    import { assetUrl, fetchJson, fetchText, renderMarkdown, getSceneDateTime } from './js/data.js';
 
-    renderNav('nav', 'home');
-    renderDisclaimer('disclaimer');
-    renderFooter('footer');
-    initPresenterMode();
+    initPage({ page: 'home' });
 
-    // 3D Moon Implementation
+    if (window.location.hash === '#reference') {
+      const refEl = document.getElementById('reference');
+      if (refEl) refEl.open = true;
+    }
+
+    async function loadHomeData() {
+      const ladderEl = document.getElementById('evidence-ladder');
+      try {
+        const ladder = await fetchJson('content/evidence_ladder.json');
+        ladder.forEach((r) => {
+          const reached = r.status === 'reached' || r.rung <= 2;
+          const div = document.createElement('div');
+          div.className = 'ladder-rung' + (reached ? ' reached' : '');
+          div.innerHTML = `
+            <div class="rung-name">${r.rung}. ${r.name}</div>
+            <div class="rung-detail">${r.detail}</div>
+            <div class="rung-status">${r.status}</div>
+          `;
+          ladderEl.appendChild(div);
+        });
+      } catch (err) {
+        showPageError(ladderEl, 'Could not load evidence ladder', err, assetUrl('content/evidence_ladder.json'));
+      }
+
+      try {
+        const [indexDefs, glossary, linksData, contribMd] = await Promise.all([
+          fetchJson('content/index_definitions.json'),
+          fetchJson('content/glossary.json'),
+          fetchJson('content/links.json'),
+          fetchText('content/contribution.md')
+        ]);
+
+        const idxGrid = document.getElementById('index-defs-grid');
+        const indexItems = ['PILR', 'RCI']
+          .filter((k) => indexDefs[k])
+          .map((k) => {
+            const d = indexDefs[k];
+            return `
+              <div class="ref-item" style="border-color:var(--color-gold)">
+                <dt>${k} — ${d.name}</dt>
+                <dd>${d.definition}<br><span style="color:var(--color-ice)">${d.caveat}</span></dd>
+              </div>
+            `;
+          });
+        idxGrid.innerHTML = indexItems.join('');
+
+        const glGrid = document.getElementById('glossary-grid');
+        glGrid.innerHTML = (Array.isArray(glossary) ? glossary : []).map((g) => `
+          <div class="ref-item">
+            <dt>${g.term}</dt>
+            <dd>${g.definition}</dd>
+          </div>
+        `).join('');
+
+        document.getElementById('about-md').innerHTML = renderMarkdown(contribMd);
+
+        const kg = linksData.kaggle || {};
+        const linkList = [
+          ['Preprocessed DFSAR dataset', kg.preprocessed_dataset],
+          ['Model 1 output dataset', kg.model_output_dataset],
+          ['Preprocessing notebook (isro-preprocessing)', kg.preprocessing_notebook],
+          ['Model 1 notebook (isro-1)', kg.model_notebook],
+          ['Integrity & validation notebook (isro-2)', kg.integrity_notebook]
+        ];
+        document.getElementById('kaggle-links-list').innerHTML = linkList
+          .filter(([, url]) => Boolean(url))
+          .map(([label, url]) => `
+            <li style="padding:0.5rem 0.75rem;background:var(--color-navy);border:1px solid var(--color-hairline);border-radius:3px">
+              <a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--color-gold);font-size:0.875rem">${label} &rarr;</a>
+            </li>
+          `).join('');
+      } catch (err) {
+        showPageError('ref-errors', 'Could not load reference documentation', err, assetUrl('content/glossary.json'));
+      }
+    }
+
     async function initMoon() {
       const canvas = document.getElementById('moon-canvas');
       if (!canvas) return;
       try {
         const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-        if (!gl) throw new Error('No WebGL');
-      } catch(e) {
+        if (!gl || typeof THREE === 'undefined') throw new Error('WebGL unavailable');
+      } catch (e) {
         canvas.style.display = 'none';
         document.getElementById('webgl-fallback').style.display = 'block';
         return;
@@ -164,37 +516,38 @@
       const texSize = isMobile ? '2k' : '4k';
 
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(canvas.clientWidth, canvas.clientHeight);
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
-      camera.position.set(0, 0, 14);
+      let zoomDist = 14;
+      const zoomMin = 8;
+      const zoomMax = 25;
+      camera.position.set(0, 0, zoomDist);
 
-      // Lighting
       const dirLight = new THREE.DirectionalLight(0xfff5e0, 1.5);
       dirLight.position.set(-4, 2, 5);
       scene.add(dirLight);
       const hemiLight = new THREE.HemisphereLight(0x0c1422, 0x0a0f18, 0.2);
       scene.add(hemiLight);
 
-      // Stars
       const starGeo = new THREE.BufferGeometry();
       const starPositions = [];
-      const starSizes = [];
       for (let i = 0; i < 800; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
         const r = 80 + Math.random() * 40;
-        starPositions.push(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
-        starSizes.push(0.5 + Math.random() * 1.5);
+        starPositions.push(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.sin(phi) * Math.sin(theta),
+          r * Math.cos(phi)
+        );
       }
       starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
-      starGeo.setAttribute('size', new THREE.Float32BufferAttribute(starSizes, 1));
-      const starMat = new THREE.PointsMaterial({ color: 0xd0d0d0, size: 0.15, sizeAttenuation: true });
+      const starMat = new THREE.PointsMaterial({ color: 0xd0d0d0, size: 0.16, sizeAttenuation: true });
       scene.add(new THREE.Points(starGeo, starMat));
 
-      // Moon sphere
       const radius = 5;
       const texLoader = new THREE.TextureLoader();
       const colorMap = texLoader.load(`assets/moon/moon_color_${texSize}.jpg`);
@@ -213,31 +566,34 @@
       const moon = new THREE.Mesh(moonGeo, moonMat);
       scene.add(moon);
 
-      // Rotation & Interaction state
-      let autoRotate = true;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let userPaused = false;
+      let autoRotate = !reducedMotion;
       let isDragging = false;
+      let dragMoved = false;
       let dragTimeout = null;
-      let spinSpeed = 0.035;
+      const spinSpeed = 0.035;
       let pitchPhase = 0;
       const pitchAmplitude = 12 * Math.PI / 180;
       const pitchPeriod = 40;
 
-      // Mouse tracking for subtle hover response & drag rotation
       let prevMouse = { x: 0, y: 0 };
-      let inertiaQuat = new THREE.Quaternion();
+      const inertiaQuat = new THREE.Quaternion();
       let inertiaStrength = 0;
-      let zoomDist = 14;
-      const zoomMin = 8, zoomMax = 25;
 
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reducedMotion) autoRotate = false;
-
-      // Slerp state for "Go to South Pole"
       let slerpActive = false;
-      let slerpStart = null;
-      let slerpFrom = new THREE.Quaternion();
-      let slerpTo = new THREE.Quaternion();
+      let slerpStart = 0;
+      const slerpFrom = new THREE.Quaternion();
+      const slerpTo = new THREE.Quaternion();
       let footprintsAdded = false;
+      const footprintMeshes = [];
+      const craterMarkers = [];
+
+      const raycaster = new THREE.Raycaster();
+      raycaster.params.Line.threshold = 0.18;
+      const pointerNDC = new THREE.Vector2();
+      const tooltipEl = document.getElementById('moon-tooltip');
+      const craterLabelsLayer = document.getElementById('crater-labels');
 
       function latLonTo3D(lat, lon, r) {
         const latR = lat * Math.PI / 180;
@@ -249,39 +605,76 @@
         );
       }
 
-      // Mouse events
       canvas.addEventListener('mousedown', (e) => {
         isDragging = true;
+        dragMoved = false;
+        autoRotate = false;
         clearTimeout(dragTimeout);
         prevMouse = { x: e.clientX, y: e.clientY };
         inertiaStrength = 0;
       });
 
       window.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+
         if (!isDragging) {
-          // Subtle cursor tracking when hovering over moon
-          const rect = canvas.getBoundingClientRect();
-          if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          if (inside) {
             const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
             const normY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
             dirLight.position.set(-4 + normX * 0.8, 2 + normY * 0.8, 5);
+
+            if (footprintMeshes.length > 0) {
+              pointerNDC.set(normX, normY);
+              raycaster.setFromCamera(pointerNDC, camera);
+              const hits = raycaster.intersectObjects(footprintMeshes, false);
+              if (hits.length > 0) {
+                const { dateLabel } = hits[0].object.userData;
+                tooltipEl.textContent = `${dateLabel} (click to open)`;
+                tooltipEl.style.left = `${e.clientX - rect.left + 12}px`;
+                tooltipEl.style.top = `${e.clientY - rect.top - 10}px`;
+                tooltipEl.style.display = 'block';
+                canvas.style.cursor = 'pointer';
+              } else {
+                tooltipEl.style.display = 'none';
+                canvas.style.cursor = 'grab';
+              }
+            }
+          } else {
+            tooltipEl.style.display = 'none';
           }
           return;
         }
-        const dx = (e.clientX - prevMouse.x) * 0.005;
-        const dy = (e.clientY - prevMouse.y) * 0.005;
+
+        const dxPx = e.clientX - prevMouse.x;
+        const dyPx = e.clientY - prevMouse.y;
+        if (Math.hypot(dxPx, dyPx) > 2) dragMoved = true;
+
         const q = new THREE.Quaternion();
-        q.setFromEuler(new THREE.Euler(dy, dx, 0, 'XYZ'));
+        q.setFromEuler(new THREE.Euler(dyPx * 0.005, dxPx * 0.005, 0, 'XYZ'));
         moon.quaternion.multiplyQuaternions(q, moon.quaternion);
         inertiaQuat.copy(q);
         inertiaStrength = 0.95;
         prevMouse = { x: e.clientX, y: e.clientY };
       });
 
-      window.addEventListener('mouseup', () => {
+      window.addEventListener('mouseup', (e) => {
         if (!isDragging) return;
         isDragging = false;
-        if (!reducedMotion) {
+        if (!dragMoved && footprintMeshes.length > 0) {
+          const rect = canvas.getBoundingClientRect();
+          const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          const normY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+          pointerNDC.set(normX, normY);
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(footprintMeshes, false);
+          if (hits.length > 0) {
+            const { sceneId } = hits[0].object.userData;
+            window.location.href = `pages/preprocessing.html#scenes&scene=${encodeURIComponent(sceneId)}`;
+            return;
+          }
+        }
+        if (!reducedMotion && !userPaused) {
           dragTimeout = setTimeout(() => { autoRotate = true; }, 2500);
         }
       });
@@ -291,24 +684,22 @@
         zoomDist = Math.max(zoomMin, Math.min(zoomMax, zoomDist + e.deltaY * 0.01));
       }, { passive: false });
 
-      canvas.addEventListener('dblclick', () => {
-        resetMoonView();
-      });
-
       function resetMoonView() {
         slerpFrom.copy(moon.quaternion);
         slerpTo.set(0, 0, 0, 1);
         slerpActive = true;
         slerpStart = performance.now();
         zoomDist = 14;
-        if (!reducedMotion) autoRotate = true;
+        if (!reducedMotion && !userPaused) autoRotate = true;
       }
 
-      // Touch events
+      canvas.addEventListener('dblclick', resetMoonView);
+
       let touchStart = null;
       canvas.addEventListener('touchstart', (e) => {
         if (e.touches.length === 1) {
           isDragging = true;
+          autoRotate = false;
           clearTimeout(dragTimeout);
           touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         }
@@ -327,73 +718,115 @@
 
       canvas.addEventListener('touchend', () => {
         isDragging = false;
-        if (!reducedMotion) {
+        if (!reducedMotion && !userPaused) {
           dragTimeout = setTimeout(() => { autoRotate = true; }, 2500);
         }
       });
 
-      // Controls buttons
-      const btnSouthPole = document.getElementById('btn-south-pole');
-      const btnPauseRot = document.getElementById('btn-pause-rot');
-      const btnResetView = document.getElementById('btn-reset-view');
+      const southPoleBtn = document.getElementById('south-pole-btn');
+      const pauseBtn = document.getElementById('btn-pause-rot');
+      const resetBtn = document.getElementById('btn-reset-view');
 
-      btnSouthPole.addEventListener('click', async () => {
+      if (reducedMotion) {
+        pauseBtn.textContent = 'Resume';
+        pauseBtn.classList.add('is-active');
+      }
+
+      southPoleBtn.addEventListener('click', async () => {
         autoRotate = false;
         slerpFrom.copy(moon.quaternion);
-        slerpTo.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+        slerpTo.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
         slerpActive = true;
         slerpStart = performance.now();
-        zoomDist = 10;
+        zoomDist = 9.5;
 
         if (!footprintsAdded) {
           footprintsAdded = true;
           try {
-            const base = getBasePath();
-            const scenesRes = await fetch(base + 'web_assets/preprocessing/scenes.json');
-            const scenes = await scenesRes.json();
-            const verified = scenes.filter(s => s.georef_ok && s.footprint_latlon);
-            verified.forEach(s => {
-              const pts = s.footprint_latlon.map(ll => latLonTo3D(ll[0], ll[1], radius * 1.005));
-              pts.push(pts[0].clone());
+            const [scenes, cratersData] = await Promise.all([
+              fetchJson('preprocessing/scenes.json'),
+              fetchJson('model/craters.json')
+            ]);
+
+            scenes.filter((s) => s.georef_ok && Array.isArray(s.footprint_latlon)).forEach((s) => {
+              const pts = s.footprint_latlon.map((ll) => latLonTo3D(ll[0], ll[1], radius * 1.018));
               const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-              const lineMat = new THREE.LineBasicMaterial({ color: 0xb49a68, linewidth: 1.5, transparent: true, opacity: 0.8 });
+              const lineMat = new THREE.LineBasicMaterial({ color: 0xb79c62, transparent: true, opacity: 0.9 });
               const line = new THREE.LineLoop(lineGeo, lineMat);
+              line.userData = { sceneId: s.id, dateLabel: getSceneDateTime(s) };
               moon.add(line);
+              footprintMeshes.push(line);
             });
 
-            // Craters
-            const cratersRes = await fetch(base + 'web_assets/model/craters.json');
-            const cratersData = await cratersRes.json();
-            cratersData.craters.forEach(c => {
-              const pos = latLonTo3D(c.lat_deg, c.lon_deg, radius * 1.01);
-              const dotGeo = new THREE.SphereGeometry(0.04, 8, 8);
-              const dotMat = new THREE.MeshBasicMaterial({ color: 0xd5e2e4 });
-              const dot = new THREE.Mesh(dotGeo, dotMat);
+            (cratersData.craters || []).forEach((c) => {
+              const pos = latLonTo3D(c.lat_deg, c.lon_deg, radius * 1.02);
+              const dot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.045, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0xd3dfe3 })
+              );
               dot.position.copy(pos);
               moon.add(dot);
+
+              const labelEl = document.createElement('div');
+              labelEl.className = 'crater-label';
+              labelEl.textContent = `${c.name} (approx.)`;
+              craterLabelsLayer.appendChild(labelEl);
+              craterMarkers.push({ localPos: pos.clone(), el: labelEl });
             });
-          } catch(e) { console.warn('Footprints/craters:', e); }
+          } catch (err) {
+            showPageError('hero-moon', 'Could not load south polar footprints', err, assetUrl('preprocessing/scenes.json'));
+          }
         }
       });
 
-      btnPauseRot.addEventListener('click', () => {
-        autoRotate = !autoRotate;
-        btnPauseRot.classList.toggle('active', !autoRotate);
-        btnPauseRot.textContent = autoRotate ? 'Pause' : 'Resume';
+      pauseBtn.addEventListener('click', () => {
+        userPaused = !userPaused;
+        autoRotate = !userPaused;
+        pauseBtn.classList.toggle('is-active', userPaused);
+        pauseBtn.textContent = userPaused ? 'Resume' : 'Pause';
       });
 
-      btnResetView.addEventListener('click', resetMoonView);
+      resetBtn.addEventListener('click', () => {
+        userPaused = false;
+        pauseBtn.classList.remove('is-active');
+        pauseBtn.textContent = 'Pause';
+        resetMoonView();
+      });
 
-      // Visibility & Animation
       let visible = true;
-      const observer = new IntersectionObserver(entries => {
+      const observer = new IntersectionObserver((entries) => {
         visible = entries[0].isIntersecting;
-      }, { threshold: 0.1 });
+      }, { threshold: 0.05 });
       observer.observe(canvas);
 
       document.addEventListener('visibilitychange', () => {
         visible = !document.hidden;
       });
+
+      function updateCraterLabels() {
+        if (craterMarkers.length === 0) return;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const worldPos = new THREE.Vector3();
+        const toCam = new THREE.Vector3();
+
+        for (const m of craterMarkers) {
+          worldPos.copy(m.localPos).applyMatrix4(moon.matrixWorld);
+          toCam.copy(camera.position).sub(worldPos);
+          // Show only when facing the camera
+          const facing = worldPos.clone().normalize().dot(toCam.normalize()) > 0.15;
+          if (!facing) {
+            m.el.style.display = 'none';
+            continue;
+          }
+          const projected = worldPos.project(camera);
+          const x = (projected.x * 0.5 + 0.5) * w;
+          const y = (-projected.y * 0.5 + 0.5) * h;
+          m.el.style.left = `${x}px`;
+          m.el.style.top = `${y}px`;
+          m.el.style.display = 'block';
+        }
+      }
 
       let lastTime = performance.now();
       function animate(time) {
@@ -414,7 +847,7 @@
           moon.quaternion.multiplyQuaternions(spin, moon.quaternion);
 
           pitchPhase += dt;
-          const pitchAngle = pitchAmplitude * Math.sin(2 * Math.PI * pitchPhase / pitchPeriod);
+          const pitchAngle = pitchAmplitude * Math.sin((2 * Math.PI * pitchPhase) / pitchPeriod);
           const pitch = new THREE.Quaternion();
           pitch.setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitchAngle * 0.015);
           moon.quaternion.multiplyQuaternions(pitch, moon.quaternion);
@@ -427,21 +860,26 @@
 
         camera.position.set(0, 0, zoomDist);
         camera.lookAt(0, 0, 0);
+        moon.updateMatrixWorld();
         renderer.render(scene, camera);
+        updateCraterLabels();
       }
 
       function onResize() {
-        const w = canvas.clientWidth, h = canvas.clientHeight;
-        renderer.setSize(w, h);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w > 0 && h > 0) {
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        }
       }
       window.addEventListener('resize', onResize);
       onResize();
-
       animate(performance.now());
     }
 
+    loadHomeData();
     initMoon();
   </script>
 </body>

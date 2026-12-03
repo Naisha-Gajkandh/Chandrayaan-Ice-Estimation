@@ -5,16 +5,14 @@
       "name": "Model 1",
       "subtitle": "Radar-proxy candidate screening",
       "status": "ready",
-      "module": "js/model1.js",
       "page": "pages/model1.html",
       "navLabel": "Model 1"
     },
     {
       "id": "model2",
       "name": "Model 2",
-      "subtitle": "Multi-temporal persistence (Coming soon)",
+      "subtitle": "Multi-temporal persistence (coming soon)",
       "status": "coming_soon",
-      "module": null,
       "page": null,
       "navLabel": "Model 2"
     },
@@ -23,7 +21,6 @@
       "name": "Model 3",
       "subtitle": "Coming soon",
       "status": "coming_soon",
-      "module": null,
       "page": null,
       "navLabel": "Model 3"
     },
@@ -32,14 +29,13 @@
       "name": "Model 4",
       "subtitle": "Coming soon",
       "status": "coming_soon",
-      "module": null,
       "page": null,
       "navLabel": "Model 4"
     }
   ],
   "nav": [
     {"id": "home", "label": "Home", "href": "index.html"},
-    {"id": "model1", "label": "Model 1", "href": "pages/model1.html"},
-    {"id": "preprocessing", "label": "DFSAR Preprocessing", "href": "pages/preprocessing.html"}
+    {"id": "preprocessing", "label": "Preprocessing", "href": "pages/preprocessing.html"},
+    {"id": "model1", "label": "Model 1", "href": "pages/model1.html"}
   ]
 }

@@ -52,25 +52,44 @@
    -------------------------------------------------------------------------- */
 
 :root {
+  color-scheme: dark;
+  accent-color: #b79c62;
+
   /* Core Palette (exact project specification) */
   --color-navy: #0c1422;
   --color-surface: #121c2c;
-  --color-slate: #55677d;
+  --color-surface-hover-solid: #182438;
+  --color-slate: #55677d; /* borders and graphics only, never text */
+  --color-tertiary: #8d98a5; /* ~6:1 on navy for tertiary labels */
   --color-silver: #b9bec4;
   --color-moon: #ece8de;
   --color-ice: #d3dfe3;
   --color-gold: #b79c62;
+  --color-gold-hover: #cdb27a;
+  --color-clay: #b8786a; /* collapsed / failed states only */
+  --color-hairline: rgba(85, 103, 125, 0.35);
 
   /* Derived Neutral & Palette Alphas (no gradients, no off-palette hues) */
   --color-surface-subtle: rgba(255, 255, 255, 0.025);
-  --color-surface-hover: rgba(255, 255, 255, 0.045);
+  --color-surface-hover: #182438;
   --color-surface-active: rgba(211, 223, 227, 0.08);
-  --color-gold-tint: rgba(183, 156, 98, 0.12);
+  --color-gold-tint: rgba(183, 156, 98, 0.14);
   --color-ice-tint: rgba(211, 223, 227, 0.1);
   --color-slate-tint: rgba(85, 103, 125, 0.22);
-  --color-border-subtle: rgba(85, 103, 125, 0.45);
+  --color-clay-tint: rgba(184, 120, 106, 0.14);
+  --color-border-subtle: rgba(85, 103, 125, 0.35);
   --color-scrim: rgba(12, 20, 34, 0.86);
   --color-tooltip-bg: #121c2c;
+
+  /* Short Aliases */
+  --navy: var(--color-navy);
+  --surface: var(--color-surface);
+  --line: var(--color-slate);
+  --moon: var(--color-moon);
+  --silver: var(--color-silver);
+  --ice: var(--color-ice);
+  --gold: var(--color-gold);
+  --clay: var(--color-clay);
 
   /* Semantic Aliases */
   --bg-page: var(--color-navy);
@@ -78,6 +97,7 @@
   --bg-banner: rgba(255, 255, 255, 0.03);
   --text-primary: var(--color-moon);
   --text-secondary: var(--color-silver);
+  --text-tertiary: var(--color-tertiary);
   --text-highlight: var(--color-ice);
   --text-accent: var(--color-gold);
   --border-default: var(--color-slate);
@@ -87,9 +107,12 @@
   --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --ff-serif: var(--font-serif);
+  --ff-sans: var(--font-sans);
+  --ff-mono: var(--font-mono);
 
-  /* Type Scale */
-  --text-xs: 0.75rem;      /* 12px */
+  /* Type Scale (minimum readable UI size 14px) */
+  --text-xs: 0.875rem;     /* 14px */
   --text-sm: 0.875rem;     /* 14px */
   --text-base: 1rem;       /* 16px */
   --text-md: 1.125rem;     /* 18px */
@@ -194,7 +217,70 @@ input,
 select,
 textarea {
   font: inherit;
-  color: inherit;
+  color: var(--color-moon);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-slate);
+  border-radius: 3px;
+  padding: 6px 8px;
+}
+
+select option {
+  background-color: var(--color-surface);
+  color: var(--color-moon);
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Global range slider styling (slate track, gold thumb, no browser blue) */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  height: 24px;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background-color: var(--color-slate);
+  border-radius: 2px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5.5px;
+  background-color: var(--color-gold);
+  border: 1px solid var(--color-moon);
+  border-radius: 2px;
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  background-color: var(--color-gold-hover);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  background-color: var(--color-slate);
+  border-radius: 2px;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  background-color: var(--color-gold);
+  border: 1px solid var(--color-moon);
+  border-radius: 2px;
+}
+
+input[type="range"]:hover::-moz-range-thumb {
+  background-color: var(--color-gold-hover);
 }
 
 /* Webkit scrollbar in palette */
@@ -1246,10 +1332,15 @@ details.accordion[open] summary {
   color: var(--color-ice);
 }
 
-.badge-status-warn,
-.badge-status-fail {
+.badge-status-warn {
   border-color: var(--color-gold);
   background-color: var(--color-gold-tint);
+  color: var(--color-moon);
+}
+
+.badge-status-fail {
+  border-color: var(--color-clay);
+  background-color: var(--color-clay-tint);
   color: var(--color-moon);
 }
 
@@ -1401,13 +1492,14 @@ details.accordion[open] summary {
 /* Text / Number Inputs & Selects */
 .input,
 .select,
+.form-select,
 .textarea {
   width: 100%;
   min-height: 36px;
-  padding: var(--space-2) var(--space-3);
-  background-color: var(--color-navy);
+  padding: 6px 10px;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-slate);
-  border-radius: var(--radius-xs);
+  border-radius: 3px;
   color: var(--color-moon);
   font-size: var(--text-sm);
   line-height: 1.3;
@@ -1416,6 +1508,7 @@ details.accordion[open] summary {
 
 .input:hover,
 .select:hover,
+.form-select:hover,
 .textarea:hover {
   border-color: var(--color-silver);
 }
@@ -1424,14 +1517,105 @@ details.accordion[open] summary {
   font-variant-numeric: tabular-nums;
 }
 
-.select {
+.select,
+.form-select {
   appearance: none;
   padding-right: var(--space-8);
+  background-color: var(--color-surface);
+  color: var(--color-moon);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23b9bec4' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
   cursor: pointer;
 }
+
+.input-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  align-items: flex-end;
+}
+
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.badge-unverified {
+  border: 1px dashed var(--color-gold);
+  background-color: var(--color-gold-tint);
+  color: var(--color-gold);
+}
+
+.badge-clay,
+.badge-status-collapsed {
+  border: 1px solid var(--color-clay);
+  background-color: var(--color-clay-tint);
+  color: var(--color-moon);
+}
+
+.error-panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-clay);
+  border-left: 3px solid var(--color-clay);
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  border-radius: 3px;
+  color: var(--color-moon);
+  font-size: var(--text-sm);
+}
+
+.error-panel strong {
+  display: block;
+  color: var(--color-clay);
+  margin-bottom: var(--space-1);
+}
+
+.error-panel p {
+  margin: 0 0 var(--space-1);
+  color: var(--color-silver);
+  max-width: none;
+}
+
+.error-panel .error-url {
+  font-family: var(--font-mono);
+  color: var(--color-ice);
+  word-break: break-all;
+}
+
+.error-panel .error-hint {
+  color: var(--color-tertiary);
+}
+
+.sc-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 20, 34, 0.85);
+  color: var(--color-moon);
+  font-size: 0.9375rem;
+  z-index: 6;
+}
+.sc-loading[hidden] {
+  display: none;
+}
+
+.sc-rd-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--color-hairline);
+  font-size: 0.875rem;
+}
+.sc-rd-row span:first-child { color: var(--color-silver); }
+.sc-rd-row span:last-child { color: var(--color-moon); font-variant-numeric: tabular-nums; text-align: right; }
 
 /* Range Sliders (no gradients; flat slate track, lunar gold / ice thumb) */
 input[type="range"].slider,

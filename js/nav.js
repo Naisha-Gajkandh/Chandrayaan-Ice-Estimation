@@ -3,13 +3,11 @@
  * for the Chandrayaan-2 DFSAR South Pole web application.
  */
 
+import { rootUrl } from './paths.js';
+
 const DISCLAIMER_TEXT =
   'No confirmed ice was found. Every value is a radar proxy; indices are rankings, not probabilities.';
 
-const MOON_CREDIT_TEXT =
-  'Moon map: NASA Scientific Visualization Studio, CGI Moon Kit (LRO LROC and LOLA data). Optimised for appearance, not for science.';
-
-const PROJECT_ROOT_URL = new URL('../', import.meta.url);
 const STYLES_ID = 'df-nav-styles';
 
 let registryPromise = null;
@@ -24,27 +22,7 @@ let presenterState = {
 };
 
 /**
- * Resolve the relative prefix from the current page to the project root.
- * Works both at root (index.html) and inside nested folders (pages/*.html),
- * including when hosted under a repository subpath.
- * @returns {string} Relative path prefix such as "" or "../"
- */
-export function getBasePath() {
-  if (typeof window === 'undefined') return '';
-  const rootPath = PROJECT_ROOT_URL.pathname.replace(/\/+$/, '/');
-  const currentDir = window.location.pathname.replace(/[^/]*$/, '');
-
-  if (currentDir.startsWith(rootPath)) {
-    const rest = currentDir.slice(rootPath.length);
-    const depth = rest.split('/').filter(Boolean).length;
-    return depth > 0 ? '../'.repeat(depth) : '';
-  }
-
-  return '';
-}
-
-/**
- * Resolve a project-relative path (e.g. "pages/explorer.html") for the current page.
+ * Resolve a project-relative path (e.g. "pages/preprocessing.html") from any page depth.
  * @param {string} targetPath
  * @returns {string}
  */
@@ -60,15 +38,7 @@ export function resolvePath(targetPath) {
   }
 
   const cleanTarget = targetPath.replace(/^\.\//, '');
-  if (typeof window !== 'undefined') {
-    const rootPath = PROJECT_ROOT_URL.pathname.replace(/\/+$/, '/');
-    const currentDir = window.location.pathname.replace(/[^/]*$/, '');
-    if (currentDir.startsWith(rootPath)) {
-      return `${getBasePath()}${cleanTarget}`;
-    }
-  }
-
-  return new URL(cleanTarget, PROJECT_ROOT_URL).href;
+  return rootUrl(cleanTarget);
 }
 
 /**
@@ -121,7 +91,7 @@ function ensureStyles() {
     return;
   }
 
-  const fontUrl = (name) => new URL(`assets/fonts/${name}`, PROJECT_ROOT_URL).href;
+  const fontUrl = (name) => rootUrl(`assets/fonts/${name}`);
 
   const style = document.createElement('style');
   style.id = STYLES_ID;
@@ -165,11 +135,16 @@ function ensureStyles() {
 :root {
   --df-bg: #0c1422;
   --df-surface: #121c2c;
+  --df-surface-hover: #182438;
   --df-border: #55677d;
+  --df-hairline: rgba(85, 103, 125, 0.35);
+  --df-tertiary: #8d98a5;
   --df-silver: #b9bec4;
   --df-moon: #ece8de;
   --df-ice: #d3dfe3;
   --df-gold: #b79c62;
+  --df-gold-hover: #cdb27a;
+  --df-clay: #b8786a;
   --df-serif: 'Source Serif 4', Georgia, serif;
   --df-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -362,17 +337,17 @@ function ensureStyles() {
 }
 
 .df-nav-model-sub {
-  color: var(--df-silver);
-  font-size: 0.75rem;
+  color: var(--df-tertiary);
+  font-size: 0.875rem;
   line-height: 1.3;
 }
 
 .df-badge-soon {
   border: 1px solid var(--df-border);
-  border-radius: 999px;
+  border-radius: 3px;
   color: var(--df-silver);
   flex-shrink: 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.2;
   padding: 2px 8px;
@@ -585,7 +560,7 @@ function ensureStyles() {
 }
 
 .df-footer-link {
-  border-bottom: 1px solid var(--df-border);
+  border-bottom: 1px solid var(--df-hairline);
   color: var(--df-ice);
   font-size: 0.875rem;
   font-weight: 500;
@@ -599,8 +574,8 @@ function ensureStyles() {
 }
 
 .df-footer-hint {
-  color: var(--df-silver);
-  font-size: 0.8125rem;
+  color: var(--df-tertiary);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   margin: 0;
 }
@@ -611,7 +586,7 @@ function ensureStyles() {
   color: var(--df-moon);
   display: inline-block;
   font-family: var(--df-sans);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
   padding: 1px 6px;
@@ -759,7 +734,7 @@ body.df-presenter-large-type {
   font-size: 112.5%;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 759px) {
   .df-nav-desktop {
     display: none;
   }
@@ -781,7 +756,7 @@ export async function loadRegistry() {
     return registryCache;
   }
   if (!registryPromise) {
-    const url = new URL('models.registry.json', PROJECT_ROOT_URL).href;
+    const url = rootUrl('models.registry.json');
     registryPromise = fetch(url)
       .then((res) => {
         if (!res.ok) {
@@ -1224,32 +1199,8 @@ export async function renderNav(containerId, currentPageId) {
 }
 
 /**
- * Render the permanent scientific disclaimer banner into the target container.
- * @param {string|HTMLElement} containerId
- */
-export function renderDisclaimer(containerId) {
-  ensureStyles();
-  const container = getContainer(containerId);
-  if (!container) return;
-
-  container.classList.add('df-disclaimer-banner');
-  container.setAttribute('role', 'note');
-  container.setAttribute('aria-label', 'Scientific interpretation notice');
-  container.innerHTML = '';
-
-  const inner = document.createElement('div');
-  inner.className = 'df-disclaimer-inner';
-
-  const text = document.createElement('p');
-  text.className = 'df-disclaimer-text';
-  text.textContent = DISCLAIMER_TEXT;
-
-  inner.appendChild(text);
-  container.appendChild(inner);
-}
-
-/**
- * Render the site footer with Moon map credit, disclaimer repeat, and About link.
+ * Render the restrained site footer with primary links and presenter shortcut.
+ * (Scientific caveat and Moon map credit appear once on the Home page only.)
  * @param {string|HTMLElement} containerId
  */
 export function renderFooter(containerId) {
@@ -1263,21 +1214,23 @@ export function renderFooter(containerId) {
   const inner = document.createElement('div');
   inner.className = 'df-footer-inner';
 
-  const disclaimer = document.createElement('p');
-  disclaimer.className = 'df-footer-disclaimer';
-  disclaimer.textContent = DISCLAIMER_TEXT;
-
-  const credit = document.createElement('p');
-  credit.className = 'df-footer-credit';
-  credit.textContent = MOON_CREDIT_TEXT;
-
   const meta = document.createElement('div');
   meta.className = 'df-footer-meta';
 
-  const aboutLink = document.createElement('a');
-  aboutLink.className = 'df-footer-link';
-  aboutLink.href = resolvePath('pages/about.html');
-  aboutLink.textContent = 'About and limits';
+  const links = [
+    { label: 'Home', href: 'index.html' },
+    { label: 'Preprocessing', href: 'pages/preprocessing.html' },
+    { label: 'Model 1', href: 'pages/model1.html' },
+    { label: 'Reference & glossary', href: 'index.html#reference' }
+  ];
+
+  for (const item of links) {
+    const a = document.createElement('a');
+    a.className = 'df-footer-link';
+    a.href = resolvePath(item.href);
+    a.textContent = item.label;
+    meta.appendChild(a);
+  }
 
   const presenterHint = document.createElement('p');
   presenterHint.className = 'df-footer-hint';
@@ -1287,8 +1240,8 @@ export function renderFooter(containerId) {
   kbd.textContent = 'P';
   presenterHint.append(kbd, ' for presenter mode');
 
-  meta.append(aboutLink, presenterHint);
-  inner.append(disclaimer, credit, meta);
+  meta.appendChild(presenterHint);
+  inner.append(meta);
   container.appendChild(inner);
 }
 
@@ -1501,28 +1454,61 @@ export function initPresenterMode() {
 }
 
 /**
- * Convenience initializer for legacy pages:
- * initializes navigation, disclaimer banner, and presenter mode.
- * @param {string|HTMLElement} [navId='nav']
- * @param {string|HTMLElement} [disclaimerId='disclaimer']
- * @param {string} [currentPageId]
+ * Shared single setup call for every page. Always renders navigation, footer,
+ * and presenter mode even if page-specific data loading later fails.
+ * @param {{ page?: string, navId?: string|HTMLElement, footerId?: string|HTMLElement }} [options]
  */
-export async function initNav(navId = 'nav', disclaimerId = 'disclaimer', currentPageId) {
-  await renderNav(navId, currentPageId);
-  if (disclaimerId) {
-    renderDisclaimer(disclaimerId);
+export async function initPage(options = {}) {
+  const { page, navId = 'nav', footerId = 'footer' } = options;
+  try {
+    renderFooter(footerId);
+    initPresenterMode();
+    await renderNav(navId, page);
+  } catch (err) {
+    console.error('initPage error:', err);
   }
-  const footerEl = document.getElementById('footer');
-  if (footerEl) {
-    renderFooter(footerEl);
-  }
-  initPresenterMode();
 }
 
 /**
- * Breadcrumb compatibility stub for legacy pages.
+ * Display a visible inline error panel inside a page container when a fetch fails.
+ * Includes the failing URL and a helpful Live Server / http.server hint.
+ * @param {string|HTMLElement} target
+ * @param {string} title
+ * @param {unknown} err
+ * @param {string} [failedUrl]
  */
-export function setBreadcrumbs(crumbs) {
-  // Breadcrumbs are optional in the streamlined 3-section layout
+export function showPageError(target, title, err, failedUrl) {
+  const container =
+    typeof target === 'string'
+      ? document.getElementById(target) || document.querySelector(target)
+      : target;
+  if (!container) return;
+
+  const msg = err && err.message ? err.message : String(err || 'Unknown error');
+  const panel = document.createElement('div');
+  panel.className = 'error-panel';
+  panel.setAttribute('role', 'alert');
+
+  const h = document.createElement('strong');
+  h.textContent = title || 'Failed to load data';
+
+  const p = document.createElement('p');
+  p.textContent = msg;
+
+  panel.append(h, p);
+
+  if (failedUrl) {
+    const urlLine = document.createElement('p');
+    urlLine.className = 'error-url';
+    urlLine.textContent = `URL: ${failedUrl}`;
+    panel.appendChild(urlLine);
+  }
+
+  const hint = document.createElement('p');
+  hint.className = 'error-hint';
+  hint.textContent = 'Serve the folder via "python -m http.server 8000" or VS Code Live Server so local files load.';
+  panel.appendChild(hint);
+
+  container.prepend(panel);
 }
 
