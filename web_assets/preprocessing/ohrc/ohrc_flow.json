@@ -1,0 +1,326 @@
+{
+  "pipeline": "ohrc_preprocessing",
+  "title": "OHRC Preprocessing",
+  "stages": [
+    {
+      "id": "O0",
+      "title": "Raw region check",
+      "status": "verified",
+      "input": [
+        "Observation 1 raw image"
+      ],
+      "process": [
+        "Read a 512 x 512 test region read-only; compare with the source"
+      ],
+      "output": [
+        "Exact match to source"
+      ],
+      "image": {
+        "file": null,
+        "status": "to generate",
+        "caption": "No preview in the Kaggle output for this stage."
+      }
+    },
+    {
+      "id": "O1",
+      "title": "Tiling",
+      "status": "verified",
+      "input": [
+        "Full observation images (4)"
+      ],
+      "process": [
+        "Cut into 512 x 512 uint8 tiles",
+        "No resize, no normalisation",
+        "Partial edge tiles are kept",
+        "18,000 tiles planned"
+      ],
+      "output": [
+        "Tiles for all four observations"
+      ],
+      "image": {
+        "file": "ohrc_preview_obs1_middle.png",
+        "status": "ready",
+        "caption": "Observation 1 preview, middle of the image."
+      }
+    },
+    {
+      "id": "O2",
+      "title": "Extraction per observation",
+      "status": "verified",
+      "input": [
+        "Tile grid per observation"
+      ],
+      "process": [
+        "Write one .npy file per tile"
+      ],
+      "output": [
+        "Obs 1: 3,744 | Obs 2: 4,752 | Obs 3: 4,752 | Obs 4: 4,752 = 18,000 tiles"
+      ],
+      "image": {
+        "file": null,
+        "status": "to generate",
+        "caption": "No preview in the Kaggle output for this stage."
+      }
+    },
+    {
+      "id": "O3",
+      "title": "Tile quality check",
+      "status": "verified",
+      "input": [
+        "Tiles (18,000)"
+      ],
+      "process": [
+        "Check 20 sampled tiles: 20 of 20 exact",
+        "Compute statistics for all 18,000 tiles",
+        "Review flag = all-zero OR constant OR zero-pixel fraction >= 0.50"
+      ],
+      "output": [
+        "Statistics per tile",
+        "22 tiles flagged for review, all in observation 3"
+      ],
+      "image": {
+        "file": "ohrc_preview_flagged.png",
+        "status": "ready",
+        "caption": "Contact sheet of the 22 tiles flagged for review."
+      }
+    },
+    {
+      "id": "O4",
+      "title": "Audit",
+      "status": "verified",
+      "input": [
+        "Manifest and tiles"
+      ],
+      "process": [
+        "Check manifest rows against tiles"
+      ],
+      "output": [
+        "Manifest 18,000 rows",
+        "1 test tile outside the manifest",
+        "18,001 .npy files in total"
+      ],
+      "image": {
+        "file": null,
+        "status": "to generate",
+        "caption": "No preview in the Kaggle output for this stage."
+      }
+    },
+    {
+      "id": "O5",
+      "title": "Release",
+      "status": "verified",
+      "input": [
+        "18,000 tiles (test tile excluded)"
+      ],
+      "process": [
+        "Pack tiles into a ZIP",
+        "Run integrity checks"
+      ],
+      "output": [
+        "Tiles ZIP: 18,000 tiles, 4.286 GiB",
+        "Integrity checks PASS"
+      ],
+      "image": {
+        "file": null,
+        "status": "to generate",
+        "caption": "No preview in the Kaggle output for this stage."
+      }
+    },
+    {
+      "id": "O6",
+      "title": "Final check",
+      "status": "verified",
+      "input": [
+        "Release package"
+      ],
+      "process": [
+        "Consolidated release check"
+      ],
+      "output": [
+        "OVERALL PASS"
+      ],
+      "image": {
+        "file": null,
+        "status": "to generate",
+        "caption": "No preview in the Kaggle output for this stage."
+      }
+    }
+  ],
+  "outputs": [
+    "18,000 tile .npy files (512 x 512 uint8) plus 1 test tile",
+    "tile_manifest.csv (18,000 rows); tile_manifest_portable.csv (18,000 rows)",
+    "QC: tile_validation.csv, tile_pixel_integrity.csv, tile_quality_statistics.csv, observation_quality_summary.csv, tile_review_summary.csv, preprocessing_audit.csv, metadata_quality_findings.json",
+    "flagged_tiles_for_review.csv: 22 tiles, all in observation 3"
+  ],
+  "zero_pixel_percent": {
+    "obs1": 0.361198,
+    "obs2": 0.05007,
+    "obs3": 4.345995,
+    "obs4": 0.001912,
+    "note": "Share of zero-valued pixels per observation, in percent."
+  },
+  "limitations": [
+    "A review flag is not a definition of invalid data.",
+    "OHRC is not part of the Model 2 feature stack.",
+    "OHRC is not yet verified as aligned to DFSAR."
+  ],
+  "observations": [
+    {
+      "id": "obs1",
+      "label": "Observation 1 (2021-12-28)",
+      "image_id": "ch2_ohr_ncp_20211228T2209123959",
+      "time_utc": "2021-12-28 22:09:12.3959 to 22:09:28.7795 (about 16.38 s)",
+      "image_size": "79,796 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": 957552000,
+      "geometry_records": 96679,
+      "md5": "9174c90dfbd251474ef2ccffa1f647fe",
+      "data_xml": "ch2_ohr_ncp_20211228T2209123959_d_img_d18.xml",
+      "img_file": "ch2_ohr_ncp_20211228T2209123959_d_img_d18.img",
+      "geometry_csv": "ch2_ohr_ncp_20211228T2209123959_g_grd_d18.csv",
+      "browse_png": "ch2_ohr_ncp_20211228T2209123959_b_brw_d18.png"
+    },
+    {
+      "id": "obs2",
+      "label": "Observation 2 (2024-11-15, 13:26)",
+      "image_id": "ch2_ohr_ncp_20241115T1326321339",
+      "time_utc": "2024-11-15 13:26:32.1339 to 13:26:48.5172",
+      "image_size": "101,074 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": 1212888000,
+      "geometry_records": 122452,
+      "data_xml": "ch2_ohr_ncp_20241115T1326321339_d_img_d18.xml",
+      "img_file": "ch2_ohr_ncp_20241115T1326321339_d_img_d18.img",
+      "geometry_csv": "ch2_ohr_ncp_20241115T1326321339_g_grd_d18.csv",
+      "browse_png": "ch2_ohr_ncp_20241115T1326321339_b_brw_d18.png"
+    },
+    {
+      "id": "obs3",
+      "label": "Observation 3 (2024-11-15, 15:25)",
+      "image_id": "ch2_ohr_ncp_20241115T1525004388",
+      "time_utc": "2024-11-15 15:25:00.4388 to 15:25:16.8221",
+      "image_size": "101,074 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": 1212888000,
+      "geometry_records": 122452,
+      "pixel_resolution_m": 0.24,
+      "altitude_km": 93.46,
+      "sun_elevation_deg": 0.785661,
+      "solar_incidence_deg": 89.214339,
+      "roll_pitch_yaw_deg": [
+        15.185303,
+        -11.07561,
+        0.02624
+      ],
+      "imaging_orbit": 23329,
+      "tdi_stages": "TDI64",
+      "line_exposure_ms": 162.1,
+      "md5": "2b57990ca37fdec9f02922dc53ad2d00",
+      "img_file": "ch2_ohr_ncp_20241115T1525004388_d_img_d18.img",
+      "geometry_csv": "ch2_ohr_ncp_20241115T1525004388_g_grd_d18.csv",
+      "browse_png": "ch2_ohr_ncp_20241115T1525004388_b_brw_d18.png"
+    },
+    {
+      "id": "obs4",
+      "label": "Observation 4 (2025-10-10, 09:42)",
+      "image_id": "ch2_ohr_ncp_20251010T0942085687",
+      "time_utc": "2025-10-10 09:42:08.5687 to 09:42:24.9525",
+      "image_size": "101,075 x 12,000 px (UnsignedByte)",
+      "file_size_bytes": 1212900000,
+      "geometry_records": 122452,
+      "pixel_resolution_m": 0.22,
+      "altitude_km": 85.71,
+      "sun_elevation_deg": -0.770711,
+      "solar_incidence_deg": 90.770711,
+      "roll_pitch_yaw_deg": [
+        26.670542,
+        14.147646,
+        0.023855
+      ],
+      "imaging_orbit": 27338,
+      "tdi_stages": "TDI64",
+      "line_exposure_ms": 162.1,
+      "md5": "0c667d6579339c192af8523602c3aab2",
+      "data_xml": "ch2_ohr_ncp_20251010T0942085687_d_img_d18.xml",
+      "img_file": "ch2_ohr_ncp_20251010T0942085687_d_img_d18.img",
+      "geometry_csv": "ch2_ohr_ncp_20251010T0942085687_g_grd_d18.csv",
+      "browse_png": "ch2_ohr_ncp_20251010T0942085687_b_brw_d18.png"
+    }
+  ],
+  "about_ohrc": {
+    "title": "What is OHRC?",
+    "intro": "OHRC (Orbiter High Resolution Camera) is an optical camera on India's Chandrayaan-2 orbiter. It photographs the lunar surface at high resolution, and this project uses its images to study the Faustini landing-site area.",
+    "facts": [
+      {
+        "label": "Spacecraft",
+        "value": "Chandrayaan-2 Orbiter"
+      },
+      {
+        "label": "Camera type",
+        "value": "Passive electro-optical imager (reflected sunlight, no active illumination)"
+      },
+      {
+        "label": "Band",
+        "value": "Visible panchromatic, 500 to 800 nm"
+      },
+      {
+        "label": "Ground sampling",
+        "value": "0.25 m per pixel (product XML); 0.32 m on the ISRO payload page"
+      },
+      {
+        "label": "Coverage",
+        "value": "12 km x 3 km over two orbits (ISRO payload page)"
+      },
+      {
+        "label": "Detector",
+        "value": "5.2 micrometre pixel, 2080 mm focal length, TDI64 time-delay integration"
+      },
+      {
+        "label": "Purpose",
+        "value": "Landing-site characterisation and DEM generation from two look angles"
+      }
+    ],
+    "note": "Two resolution figures are published. The product XML value (0.25 m) describes this data."
+  },
+  "stages_intro": "Seven steps take the four raw observations to the release package. Each step has one input, one action and one output.",
+  "subtitle": "Optical landing-site imagery: what the camera is, what we use, how we filter it, and what it becomes",
+  "usage": {
+    "title": "What we use",
+    "items": [
+      "4 observations, each with a raw image (.img), a data label (.xml) and a geometry table (.csv)",
+      "Observation 1: 2021-12-28. Observations 2 to 4: 2024-11-15 and 2025-10-10",
+      "Image size: 79,796 x 12,000 px (obs 1), 101,074 x 12,000 px (obs 2 and 3), 101,075 x 12,000 px (obs 4)",
+      "8-bit unsigned pixels, calibrated product, radiometric correction by look-up table only",
+      "Stated purpose: landing-site characterisation"
+    ]
+  },
+  "filters": {
+    "title": "How we filter",
+    "items": [
+      {
+        "name": "Tiling rule",
+        "value": "512 x 512 tiles, no resize, no normalisation; partial edge tiles kept"
+      },
+      {
+        "name": "Zero-pixel share",
+        "value": "Fraction of zero-valued pixels in each tile"
+      },
+      {
+        "name": "Review flag",
+        "value": "A tile is flagged if it is all-zero, constant, or has a zero-pixel fraction of 0.50 or more"
+      },
+      {
+        "name": "Flag is not invalid",
+        "value": "A flagged tile is set aside for review; it is not declared invalid data"
+      }
+    ]
+  },
+  "becomes": {
+    "title": "What it becomes",
+    "items": [
+      "18,000 tiles of 512 x 512 uint8 (plus 1 test tile outside the manifest)",
+      "Per-observation counts: obs 1 3,744 | obs 2 4,752 | obs 3 4,752 | obs 4 4,752",
+      "Manifest: tile_manifest.csv (18,000 rows) and a portable version",
+      "Quality files: tile statistics, validation, pixel integrity, audit, review summary",
+      "22 flagged tiles, all in observation 3, listed for review",
+      "Release archive: 4.286 GiB tiles ZIP, integrity checks pass, final check OVERALL PASS"
+    ]
+  }
+}

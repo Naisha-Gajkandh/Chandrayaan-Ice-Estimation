@@ -5,15 +5,17 @@
       "name": "Model 1",
       "subtitle": "Radar-proxy candidate screening",
       "status": "ready",
+      "module": "js/model1.js",
       "page": "pages/model1.html",
       "navLabel": "Model 1"
     },
     {
       "id": "model2",
       "name": "Model 2",
-      "subtitle": "Multi-temporal persistence (coming soon)",
-      "status": "coming_soon",
-      "page": null,
+      "subtitle": "Radar-signature characterisation",
+      "status": "ready",
+      "module": null,
+      "page": "pages/model2.html",
       "navLabel": "Model 2"
     },
     {
@@ -21,6 +23,7 @@
       "name": "Model 3",
       "subtitle": "Coming soon",
       "status": "coming_soon",
+      "module": null,
       "page": null,
       "navLabel": "Model 3"
     },
@@ -29,13 +32,17 @@
       "name": "Model 4",
       "subtitle": "Coming soon",
       "status": "coming_soon",
+      "module": null,
       "page": null,
       "navLabel": "Model 4"
     }
   ],
   "nav": [
     {"id": "home", "label": "Home", "href": "index.html"},
-    {"id": "preprocessing", "label": "Preprocessing", "href": "pages/preprocessing.html"},
-    {"id": "model1", "label": "Model 1", "href": "pages/model1.html"}
+    {"id": "preprocessing", "label": "DFSAR Preprocessing", "href": "pages/preprocessing.html"},
+    {"id": "ohrc", "label": "OHRC", "href": "pages/ohrc.html"},
+    {"id": "merge", "label": "Merge", "href": "pages/merge.html"},
+    {"id": "model1", "label": "Model 1", "href": "pages/model1.html"},
+    {"id": "model2", "label": "Model 2", "href": "pages/model2.html"}
   ]
 }

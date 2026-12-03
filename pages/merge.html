@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEM–DFSAR–OHRC Merge — Chandrayaan-2</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    :root {
+      --color-steel: #6d8fae;
+      --color-steel-tint: rgba(109, 143, 174, 0.22);
+    }
+
+    html,
+    body {
+      background-color: var(--color-navy);
+      color: var(--color-moon);
+    }
+
+    .merge-shell {
+      position: relative;
+      flex: 1 0 auto;
+      overflow-x: clip;
+    }
+
+    /* Fixed dark-space starfield & polar background (non-interactive, low contrast) */
+    .merge-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .merge-stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0.52;
+      background-image:
+        radial-gradient(1px 1px at 8% 14%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 18% 72%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 26% 32%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 38% 12%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 44% 84%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 56% 24%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 63% 66%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 72% 42%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 81% 88%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 89% 22%, var(--color-moon) 50%, transparent 100%);
+    }
+
+    .merge-bg-ring {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      width: min(76vw, 760px);
+      height: min(76vw, 760px);
+      border-radius: 50%;
+      border: 1px dashed rgba(211, 223, 227, 0.12);
+      transform: translate(-50%, -50%);
+    }
+
+    .merge-bg-moon {
+      position: absolute;
+      top: -120px;
+      right: -120px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      object-fit: cover;
+      opacity: 0.2;
+      border: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .merge-main {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: var(--space-5) 16px var(--space-12);
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    @media (min-width: 768px) {
+      .merge-main {
+        padding: var(--space-8) var(--space-6) var(--space-12);
+        gap: 48px;
+      }
+    }
+
+    .glass-card {
+      background-color: rgba(18, 28, 44, 0.8);
+      border: 1px solid rgba(211, 223, 227, 0.16);
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(5, 9, 16, 0.44);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      min-width: 0;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px var(--space-3);
+      border-radius: 999px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      border: 1px solid rgba(211, 223, 227, 0.3);
+      background-color: rgba(12, 20, 34, 0.75);
+      color: var(--color-ice);
+    }
+
+    .pill-badge--gold {
+      border-color: var(--color-gold);
+      background-color: var(--color-gold-tint);
+      color: var(--color-moon);
+    }
+
+    /* 1. Title Hero Block */
+    .merge-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: center;
+      padding: var(--space-5);
+      border-radius: 22px;
+    }
+
+    @media (min-width: 768px) {
+      .merge-hero {
+        grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.65fr);
+        padding: var(--space-6);
+      }
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.7rem, 3.1vw, 2.45rem);
+      color: var(--color-moon);
+    }
+
+    .hero-subtitle {
+      margin: 0;
+      font-size: var(--text-md);
+      line-height: var(--leading-normal);
+      color: var(--color-ice);
+      max-width: var(--measure-prose);
+    }
+
+    .hero-orbit-stage {
+      position: relative;
+      width: min(220px, 100%);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(183, 156, 98, 0.55);
+    }
+
+    .orbit-moon {
+      width: 58%;
+      height: 58%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(211, 223, 227, 0.28);
+      box-shadow: 0 0 28px rgba(12, 20, 34, 0.9);
+    }
+
+    @keyframes mergeOrbitSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .orbit-track {
+      position: absolute;
+      inset: 8px;
+      animation: mergeOrbitSpin 26s linear infinite;
+      pointer-events: none;
+    }
+
+    .orbit-node {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      border-radius: 50%;
+      background-color: var(--color-gold);
+      box-shadow: 0 0 10px rgba(183, 156, 98, 0.6);
+    }
+
+    /* 2. Vertical Stage Stack (S0 to S7) */
+    .stages-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .stage-card {
+      padding: 20px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .stage-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .stage-id-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background-color: var(--color-gold);
+      color: #0c1422;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .stage-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+      color: var(--color-moon);
+      line-height: var(--leading-tight);
+    }
+
+    .stage-block {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 16px;
+      background-color: rgba(12, 20, 34, 0.7);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .block-pill {
+      align-self: flex-start;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid rgba(183, 156, 98, 0.5);
+      background-color: var(--color-gold-tint);
+      color: var(--color-moon);
+    }
+
+    .block-pill--steel {
+      border-color: rgba(109, 143, 174, 0.55);
+      background-color: var(--color-steel-tint);
+    }
+
+    .stage-why {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      line-height: var(--leading-normal);
+    }
+
+    .stage-io-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .stage-io-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .stage-bullets {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: var(--text-sm);
+      color: var(--color-ice);
+      line-height: var(--leading-normal);
+      max-width: none;
+    }
+
+    .stage-bullets li {
+      overflow-wrap: anywhere;
+    }
+
+    /* Visuals & Images inside stage cards */
+    .stage-visual-slot {
+      width: 100%;
+      max-width: 100%;
+      padding: var(--space-3);
+      border-radius: 16px;
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      background-color: rgba(10, 17, 29, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .stage-image-figure {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .stage-image-btn {
+      padding: 0;
+      border: none;
+      background: none;
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      max-width: 640px;
+      cursor: zoom-in;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .stage-image-btn img {
+      width: 100%;
+      max-height: 54vh;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      border-radius: 14px;
+      border: 1px solid rgba(211, 223, 227, 0.2);
+      background-color: rgba(10, 17, 29, 0.9);
+    }
+
+    .stage-image-cap {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      text-align: center;
+      line-height: var(--leading-normal);
+    }
+
+    .s0-legend-strip {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-4);
+      padding-top: var(--space-2);
+      border-top: 1px solid rgba(211, 223, 227, 0.12);
+      font-size: var(--text-xs);
+      color: var(--color-moon);
+    }
+
+    .s0-legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .s0-legend-items li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .s0-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .s0-swatch--dem { border: 2px solid var(--color-moon); }
+    .s0-swatch--dfsar { border: 1px solid var(--color-ice); }
+    .s0-swatch--ohrc { border: 1px solid var(--color-gold); background-color: var(--color-gold-tint); }
+
+    /* S1 coord_check */
+    .bar-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.3fr) minmax(0, 1.6fr) auto;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    @media (max-width: 639px) {
+      .bar-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+    }
+
+    .bar-label {
+      font-size: var(--text-xs);
+      color: var(--color-moon);
+    }
+
+    .bar-track {
+      height: 14px;
+      border-radius: 999px;
+      background-color: rgba(18, 28, 44, 0.85);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background-color: var(--color-steel);
+    }
+
+    .bar-fill--gold {
+      background-color: var(--color-gold);
+    }
+
+    .bar-val {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-ice);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .deg-callout {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 14px;
+      border: 1px solid rgba(210, 128, 92, 0.65);
+      border-left: 4px solid #cc765c;
+      background-color: rgba(112, 44, 40, 0.22);
+      color: #f4d6c8;
+      font-size: var(--text-sm);
+      line-height: var(--leading-normal);
+    }
+
+    /* S2 split image + validity chart */
+    .s2-split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .s2-split-grid {
+        grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.3fr);
+      }
+    }
+
+    .s2-chart-box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .s2-chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .s2-chart-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--text-md);
+      color: var(--color-moon);
+    }
+
+    .s2-hover-readout {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--color-gold);
+      min-height: 1.4em;
+    }
+
+    .s2-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-4);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: var(--text-xs);
+      color: var(--color-ice);
+    }
+
+    .s2-legend li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .s2-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .s2-stacked-bar {
+      display: flex;
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(211, 223, 227, 0.18);
+      background-color: rgba(18, 28, 44, 0.85);
+    }
+
+    .s2-seg {
+      height: 100%;
+      min-width: 3px;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .s2-seg:hover,
+    .s2-seg:focus-visible {
+      filter: brightness(1.25);
+      outline: 2px solid var(--color-moon);
+      outline-offset: -2px;
+    }
+
+    .merge-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .merge-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+      text-align: left;
+    }
+
+    .merge-table th,
+    .merge-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(211, 223, 227, 0.1);
+      color: var(--color-moon);
+    }
+
+    .merge-table th {
+      background-color: rgba(12, 20, 34, 0.9);
+      color: var(--color-ice);
+      font-weight: 600;
+    }
+
+    .merge-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .visual-caption {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      line-height: var(--leading-normal);
+    }
+
+    /* S5 labelled band flow (7 scenes -> 6 band pills + per-scene filename) */
+    .band-flow-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .band-flow-entry {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background-color: rgba(12, 20, 34, 0.72);
+      border: 1px solid rgba(211, 223, 227, 0.16);
+    }
+
+    .band-flow-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .band-scene-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(183, 156, 98, 0.55);
+      background-color: var(--color-gold-tint);
+      color: var(--color-moon);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .band-flow-arrow {
+      color: var(--color-gold);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: var(--text-sm);
+    }
+
+    .band-file-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 280px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background-color: rgba(18, 28, 44, 0.85);
+      border: 1px solid rgba(109, 143, 174, 0.45);
+    }
+
+    .band-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(109, 143, 174, 0.55);
+      background-color: rgba(109, 143, 174, 0.22);
+      color: var(--color-ice);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .band-filename {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      padding-left: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    /* S6 stack_extent SVG */
+    .stack-extent-svg {
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* S7 checks */
+    .s7-checklist {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .s7-check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: var(--space-2) var(--space-3);
+      border-radius: 12px;
+      border: 1px solid rgba(183, 156, 98, 0.35);
+      background-color: rgba(18, 28, 44, 0.75);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+    }
+
+    .gold-tick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: var(--color-gold);
+      color: #0c1422;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .stage-note {
+      margin: 0;
+      padding-top: var(--space-2);
+      border-top: 1px solid rgba(211, 223, 227, 0.12);
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      line-height: var(--leading-normal);
+    }
+
+    /* 3. Limitations & Do not claim (two panels at bottom) */
+    .limits-two-panels {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+
+    @media (min-width: 768px) {
+      .limits-two-panels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .lim-panel {
+      padding: var(--space-5);
+      border-radius: 20px;
+      border-left: 3px solid var(--color-gold);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .lim-panel--claim {
+      border-left-color: #cc765c;
+    }
+
+    .lim-panel h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--text-lg);
+      color: var(--color-moon);
+    }
+
+    /* Zoom Lightbox */
+    .zoom-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background-color: rgba(5, 9, 16, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+    }
+
+    .zoom-lightbox[hidden] {
+      display: none;
+    }
+
+    .zoom-bar {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+
+    .zoom-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--text-md);
+      color: var(--color-moon);
+    }
+
+    .zoom-body {
+      max-width: 96vw;
+      max-height: 84vh;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .zoom-body img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .zoom-cap {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      text-align: center;
+    }
+
+    /* Presenter Mode (title + S0..S7 + limitations = 10 steps) */
+    .merge-pres-hidden,
+    .merge-pres-wait {
+      display: none !important;
+    }
+
+    @keyframes mergePresReveal {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    body.merge-presenter-on .merge-pres-reveal {
+      animation: mergePresReveal 0.35s ease-out both;
+    }
+
+    html:has(body.merge-presenter-on),
+    body.merge-presenter-on {
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      scroll-padding-bottom: 140px;
+    }
+
+    body.merge-presenter-on #nav,
+    body.merge-presenter-on #disclaimer,
+    body.merge-presenter-on #footer,
+    body.merge-presenter-on #merge-launch-pres-btn,
+    body.merge-presenter-on #back-to-top-btn,
+    #df-presenter-overlay {
+      display: none !important;
+    }
+
+    body.merge-presenter-on .merge-main {
+      max-width: min(1560px, calc(100vw - 48px));
+      padding-top: var(--space-6);
+      padding-bottom: 140px;
+    }
+
+    @media (min-width: 768px) {
+      body.merge-presenter-on .pill-badge,
+      body.merge-presenter-on .block-pill,
+      body.merge-presenter-on .stage-image-cap,
+      body.merge-presenter-on .s0-legend-strip,
+      body.merge-presenter-on .bar-label,
+      body.merge-presenter-on .bar-val,
+      body.merge-presenter-on .s2-hover-readout,
+      body.merge-presenter-on .s2-legend,
+      body.merge-presenter-on .merge-table,
+      body.merge-presenter-on .merge-table th,
+      body.merge-presenter-on .merge-table td,
+      body.merge-presenter-on .visual-caption,
+      body.merge-presenter-on .stage-note,
+      body.merge-presenter-on .band-scene-chip,
+      body.merge-presenter-on .band-pill,
+      body.merge-presenter-on .band-filename,
+      body.merge-presenter-on .gold-tick,
+      body.merge-presenter-on .zoom-btn,
+      body.merge-presenter-on .zoom-cap,
+      body.merge-presenter-on .merge-pres-count,
+      body.merge-presenter-on .merge-pres-sec,
+      body.merge-presenter-on .merge-pres-btn {
+        font-size: max(14px, 0.875rem);
+      }
+    }
+
+    .merge-pres-hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 120;
+      padding: var(--space-3) var(--space-4);
+      background-color: rgba(12, 20, 34, 0.94);
+      border-top: 1px solid var(--color-gold);
+      box-shadow: 0 -10px 32px rgba(5, 9, 16, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .merge-pres-hud[hidden] {
+      display: none;
+    }
+
+    .merge-pres-bar-inner {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      align-items: center;
+    }
+
+    .merge-pres-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: var(--space-2);
+      text-align: center;
+    }
+
+    .merge-pres-count {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-gold);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .merge-pres-sec {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-ice);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .merge-pres-controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .merge-pres-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid rgba(183, 156, 98, 0.55);
+      background-color: rgba(18, 28, 44, 0.85);
+      color: var(--color-moon);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .merge-pres-btn--gold {
+      border-color: var(--color-gold);
+      background-color: var(--color-gold-tint);
+    }
+
+    .merge-pres-btn:hover {
+      border-color: var(--color-gold);
+      background-color: var(--color-gold-tint);
+    }
+
+    .merge-pres-btn.is-boundary {
+      opacity: 0.45;
+    }
+
+    @media (min-width: 768px) {
+      .merge-pres-bar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+      }
+
+      .merge-pres-controls {
+        display: contents;
+      }
+
+      .m-pres-start { order: 1; }
+      .m-pres-prev  { order: 2; }
+      .merge-pres-meta { order: 3; flex: 1 1 auto; }
+      .m-pres-next  { order: 4; }
+      .m-pres-exit  { order: 5; }
+    }
+
+    .back-to-top {
+      position: fixed;
+      right: var(--space-4);
+      bottom: var(--space-4);
+      z-index: var(--z-sticky);
+      padding: var(--space-2) var(--space-4);
+      border-radius: 999px;
+      border: 1px solid var(--color-gold);
+      background-color: rgba(18, 28, 44, 0.9);
+      color: var(--color-moon);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+    }
+
+    .back-to-top.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orbit-track,
+      body.merge-presenter-on .merge-pres-reveal {
+        animation: none;
+      }
+
+      .back-to-top {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="nav"></div>
+  <div id="disclaimer"></div>
+
+  <div class="merge-shell">
+    <div class="merge-bg" aria-hidden="true">
+      <div class="merge-stars"></div>
+      <div class="merge-bg-ring"></div>
+      <img class="merge-bg-moon" src="../assets/moon/moon_color_2k.jpg" alt="">
+    </div>
+
+    <main id="main-content" class="merge-main">
+      <div id="merge-status-region" aria-live="polite" class="sr-only"></div>
+
+      <div id="merge-error-box" class="glass-card stage-card" hidden>
+        <p id="merge-error-msg"></p>
+      </div>
+
+      <!-- 1. Title Block -->
+      <section class="glass-card merge-hero" id="sec-hero" aria-labelledby="merge-title" hidden>
+        <div class="hero-copy">
+          <span class="pill-badge pill-badge--gold">PG-LICCP · Preprocessing</span>
+          <h1 id="merge-title"></h1>
+          <p class="hero-subtitle">LOLA 20 m DEM, DFSAR scenes, and OHRC reference footprints brought onto one 20 m grid.</p>
+          <button type="button" class="merge-pres-btn merge-pres-btn--gold" id="merge-launch-pres-btn">Presenter mode (P)</button>
+        </div>
+        <div class="hero-orbit-stage" aria-hidden="true">
+          <span class="orbit-ring"></span>
+          <img class="orbit-moon" src="../assets/moon/moon_color_2k.jpg" alt="">
+          <div class="orbit-track">
+            <span class="orbit-node"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Stages S0 to S7 (vertical list) -->
+      <section class="stages-list" id="sec-stages" aria-label="Merge preprocessing stages S0 to S7" hidden></section>
+
+      <!-- 3. Limitations and Do-not-claim panels -->
+      <section class="limits-two-panels" id="sec-limitations" aria-label="Limitations and claims" hidden>
+        <div class="glass-card lim-panel" id="panel-limitations">
+          <h2>Limitations</h2>
+          <ul class="stage-bullets" id="limitations-list"></ul>
+        </div>
+        <div class="glass-card lim-panel lim-panel--claim" id="panel-do-not-claim">
+          <h2>Do not claim</h2>
+          <ul class="stage-bullets" id="do-not-claim-list"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <button type="button" class="back-to-top" id="back-to-top-btn">Back to top</button>
+
+  <div class="merge-pres-hud" id="merge-pres-hud" role="region" aria-label="Presenter controls and progress" hidden>
+    <div class="merge-pres-bar-inner">
+      <div class="merge-pres-meta">
+        <span class="merge-pres-count" id="merge-pres-count"></span>
+        <span class="merge-pres-sec" id="merge-pres-sec"></span>
+      </div>
+      <div class="merge-pres-controls">
+        <button type="button" class="merge-pres-btn m-pres-start" id="merge-pres-start" aria-label="Go to step 1">Start</button>
+        <button type="button" class="merge-pres-btn m-pres-prev" id="merge-pres-prev" aria-label="Previous step">Previous</button>
+        <button type="button" class="merge-pres-btn merge-pres-btn--gold m-pres-next" id="merge-pres-next" aria-label="Next step">Next</button>
+        <button type="button" class="merge-pres-btn m-pres-exit" id="merge-pres-exit" aria-label="Exit presenter mode">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="zoom-lightbox"
+    id="zoom-lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="zoom-title"
+    hidden
+  >
+    <div class="zoom-bar">
+      <h2 class="zoom-title" id="zoom-title"></h2>
+      <button type="button" class="merge-pres-btn" id="zoom-close">Close (Esc)</button>
+    </div>
+    <div class="zoom-body" id="zoom-body" tabindex="0">
+      <img id="zoom-img" src="" alt="">
+      <p class="zoom-cap" id="zoom-cap"></p>
+    </div>
+  </div>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import { initNav } from '../js/nav.js';
+
+    const navReady = initNav('nav', 'disclaimer', 'merge');
+
+    const MERGE_JSON_URL = '../web_assets/preprocessing/merge/merge_flow.json';
+    const MERGE_IMG_DIR = '../web_assets/images/merge/';
+    const ALLOWED_IMG_STAGES = new Set(['S0', 'S2']);
+    const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const GOLD = '#b79c62';
+    const STEEL = '#6d8fae';
+
+    function toArray(v) {
+      if (Array.isArray(v)) return v;
+      if (v === undefined || v === null || v === '') return [];
+      return [String(v)];
+    }
+
+    function svgEl(tag, attrs = {}, text = null) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      if (text !== null) el.textContent = String(text);
+      return el;
+    }
+
+    // Lightbox for S0 & S2 ready images
+    const lightbox = document.getElementById('zoom-lightbox');
+    const zoomTitle = document.getElementById('zoom-title');
+    const zoomImg = document.getElementById('zoom-img');
+    const zoomCap = document.getElementById('zoom-cap');
+    const zoomClose = document.getElementById('zoom-close');
+    let lightboxFocusBack = null;
+
+    function openLightbox(src, caption, titleText) {
+      if (!src) return;
+      lightboxFocusBack = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      zoomTitle.textContent = titleText || '';
+      zoomImg.src = src;
+      zoomImg.alt = caption || titleText || '';
+      zoomCap.textContent = caption || '';
+      lightbox.hidden = false;
+      zoomClose.focus();
+    }
+
+    function closeLightbox() {
+      if (lightbox.hidden) return;
+      lightbox.hidden = true;
+      zoomImg.src = '';
+      if (lightboxFocusBack && lightboxFocusBack.isConnected) lightboxFocusBack.focus();
+    }
+
+    zoomClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    function buildS0Legend() {
+      const strip = document.createElement('div');
+      strip.className = 's0-legend-strip';
+      const ul = document.createElement('ul');
+      ul.className = 's0-legend-items';
+      [
+        { cls: 's0-swatch--dem', label: 'DEM' },
+        { cls: 's0-swatch--dfsar', label: 'DFSAR footprints' },
+        { cls: 's0-swatch--ohrc', label: 'OHRC samples' }
+      ].forEach((it) => {
+        const li = document.createElement('li');
+        const sw = document.createElement('span');
+        sw.className = `s0-swatch ${it.cls}`;
+        sw.setAttribute('aria-hidden', 'true');
+        li.append(sw, document.createTextNode(it.label));
+        ul.appendChild(li);
+      });
+      const note = document.createElement('span');
+      note.className = 'pill-badge pill-badge--gold';
+      note.textContent = 'alignment to DFSAR not verified';
+      strip.append(ul, note);
+      return strip;
+    }
+
+    function buildStageImageFigure(stage, onMissingOrError) {
+      if (!ALLOWED_IMG_STAGES.has(stage.id) || !stage.image || !stage.image.file) {
+        return null;
+      }
+      const src = `${MERGE_IMG_DIR}${encodeURIComponent(stage.image.file)}`;
+      const capText = stage.image.caption || '';
+
+      const fig = document.createElement('figure');
+      fig.className = 'stage-image-figure';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stage-image-btn';
+      btn.setAttribute('aria-label', `Zoom ${stage.id} image`);
+
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = capText || stage.title;
+      img.addEventListener('error', () => {
+        fig.remove();
+        if (typeof onMissingOrError === 'function') onMissingOrError();
+      });
+
+      btn.addEventListener('click', () => openLightbox(src, capText, `${stage.id}: ${stage.title}`));
+      btn.appendChild(img);
+      fig.appendChild(btn);
+
+      if (capText) {
+        const cap = document.createElement('figcaption');
+        cap.className = 'stage-image-cap';
+        cap.textContent = capText;
+        fig.appendChild(cap);
+      }
+      return fig;
+    }
+
+    // Visual builders driven strictly by merge_flow.json
+    function buildCoordCheckVisual(stage) {
+      const outs = toArray(stage.output);
+      const outText = outs.join(' ');
+      const ncxsLine = outs.find((line) => /^NCXS/i.test(String(line).trim())) || '';
+      const ncxsMatch = ncxsLine.match(/about\s+([\d.]+)\s*m/i);
+      const projMatch = outText.match(/Projected checks pass:\s*([\d.]+)\s*m\s+and\s+([\d.]+)\s*m/i);
+      const degMatch = outText.match(/errors of\s*([\d.]+)\s+and\s+([\d.]+)\s+degrees/i);
+
+      const bars = [];
+      if (ncxsMatch) bars.push({ label: `NCXS longitude error, about ${ncxsMatch[1]} m`, val: Number(ncxsMatch[1]), gold: true });
+      if (projMatch) {
+        bars.push({ label: `Projected check, scene A, ${projMatch[1]} m`, val: Number(projMatch[1]), gold: false });
+        bars.push({ label: `Projected check, scene B, ${projMatch[2]} m`, val: Number(projMatch[2]), gold: false });
+      }
+      if (bars.length === 0 && !degMatch) return null;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'bar-rows';
+      const maxVal = Math.max(...bars.map((b) => b.val), 0.1);
+
+      bars.forEach((b) => {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        const lbl = document.createElement('span');
+        lbl.className = 'bar-label';
+        lbl.textContent = b.label;
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        track.setAttribute('aria-label', b.label);
+        const fill = document.createElement('div');
+        fill.className = `bar-fill ${b.gold ? 'bar-fill--gold' : ''}`;
+        fill.style.width = `${Math.max(4, (b.val / maxVal) * 100).toFixed(1)}%`;
+        track.appendChild(fill);
+        const vEl = document.createElement('span');
+        vEl.className = 'bar-val';
+        vEl.textContent = `${b.val} m`;
+        row.append(lbl, track, vEl);
+        wrap.appendChild(row);
+      });
+
+      const container = document.createElement('div');
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.gap = '12px';
+      container.appendChild(wrap);
+
+      if (degMatch) {
+        const callout = document.createElement('div');
+        callout.className = 'deg-callout';
+        callout.textContent =
+          `Two scenes with unexplained longitude/latitude errors: ${degMatch[1]} degrees and ${degMatch[2]} degrees. Flagged, not corrected.`;
+        container.appendChild(callout);
+      }
+      return container;
+    }
+
+    function buildS2ValidityVisual(stage) {
+      const chartBox = document.createElement('div');
+      chartBox.className = 's2-chart-box';
+      chartBox.id = 'chart-validity';
+
+      // Path A: Full 4-segment stacked bar schema (if stage.chart is present)
+      if (stage.chart && Array.isArray(stage.chart.rows) && stage.chart.rows.length > 0) {
+        const chart = stage.chart;
+        const head = document.createElement('div');
+        head.className = 's2-chart-head';
+        const ttl = document.createElement('h3');
+        ttl.className = 's2-chart-title';
+        ttl.textContent = chart.title || 'Validity by scene';
+        const readout = document.createElement('div');
+        readout.className = 's2-hover-readout';
+        readout.textContent = 'Hover or focus a segment to inspect percentage.';
+        head.append(ttl, readout);
+        chartBox.appendChild(head);
+
+        const segDefs = [
+          { key: 'ma0_pct', color: '#475569' },
+          { key: 'ma16_pct', color: STEEL },
+          { key: 'ma128_nonfinite_pct', color: '#c48a5a' },
+          { key: 'strict_valid_pct', color: GOLD }
+        ];
+        const segLabels = toArray(chart.segments);
+
+        const leg = document.createElement('ul');
+        leg.className = 's2-legend';
+        segDefs.forEach((def, idx) => {
+          const li = document.createElement('li');
+          const sw = document.createElement('span');
+          sw.className = 's2-swatch';
+          sw.style.backgroundColor = def.color;
+          li.append(sw, document.createTextNode(segLabels[idx] || def.key));
+          leg.appendChild(li);
+        });
+        chartBox.appendChild(leg);
+
+        const barRows = document.createElement('div');
+        barRows.className = 'bar-rows';
+        chart.rows.forEach((row) => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'bar-row';
+          const lbl = document.createElement('span');
+          lbl.className = 'bar-label mono';
+          lbl.textContent = `${row.scene} (${row.band})`;
+          const bar = document.createElement('div');
+          bar.className = 's2-stacked-bar';
+          segDefs.forEach((def, idx) => {
+            const pct = Number(row[def.key]) || 0;
+            const text = `${row.scene} (${row.band}) — ${segLabels[idx] || def.key}: ${pct}%`;
+            const seg = document.createElement('button');
+            seg.type = 'button';
+            seg.className = 's2-seg';
+            seg.style.width = `${pct}%`;
+            seg.style.backgroundColor = def.color;
+            seg.setAttribute('aria-label', text);
+            seg.title = text;
+            const show = () => { readout.textContent = text; };
+            seg.addEventListener('mouseenter', show);
+            seg.addEventListener('focus', show);
+            bar.appendChild(seg);
+          });
+          const valSpan = document.createElement('span');
+          valSpan.className = 'bar-val';
+          valSpan.textContent = `${row.strict_valid_pct}%`;
+          rowEl.append(lbl, bar, valSpan);
+          barRows.appendChild(rowEl);
+        });
+        chartBox.appendChild(barRows);
+
+        const tblWrap = document.createElement('div');
+        tblWrap.className = 'merge-table-wrap';
+        const tbl = document.createElement('table');
+        tbl.className = 'merge-table';
+        const thead = document.createElement('thead');
+        const hTr = document.createElement('tr');
+        ['Scene', 'Band', ...segDefs.map((d, i) => segLabels[i] || d.key)].forEach((h) => {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = h;
+          hTr.appendChild(th);
+        });
+        thead.appendChild(hTr);
+        const tbody = document.createElement('tbody');
+        chart.rows.forEach((row) => {
+          const tr = document.createElement('tr');
+          [row.scene, row.band, `${row.ma0_pct}%`, `${row.ma16_pct}%`, `${row.ma128_nonfinite_pct}%`, `${row.strict_valid_pct}%`].forEach((v) => {
+            const td = document.createElement('td');
+            td.textContent = String(v);
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        tbl.append(thead, tbody);
+        tblWrap.appendChild(tbl);
+        chartBox.appendChild(tblWrap);
+
+        if (chart.note) {
+          const cap = document.createElement('p');
+          cap.className = 'visual-caption';
+          cap.textContent = chart.note;
+          chartBox.appendChild(cap);
+        }
+        return chartBox;
+      }
+
+      // Path B: Extract all 7 scene valid pixel counts directly from S2.output & S2.image.caption
+      const outs = toArray(stage.output);
+      const ncxlLine = outs.find((t) => /NCXL scene/i.test(t)) || '';
+      const ncxsLine = outs.find((t) => /NCXS/i.test(t)) || '';
+      const capLine = stage.image?.caption || '';
+
+      const ncxlCounts = Array.from(ncxlLine.matchAll(/(\d{1,3}(?:,\d{3})+)/g)).map((m) => Number(m[1].replace(/,/g, '')));
+      const ncxsCountMatch = ncxsLine.match(/NCXS:\s*([\d,]+)\s+valid\s+pixels/i);
+      const ncxsPctMatch = ncxsLine.match(/([\d.]+)%/);
+      const ncxsTotalMatch = ncxsLine.match(/of its\s+([\d,]+)\s+pixels/i);
+
+      const rows = ncxlCounts.map((cnt, i) => ({
+        scene: `NCXL scene ${i + 1}`,
+        band: 'NCXL',
+        valid: cnt,
+        share: null
+      }));
+      if (ncxsCountMatch) {
+        rows.push({
+          scene: 'NCXS scene',
+          band: 'NCXS',
+          valid: Number(ncxsCountMatch[1].replace(/,/g, '')),
+          share: ncxsPctMatch ? `${ncxsPctMatch[1]}% of valid MA (${ncxsTotalMatch ? ncxsTotalMatch[1] : ''} px)` : null
+        });
+      }
+      if (rows.length === 0) return null;
+
+      const head = document.createElement('div');
+      head.className = 's2-chart-head';
+      const ttl = document.createElement('h3');
+      ttl.className = 's2-chart-title';
+      ttl.textContent = 'Strict valid pixels per scene';
+      const readout = document.createElement('div');
+      readout.className = 's2-hover-readout';
+      readout.textContent = 'Hover or focus a bar to inspect scene valid counts.';
+      head.append(ttl, readout);
+      chartBox.appendChild(head);
+
+      const maxPx = Math.max(...rows.map((r) => r.valid), 1);
+      const barRows = document.createElement('div');
+      barRows.className = 'bar-rows';
+
+      rows.forEach((r) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'bar-row';
+        const lbl = document.createElement('span');
+        lbl.className = 'bar-label mono';
+        lbl.textContent = r.scene;
+
+        const bar = document.createElement('div');
+        bar.className = 's2-stacked-bar';
+        const pctWidth = Math.max(4, (r.valid / maxPx) * 100);
+        const msg = `${r.scene} (${r.band}): ${r.valid.toLocaleString('en-US')} strict valid pixels${r.share ? ` · ${r.share}` : ''}`;
+
+        const seg = document.createElement('button');
+        seg.type = 'button';
+        seg.className = 's2-seg';
+        seg.style.width = `${pctWidth.toFixed(1)}%`;
+        seg.style.backgroundColor = r.band === 'NCXS' ? STEEL : GOLD;
+        seg.setAttribute('aria-label', msg);
+        seg.title = msg;
+        const show = () => { readout.textContent = msg; };
+        seg.addEventListener('mouseenter', show);
+        seg.addEventListener('focus', show);
+        bar.appendChild(seg);
+
+        const vEl = document.createElement('span');
+        vEl.className = 'bar-val';
+        vEl.textContent = r.valid.toLocaleString('en-US');
+        rowEl.append(lbl, bar, vEl);
+        barRows.appendChild(rowEl);
+      });
+      chartBox.appendChild(barRows);
+
+      const tblWrap = document.createElement('div');
+      tblWrap.className = 'merge-table-wrap';
+      const tbl = document.createElement('table');
+      tbl.className = 'merge-table';
+      const thead = document.createElement('thead');
+      const hTr = document.createElement('tr');
+      ['Scene', 'Band', 'Strict valid pixels', 'Notes from JSON'].forEach((h) => {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = h;
+        hTr.appendChild(th);
+      });
+      thead.appendChild(hTr);
+      const tbody = document.createElement('tbody');
+      rows.forEach((r) => {
+        const tr = document.createElement('tr');
+        [r.scene, r.band, r.valid.toLocaleString('en-US'), r.share || 'MA == 128 and bands 1-4 finite'].forEach((v) => {
+          const td = document.createElement('td');
+          td.textContent = String(v);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      tbl.append(thead, tbody);
+      tblWrap.appendChild(tbl);
+      chartBox.appendChild(tblWrap);
+
+      if (capLine) {
+        const noteP = document.createElement('p');
+        noteP.className = 'visual-caption';
+        noteP.textContent = capLine;
+        chartBox.appendChild(noteP);
+      }
+
+      return chartBox;
+    }
+
+    function buildBandGridVisual(stage, allStages) {
+      const actText = toArray(stage.action || stage.process).join(' ');
+      const bandMatch = actText.match(/6 bands each:\s*([^.]+)/i);
+      const bands = bandMatch
+        ? bandMatch[1].split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+      if (bands.length === 0) return null;
+
+      // Scene list sourced from S0 input counts + S5 output count ("Seven per-scene files at 20 m")
+      const s0 = (allStages || []).find((s) => s.id === 'S0');
+      const dfsarText = s0 ? toArray(s0.input).join(' ') : '';
+      const ncxlM = dfsarText.match(/(\d+)\s+NCXL/i);
+      const ncxsM = dfsarText.match(/(\d+)\s+NCXS[^(]*\(([^)]+)\)/i);
+      const ncxlN = ncxlM ? Number(ncxlM[1]) : 6;
+      const outText = toArray(stage.output).join(' ');
+      const resM = outText.match(/(\d+)\s*m/i);
+      const resTag = resM ? `${resM[1]}m` : '20m';
+
+      const scenes = [];
+      for (let i = 1; i <= ncxlN; i++) {
+        scenes.push({ label: `NCXL scene ${i}`, slug: `ncxl_scene_${i}` });
+      }
+      if (ncxsM) {
+        const dateTok = ncxsM[2].split(',').pop().trim();
+        const dateSlug = dateTok.replace(/[^0-9a-zA-Z]/g, '');
+        scenes.push({ label: `NCXS (${dateTok})`, slug: `ncxs_${dateSlug}` });
+      }
+
+      const list = document.createElement('div');
+      list.className = 'band-flow-list';
+      list.setAttribute('role', 'list');
+      list.setAttribute('aria-label', `${scenes.length} per-scene ${resTag} files, ${bands.length} bands each`);
+
+      scenes.forEach((sc) => {
+        const entry = document.createElement('div');
+        entry.className = 'band-flow-entry';
+        entry.setAttribute('role', 'listitem');
+
+        const row = document.createElement('div');
+        row.className = 'band-flow-row';
+
+        const sceneChip = document.createElement('span');
+        sceneChip.className = 'band-scene-chip';
+        sceneChip.textContent = sc.label;
+
+        const arrow = document.createElement('span');
+        arrow.className = 'band-flow-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+
+        const fileBox = document.createElement('div');
+        fileBox.className = 'band-file-box';
+        fileBox.setAttribute('aria-label', `${sc.slug}_${resTag}_aoi.tif bands`);
+
+        bands.forEach((b) => {
+          const pill = document.createElement('span');
+          pill.className = 'band-pill';
+          pill.textContent = b;
+          fileBox.appendChild(pill);
+        });
+
+        row.append(sceneChip, arrow, fileBox);
+
+        const fname = document.createElement('div');
+        fname.className = 'band-filename';
+        fname.textContent = `${sc.slug}_${resTag}_aoi.tif`;
+
+        entry.append(row, fname);
+        list.appendChild(entry);
+      });
+
+      return list;
+    }
+
+    function buildStackExtentVisual(stage) {
+      const outs = toArray(stage.output).join(' ');
+      const fileM = outs.match(/([^\s:]+\.tif):\s*([\d,]+\s*x\s*[\d,]+\s*px)[^,]*,\s*[^,]+,\s*(\d+\s+bands)/i);
+      const origM = outs.match(/Origin\s*(\([^)]+\))/i);
+      const extM = outs.match(/Extent about\s*([\d.]+)\s*km\s*x\s*([\d.]+)\s*km/i);
+      if (!extM || !fileM) return null;
+
+      const wKm = Number(extM[1]);
+      const hKm = Number(extM[2]);
+      const rectW = 300;
+      const rectH = Math.round((hKm / Math.max(1, wKm)) * rectW);
+      const rectX = 48;
+      const rectY = 48;
+
+      const svg = svgEl('svg', {
+        class: 'stack-extent-svg',
+        viewBox: `0 0 520 ${rectY + rectH + 58}`,
+        role: 'img',
+        'aria-label': `${fileM[1]}, ${fileM[3]}. Origin ${origM ? origM[1] : ''}. Extent ${wKm} km wide by ${hKm} km high.`
+      });
+
+      // Scaled stack rectangle
+      svg.appendChild(svgEl('rect', {
+        x: rectX, y: rectY, width: rectW, height: rectH, rx: 6,
+        fill: 'rgba(183, 156, 98, 0.16)', stroke: GOLD, 'stroke-width': 2
+      }));
+
+      // Origin corner marker at top-left
+      if (origM) {
+        svg.appendChild(svgEl('circle', { cx: rectX, cy: rectY, r: 5, fill: GOLD }));
+        svg.appendChild(svgEl('text', {
+          x: rectX, y: rectY - 12, fill: '#ece8de',
+          'font-family': 'ui-monospace, monospace', 'font-size': 14, 'font-weight': 600
+        }, `Origin ${origM[1]}`));
+      }
+
+      // Label inside rectangle
+      svg.appendChild(svgEl('text', {
+        x: rectX + rectW / 2, y: rectY + rectH / 2 - 4, 'text-anchor': 'middle', fill: '#ece8de',
+        'font-family': 'Source Serif 4, Georgia, serif', 'font-size': 16, 'font-weight': 700
+      }, `${fileM[1]}, ${fileM[3]}`));
+      svg.appendChild(svgEl('text', {
+        x: rectX + rectW / 2, y: rectY + rectH / 2 + 20, 'text-anchor': 'middle', fill: '#d3dfe3',
+        'font-family': 'ui-monospace, monospace', 'font-size': 14
+      }, fileM[2]));
+
+      // Bottom width dimension (234 km wide)
+      const dimY = rectY + rectH + 22;
+      svg.appendChild(svgEl('line', {
+        x1: rectX, y1: dimY, x2: rectX + rectW, y2: dimY,
+        stroke: STEEL, 'stroke-width': 1.5
+      }));
+      svg.appendChild(svgEl('text', {
+        x: rectX + rectW / 2, y: dimY + 20, 'text-anchor': 'middle', fill: '#9bc0df',
+        'font-family': 'ui-monospace, monospace', 'font-size': 14, 'font-weight': 600
+      }, `${wKm} km wide`));
+
+      // Right height dimension (156 km high)
+      const dimX = rectX + rectW + 18;
+      svg.appendChild(svgEl('line', {
+        x1: dimX, y1: rectY, x2: dimX, y2: rectY + rectH,
+        stroke: STEEL, 'stroke-width': 1.5
+      }));
+      svg.appendChild(svgEl('text', {
+        x: dimX + 10, y: rectY + rectH / 2 + 5, fill: '#9bc0df',
+        'font-family': 'ui-monospace, monospace', 'font-size': 14, 'font-weight': 600
+      }, `${hKm} km high`));
+
+      return svg;
+    }
+
+    function buildChecksVisual(stage) {
+      const items = toArray(stage.output);
+      if (items.length === 0) return null;
+      const ul = document.createElement('ul');
+      ul.className = 's7-checklist';
+      items.forEach((txt) => {
+        const li = document.createElement('li');
+        li.className = 's7-check-item';
+        const tick = document.createElement('span');
+        tick.className = 'gold-tick';
+        tick.setAttribute('aria-hidden', 'true');
+        tick.textContent = '✓';
+        const span = document.createElement('span');
+        span.textContent = txt;
+        li.append(tick, span);
+        ul.appendChild(li);
+      });
+      return ul;
+    }
+
+    function buildStageVisualOrImage(stage, allStages) {
+      const visKind = stage.visual || '';
+      const hasImage = ALLOWED_IMG_STAGES.has(stage.id) && stage.image && stage.image.file;
+
+      // S2: coverage image beside validity stacked bars + table
+      if (stage.id === 'S2' || visKind === 'validity') {
+        const slot = document.createElement('div');
+        slot.className = 'stage-visual-slot';
+        slot.dataset.visual = 'validity';
+
+        const split = document.createElement('div');
+        split.className = 's2-split-grid';
+
+        const fig = buildStageImageFigure(stage, () => {
+          split.style.gridTemplateColumns = 'minmax(0, 1fr)';
+        });
+        if (fig) split.appendChild(fig);
+
+        const vChart = buildS2ValidityVisual(stage);
+        if (vChart) split.appendChild(vChart);
+
+        if (!fig && !vChart) return null;
+        if (!fig) split.style.gridTemplateColumns = 'minmax(0, 1fr)';
+        slot.appendChild(split);
+        return slot;
+      }
+
+      // S0: footprint image + legend
+      if (hasImage) {
+        const slot = document.createElement('div');
+        slot.className = 'stage-visual-slot';
+        slot.dataset.visual = 'image';
+        const fig = buildStageImageFigure(stage, () => {
+          slot.remove();
+        });
+        if (!fig) return null;
+        slot.appendChild(fig);
+        if (stage.id === 'S0') slot.appendChild(buildS0Legend());
+        return slot;
+      }
+
+      // Explicit chart visuals (S1, S5, S6, S7) — S3 and S4 have no visual
+      let content = null;
+      if (visKind === 'coord_check') content = buildCoordCheckVisual(stage);
+      else if (visKind === 'band_grid') content = buildBandGridVisual(stage, allStages);
+      else if (visKind === 'stack_extent') content = buildStackExtentVisual(stage);
+      else if (visKind === 'checks') content = buildChecksVisual(stage);
+
+      if (!content) return null;
+      const slot = document.createElement('div');
+      slot.className = 'stage-visual-slot';
+      slot.dataset.visual = visKind;
+      slot.appendChild(content);
+      return slot;
+    }
+
+    function renderStageCard(stage, allStages) {
+      const card = document.createElement('article');
+      card.className = 'glass-card stage-card';
+      card.id = `stage-${stage.id}`;
+
+      // 1. Stage number in gold badge + title
+      const head = document.createElement('header');
+      head.className = 'stage-head';
+      const idBadge = document.createElement('span');
+      idBadge.className = 'stage-id-badge';
+      idBadge.textContent = stage.id || '';
+      const h2 = document.createElement('h2');
+      h2.className = 'stage-title';
+      h2.textContent = stage.title || '';
+      head.append(idBadge, h2);
+      card.appendChild(head);
+
+      // 2. Why
+      if (stage.why) {
+        const whyBlk = document.createElement('div');
+        whyBlk.className = 'stage-block';
+        const wPill = document.createElement('span');
+        wPill.className = 'block-pill';
+        wPill.textContent = 'Why';
+        const wP = document.createElement('p');
+        wP.className = 'stage-why';
+        wP.textContent = stage.why;
+        whyBlk.append(wPill, wP);
+        card.appendChild(whyBlk);
+      }
+
+      // 3. Input and What we do side by side on wide screens, stacked on phones
+      const makeListBlock = (label, items, pillMod = '') => {
+        const arr = toArray(items);
+        if (arr.length === 0) return null;
+        const blk = document.createElement('div');
+        blk.className = 'stage-block';
+        const pill = document.createElement('span');
+        pill.className = `block-pill ${pillMod}`.trim();
+        pill.textContent = label;
+        const ul = document.createElement('ul');
+        ul.className = 'stage-bullets';
+        arr.forEach((txt) => {
+          const li = document.createElement('li');
+          li.textContent = txt;
+          ul.appendChild(li);
+        });
+        blk.append(pill, ul);
+        return blk;
+      };
+
+      const inBlk = makeListBlock('Input', stage.input, 'block-pill--steel');
+      const actBlk = makeListBlock('What we do', stage.action || stage.process, '');
+      if (inBlk || actBlk) {
+        const ioRow = document.createElement('div');
+        ioRow.className = 'stage-io-row';
+        if (inBlk) ioRow.appendChild(inBlk);
+        if (actBlk) ioRow.appendChild(actBlk);
+        card.appendChild(ioRow);
+      }
+
+      // 4. Output
+      const outBlk = makeListBlock('Output', stage.output, '');
+      if (outBlk) card.appendChild(outBlk);
+
+      // 5. Visual / Image + Note
+      const visSlot = buildStageVisualOrImage(stage, allStages);
+      if (visSlot) card.appendChild(visSlot);
+
+      if (stage.note) {
+        const noteP = document.createElement('p');
+        noteP.className = 'stage-note';
+        noteP.textContent = stage.note;
+        card.appendChild(noteP);
+      }
+
+      return card;
+    }
+
+    // Presenter Mode: Title (1) + S0..S7 (8) + Limitations/Do-not-claim (1) = 10 steps
+    const mergePres = {
+      active: false,
+      steps: [],
+      containers: [],
+      revealedCount: 0,
+      atEnd: false,
+      wasFullscreen: false
+    };
+
+    const launchBtn = document.getElementById('merge-launch-pres-btn');
+    const presHud = document.getElementById('merge-pres-hud');
+    const presCountEl = document.getElementById('merge-pres-count');
+    const presSecEl = document.getElementById('merge-pres-sec');
+    const presStartBtn = document.getElementById('merge-pres-start');
+    const presPrevBtn = document.getElementById('merge-pres-prev');
+    const presNextBtn = document.getElementById('merge-pres-next');
+    const presExitBtn = document.getElementById('merge-pres-exit');
+
+    function buildPresenterSteps() {
+      const steps = [];
+      const hero = document.getElementById('sec-hero');
+      if (hero && !hero.hidden) {
+        steps.push({ el: hero, label: document.getElementById('merge-title').textContent.trim() || 'Merge' });
+      }
+      Array.from(document.querySelectorAll('#sec-stages > .stage-card')).forEach((card) => {
+        const sid = card.querySelector('.stage-id-badge')?.textContent.trim() || '';
+        const stTitle = card.querySelector('.stage-title')?.textContent.trim() || '';
+        steps.push({ el: card, label: `${sid}: ${stTitle}` });
+      });
+      const lim = document.getElementById('sec-limitations');
+      if (lim && !lim.hidden) {
+        steps.push({ el: lim, label: 'Limitations & Do not claim' });
+      }
+      mergePres.steps = steps;
+      mergePres.containers = [document.getElementById('sec-stages')].filter(Boolean);
+    }
+
+    function updatePresHud() {
+      const total = mergePres.steps.length;
+      const cur = mergePres.revealedCount;
+      const active = mergePres.steps[Math.max(0, cur - 1)];
+      presCountEl.textContent = mergePres.atEnd ? 'End of presentation' : `${cur} / ${total}`;
+      presSecEl.textContent = active ? active.label : '';
+      if (active) {
+        document.getElementById('merge-status-region').textContent = `${cur} of ${total}: ${active.label}`;
+      }
+      presStartBtn.classList.toggle('is-boundary', cur <= 1);
+      presPrevBtn.classList.toggle('is-boundary', cur <= 1);
+      presNextBtn.classList.toggle('is-boundary', cur >= total);
+    }
+
+    function syncPresVisibility(newlyIdx = -1) {
+      const visibleSet = new Set(mergePres.steps.slice(0, mergePres.revealedCount).map((s) => s.el));
+      mergePres.steps.forEach((st, idx) => {
+        const isVis = visibleSet.has(st.el);
+        st.el.classList.toggle('merge-pres-hidden', !isVis);
+        st.el.classList.remove('merge-pres-reveal');
+        if (isVis && idx === newlyIdx && !REDUCED) {
+          void st.el.offsetWidth;
+          st.el.classList.add('merge-pres-reveal');
+        }
+      });
+      mergePres.containers.forEach((cont) => {
+        const hasVis = Array.from(visibleSet).some((el) => cont.contains(el));
+        cont.classList.toggle('merge-pres-wait', !hasVis);
+      });
+      updatePresHud();
+    }
+
+    function movePresenterTo(target, newlyIdx = -1) {
+      if (!mergePres.active || mergePres.steps.length === 0) return;
+      const total = mergePres.steps.length;
+      const clamped = Math.max(1, Math.min(total, target));
+      mergePres.revealedCount = clamped;
+      mergePres.atEnd = false;
+      syncPresVisibility(newlyIdx);
+
+      const el = mergePres.steps[clamped - 1].el;
+      if (el.id === 'sec-hero') {
+        window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+      } else {
+        const barH = presHud.offsetHeight || 88;
+        const avail = window.innerHeight - barH - 40;
+        const blockMode = el.getBoundingClientRect().height > avail ? 'start' : 'center';
+        el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: blockMode, inline: 'nearest' });
+      }
+    }
+
+    function stepPresenter(delta) {
+      if (!mergePres.active || mergePres.steps.length === 0) return;
+      const total = mergePres.steps.length;
+      if (delta > 0) {
+        if (mergePres.revealedCount >= total) {
+          mergePres.atEnd = true;
+          updatePresHud();
+          return;
+        }
+        const nxt = mergePres.revealedCount + 1;
+        movePresenterTo(nxt, nxt - 1);
+      } else if (delta < 0) {
+        if (mergePres.revealedCount <= 1) {
+          mergePres.atEnd = false;
+          updatePresHud();
+          return;
+        }
+        movePresenterTo(mergePres.revealedCount - 1, -1);
+      }
+    }
+
+    function enterMergePresenter() {
+      if (mergePres.steps.length === 0) buildPresenterSteps();
+      if (mergePres.steps.length === 0) return;
+      mergePres.active = true;
+      mergePres.wasFullscreen = false;
+      document.body.classList.add('merge-presenter-on');
+      presHud.hidden = false;
+      movePresenterTo(1, 0);
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function exitMergePresenter() {
+      if (!mergePres.active) return;
+      mergePres.active = false;
+      mergePres.atEnd = false;
+      mergePres.wasFullscreen = false;
+      document.body.classList.remove('merge-presenter-on');
+      presHud.hidden = true;
+      mergePres.steps.forEach((st) => st.el.classList.remove('merge-pres-hidden', 'merge-pres-reveal'));
+      mergePres.containers.forEach((c) => c.classList.remove('merge-pres-wait'));
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement) mergePres.wasFullscreen = true;
+      else if (mergePres.wasFullscreen && mergePres.active) exitMergePresenter();
+    });
+
+    if (launchBtn) launchBtn.addEventListener('click', enterMergePresenter);
+    navReady.then(() => {
+      const hint = document.querySelector('#footer .df-footer-hint');
+      if (hint) {
+        hint.setAttribute('role', 'button');
+        hint.setAttribute('tabindex', '0');
+        hint.style.cursor = 'pointer';
+        hint.addEventListener('click', enterMergePresenter);
+        hint.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            enterMergePresenter();
+          }
+        });
+      }
+    });
+
+    presStartBtn.addEventListener('click', () => movePresenterTo(1, -1));
+    presPrevBtn.addEventListener('click', () => stepPresenter(-1));
+    presNextBtn.addEventListener('click', () => stepPresenter(1));
+    presExitBtn.addEventListener('click', exitMergePresenter);
+
+    const backBtn = document.getElementById('back-to-top-btn');
+    backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }));
+    window.addEventListener('scroll', () => {
+      backBtn.classList.toggle('is-visible', window.scrollY > 280);
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!lightbox.hidden) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          closeLightbox();
+        }
+        return;
+      }
+      const drawer = document.getElementById('df-nav-drawer');
+      if (drawer && !drawer.hidden) return;
+      const modelsMenu = document.getElementById('df-nav-models-menu');
+      if (modelsMenu && !modelsMenu.hidden) return;
+
+      const target = e.target;
+      if (target instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) {
+        return;
+      }
+
+      if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (mergePres.active) exitMergePresenter();
+        else enterMergePresenter();
+        return;
+      }
+
+      if (!mergePres.active) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        exitMergePresenter();
+      } else if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        stepPresenter(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        stepPresenter(-1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (target === presStartBtn) movePresenterTo(1, -1);
+        else if (target === presPrevBtn) stepPresenter(-1);
+        else if (target === presExitBtn) exitMergePresenter();
+        else stepPresenter(1);
+      }
+    }, { capture: true });
+
+    async function initMergePage() {
+      try {
+        const res = await fetch(MERGE_JSON_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`Could not load merge_flow.json (HTTP ${res.status}).`);
+        const data = await res.json();
+
+        document.getElementById('merge-title').textContent = data.title || 'DEM, DFSAR and OHRC merge (preprocessing)';
+        document.getElementById('sec-hero').hidden = false;
+
+        const stages = Array.isArray(data.stages) ? data.stages : [];
+        const stagesSec = document.getElementById('sec-stages');
+        stagesSec.innerHTML = '';
+        stages.forEach((st) => stagesSec.appendChild(renderStageCard(st, stages)));
+        stagesSec.hidden = stages.length === 0;
+
+        const lims = toArray(data.limitations);
+        const dnc = toArray(data.do_not_claim);
+        const limUl = document.getElementById('limitations-list');
+        const dncUl = document.getElementById('do-not-claim-list');
+        limUl.innerHTML = '';
+        dncUl.innerHTML = '';
+        lims.forEach((t) => {
+          const li = document.createElement('li');
+          li.textContent = t;
+          limUl.appendChild(li);
+        });
+        dnc.forEach((t) => {
+          const li = document.createElement('li');
+          li.textContent = t;
+          dncUl.appendChild(li);
+        });
+        document.getElementById('panel-limitations').hidden = lims.length === 0;
+        document.getElementById('panel-do-not-claim').hidden = dnc.length === 0;
+        document.getElementById('sec-limitations').hidden = lims.length === 0 && dnc.length === 0;
+
+        buildPresenterSteps();
+      } catch (err) {
+        document.getElementById('merge-error-msg').textContent = err?.message || 'Could not load merge flow data.';
+        document.getElementById('merge-error-box').hidden = false;
+      }
+    }
+
+    initMergePage();
+  </script>
+</body>
+</html>

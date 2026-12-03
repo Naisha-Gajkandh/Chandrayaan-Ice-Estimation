@@ -353,15 +353,31 @@
 
     <section class="entry-section" aria-label="Research sections">
       <h2 style="font-size:1.375rem;margin-bottom:0.35rem">Explore the research</h2>
-      <p style="color:var(--color-silver);font-size:0.9375rem">All data processing, scene visualisations, model metrics, and candidate zone inspection live in two dedicated sections.</p>
+      <p style="color:var(--color-silver);font-size:0.9375rem">Explore the DFSAR radar preprocessing, OHRC &amp; DEM merge workflows, Model 1 screening, and Model 2 signature characterisation.</p>
 
       <div class="entry-grid">
         <a href="pages/preprocessing.html" class="entry-card">
           <div>
-            <h3>Preprocessing <span class="badge badge-status-reached">7 scenes</span></h3>
+            <h3>DFSAR Preprocessing <span class="badge badge-status-reached">7 scenes</span></h3>
             <p>Interactive 5-stage pipeline, 7-scene radar layer explorer, PPR threshold slider, joint LH/LV density plot, 4 m patch inspector, linear PPR &amp; NPD calculators, and 92 audit checks.</p>
           </div>
           <span class="entry-action">Open Preprocessing &rarr;</span>
+        </a>
+
+        <a href="pages/ohrc.html" class="entry-card">
+          <div>
+            <h3>OHRC Preprocessing <span class="badge badge-status-tested">Optical</span></h3>
+            <p>Optical High Resolution Camera calibration, observation previews, and photometric quality workflow prepared for cross-sensor alignment.</p>
+          </div>
+          <span class="entry-action">Open OHRC &rarr;</span>
+        </a>
+
+        <a href="pages/merge.html" class="entry-card">
+          <div>
+            <h3>DEM–DFSAR–OHRC Merge <span class="badge badge-status-tested">Fusion</span></h3>
+            <p>Multi-sensor spatial footprint alignment, coverage previews, and merged DEM, DFSAR, and OHRC preprocessing pipeline.</p>
+          </div>
+          <span class="entry-action">Open Merge &rarr;</span>
         </a>
 
         <a href="pages/model1.html" class="entry-card">
@@ -372,10 +388,18 @@
           <span class="entry-action">Open Model 1 &rarr;</span>
         </a>
 
+        <a href="pages/model2.html" class="entry-card">
+          <div>
+            <h3>Model 2 <span class="badge badge-status-reached">Ready</span></h3>
+            <p>Radar-signature characterisation and clustering analysis across merged polar datasets.</p>
+          </div>
+          <span class="entry-action">Open Model 2 &rarr;</span>
+        </a>
+
         <div class="entry-card entry-card--soon" aria-disabled="true">
           <div>
-            <h3>Models 2–4 <span class="badge badge-status-muted">Coming soon</span></h3>
-            <p>Multi-temporal cross-scene persistence (Model 2) and downstream team models will plug directly into the shared navigation registry when completed.</p>
+            <h3>Models 3–4 <span class="badge badge-status-muted">Coming soon</span></h3>
+            <p>Downstream team models will plug directly into the shared navigation registry when completed.</p>
           </div>
           <span class="entry-action" style="color:var(--color-tertiary)">Scheduled modules</span>
         </div>

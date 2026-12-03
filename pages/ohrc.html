@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OHRC Preprocessing — Chandrayaan-2</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    html,
+    body {
+      background-color: var(--color-navy);
+      color: var(--color-moon);
+    }
+
+    .ohrc-shell {
+      position: relative;
+      flex: 1 0 auto;
+      overflow-x: clip;
+    }
+
+    /* Decorative dark-space background behind content */
+    .ohrc-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ohrc-stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0.52;
+      background-image:
+        radial-gradient(1px 1px at 7% 18%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 16% 68%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 28% 28%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 41% 14%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 48% 82%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 59% 22%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 67% 64%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 76% 38%, var(--color-ice) 50%, transparent 100%),
+        radial-gradient(1px 1px at 84% 86%, var(--color-silver) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 91% 20%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 14% 88%, var(--color-moon) 50%, transparent 100%),
+        radial-gradient(1px 1px at 34% 52%, var(--color-silver) 50%, transparent 100%);
+    }
+
+    .ohrc-bg-ring {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: min(74vw, 760px);
+      height: min(74vw, 760px);
+      border-radius: 50%;
+      border: 1px dashed rgba(211, 223, 227, 0.12);
+      transform: translate(-50%, -50%);
+    }
+
+    .ohrc-bg-moon {
+      position: absolute;
+      top: -120px;
+      right: -120px;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      object-fit: cover;
+      opacity: 0.22;
+      border: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .ohrc-main {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-4) var(--space-12);
+    }
+
+    /* Glass card & pill primitives */
+    .glass-card {
+      background-color: rgba(18, 28, 44, 0.76);
+      border: 1px solid rgba(211, 223, 227, 0.16);
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(5, 9, 16, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      min-width: 0;
+    }
+
+    .ohrc-section {
+      margin-bottom: var(--space-8);
+    }
+
+    .ohrc-panel {
+      padding: var(--space-4);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      min-width: 0;
+    }
+
+    .ohrc-panel h2,
+    .section-head h2 {
+      margin: 0;
+      font-size: var(--text-lg);
+      color: var(--color-moon);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--color-border-subtle);
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px var(--space-3);
+      border-radius: 999px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      border: 1px solid rgba(211, 223, 227, 0.3);
+      background-color: rgba(12, 20, 34, 0.72);
+      color: var(--color-ice);
+      max-width: 100%;
+    }
+
+    .pill-badge--gold {
+      border-color: var(--color-gold);
+      background-color: var(--color-gold-tint);
+      color: var(--color-moon);
+    }
+
+    /* 1. Title block (spacecraft-orbit hero) */
+    .ohrc-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+      align-items: center;
+      padding: var(--space-5);
+      margin-bottom: var(--space-8);
+      border-radius: 24px;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .hero-copy h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      color: var(--color-moon);
+    }
+
+    .hero-subtitle {
+      margin: 0;
+      font-size: var(--text-md);
+      line-height: var(--leading-normal);
+      color: var(--color-ice);
+      max-width: var(--measure-prose);
+    }
+
+    .hero-pres-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-4);
+      border-radius: 999px;
+      border: 1px solid var(--color-gold);
+      background-color: var(--color-gold-tint);
+      color: var(--color-moon);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .hero-pres-btn:hover {
+      background-color: rgba(183, 156, 98, 0.34);
+      color: var(--color-ice);
+      transform: translateY(-1px);
+    }
+
+    .hero-orbit-stage {
+      position: relative;
+      width: min(260px, 100%);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(183, 156, 98, 0.6);
+    }
+
+    .orbit-moon {
+      width: 58%;
+      height: 58%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(211, 223, 227, 0.28);
+      box-shadow: 0 0 28px rgba(12, 20, 34, 0.9);
+    }
+
+    @keyframes spacecraftOrbit {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .orbit-track {
+      position: absolute;
+      inset: 8px;
+      animation: spacecraftOrbit 24s linear infinite;
+      pointer-events: none;
+    }
+
+    .orbit-craft {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      width: 32px;
+      height: 32px;
+      margin-left: -16px;
+      color: var(--color-gold);
+      filter: drop-shadow(0 0 6px rgba(183, 156, 98, 0.45));
+    }
+
+    /* 2. What is OHRC? */
+    .about-intro {
+      margin: 0;
+      font-size: var(--text-base);
+      line-height: var(--leading-normal);
+      color: var(--color-moon);
+      max-width: var(--measure-prose);
+    }
+
+    .about-facts-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      margin: 0;
+      max-width: none;
+    }
+
+    .about-fact-card {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 16px;
+      background-color: rgba(12, 20, 34, 0.68);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .about-fact-card dt {
+      margin: 0;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-ice);
+    }
+
+    .about-fact-card dd {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      line-height: var(--leading-snug);
+      overflow-wrap: anywhere;
+    }
+
+    .about-note-small {
+      margin: 0;
+      padding-top: var(--space-3);
+      border-top: 1px solid rgba(211, 223, 227, 0.12);
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      line-height: var(--leading-normal);
+    }
+
+    /* 3. What we use + How we filter (side by side) */
+    .usage-filters-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+      align-items: stretch;
+    }
+
+    .usage-list {
+      margin: 0;
+      padding-left: var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      line-height: var(--leading-normal);
+      max-width: none;
+    }
+
+    .usage-list li {
+      overflow-wrap: anywhere;
+    }
+
+    .filters-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin: 0;
+      max-width: none;
+    }
+
+    .filter-item {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 16px;
+      background-color: rgba(12, 20, 34, 0.68);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .filter-item dt {
+      margin: 0;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-ice);
+    }
+
+    .filter-item dd {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      line-height: var(--leading-snug);
+      overflow-wrap: anywhere;
+    }
+
+    /* Zero-pixel share visual inside How we filter */
+    .zp-block {
+      margin-top: auto;
+      padding-top: var(--space-3);
+      border-top: 1px solid rgba(211, 223, 227, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .zp-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-gold);
+    }
+
+    .bar-rows {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) auto;
+      gap: var(--space-2);
+      align-items: center;
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-label {
+      color: var(--color-silver);
+      font-family: var(--font-mono);
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background-color: rgba(12, 20, 34, 0.78);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background-color: var(--color-ice);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.65s ease-out;
+    }
+
+    .bar-val {
+      color: var(--color-moon);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .zp-note {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+    }
+
+    /* 4. What it becomes (numbered flow) */
+    .becomes-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: none;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .becomes-card {
+      width: auto;
+      padding: var(--space-4);
+      border-radius: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .becomes-num {
+      flex: 0 0 auto;
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--color-gold);
+      background-color: var(--color-gold-tint);
+      color: var(--color-gold);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .becomes-text {
+      margin: 0;
+      font-size: var(--text-sm);
+      line-height: var(--leading-normal);
+      color: var(--color-moon);
+      overflow-wrap: anywhere;
+    }
+
+    /* 5. Preprocessing timeline */
+    .descent-hint {
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+    }
+
+    .stages-intro-line {
+      margin: calc(-1 * var(--space-2)) 0 var(--space-5);
+      font-size: var(--text-sm);
+      color: var(--color-ice);
+      line-height: var(--leading-normal);
+      max-width: var(--measure-prose);
+    }
+
+    .descent-timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      padding-left: var(--space-6);
+    }
+
+    .descent-rail-track {
+      position: absolute;
+      left: 11px;
+      top: 18px;
+      bottom: 18px;
+      width: 2px;
+      background-color: rgba(211, 223, 227, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .descent-rail-fill {
+      width: 100%;
+      height: 100%;
+      background-color: var(--color-gold);
+      transform-origin: top center;
+      transform: scaleY(0);
+      transition: transform 0.15s ease-out;
+    }
+
+    .descent-card {
+      position: relative;
+      padding: var(--space-4);
+      border-radius: 22px;
+      cursor: pointer;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.35s ease-out, transform 0.35s ease-out, border-color var(--transition-fast);
+    }
+
+    .descent-card.is-reveal-pending {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    .descent-card:hover,
+    .descent-card.is-active {
+      border-color: var(--color-gold);
+    }
+
+    .descent-node-dot {
+      position: absolute;
+      left: calc(-1 * var(--space-6) + 5px);
+      top: 24px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: var(--color-navy);
+      border: 2px solid var(--color-ice);
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .descent-card.is-active .descent-node-dot {
+      background-color: var(--color-gold);
+      border-color: var(--color-moon);
+    }
+
+    .descent-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .descent-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .descent-id {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 700;
+      color: var(--color-gold);
+      padding: 3px var(--space-3);
+      border-radius: 999px;
+      border: 1px solid rgba(183, 156, 98, 0.55);
+      background-color: var(--color-gold-tint);
+    }
+
+    .descent-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--text-lg);
+      color: var(--color-moon);
+    }
+
+    .stage-body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+    }
+
+    .stage-body:last-child {
+      margin-bottom: 0;
+    }
+
+    .stage-io-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      align-items: start;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .stage-io-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .descent-col {
+      padding: var(--space-3) var(--space-4);
+      border-radius: 16px;
+      background-color: rgba(12, 20, 34, 0.65);
+      border: 1px solid rgba(211, 223, 227, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .block-pill {
+      align-self: flex-start;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid rgba(183, 156, 98, 0.5);
+      background-color: var(--color-gold-tint);
+      color: var(--color-moon);
+    }
+
+    .block-pill--steel {
+      border-color: rgba(109, 143, 174, 0.55);
+      background-color: var(--color-steel-tint);
+    }
+
+    .descent-col ul {
+      margin: 0;
+      padding-left: var(--space-4);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      max-width: none;
+    }
+
+    .descent-col li {
+      margin-bottom: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .descent-col li:last-child {
+      margin-bottom: 0;
+    }
+
+    .descent-media-wrap {
+      margin-bottom: 0;
+      width: 100%;
+    }
+
+    .o1-previews-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .o1-previews-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .o1-preview-card {
+      margin: 0;
+      padding: var(--space-3);
+      border-radius: 16px;
+      border: 1px solid rgba(211, 223, 227, 0.16);
+      background-color: rgba(12, 20, 34, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .o1-preview-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      border: 1px solid rgba(211, 223, 227, 0.18);
+      background-color: rgba(10, 17, 29, 0.85);
+    }
+
+    .o1-preview-cap {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-ice);
+      text-align: center;
+    }
+
+    .o3-preview-figure {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      width: 100%;
+    }
+
+    .descent-media-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+      border: 1px solid rgba(211, 223, 227, 0.2);
+      background-color: rgba(10, 17, 29, 0.85);
+    }
+
+    .o3-preview-cap {
+      font-size: var(--text-xs);
+      color: var(--color-silver);
+      line-height: var(--leading-normal);
+    }
+
+    .descent-note-box {
+      margin: var(--space-3) 0 0;
+      padding: var(--space-3) var(--space-4);
+      border-radius: 14px;
+      border-left: 3px solid var(--color-gold);
+      background-color: rgba(12, 20, 34, 0.78);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+    }
+
+    .descent-note-box[hidden] {
+      display: none;
+    }
+
+    /* 6. Observations */
+    .obs-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+
+    .obs-card {
+      padding: var(--space-4);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .obs-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.14);
+    }
+
+    .obs-card-head h3 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-ice);
+      overflow-wrap: anywhere;
+    }
+
+    .obs-dl {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      margin: 0;
+      max-width: none;
+    }
+
+    .obs-dl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-bottom: var(--space-1);
+      border-bottom: 1px solid rgba(211, 223, 227, 0.08);
+      min-width: 0;
+    }
+
+    .obs-dl-row:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .obs-dl-row dt {
+      margin: 0;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-silver);
+    }
+
+    .obs-dl-row dd {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-moon);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    /* 7. Limitations */
+    .ohrc-limitations {
+      padding: var(--space-4);
+      border-radius: 22px;
+      border-left: 3px solid var(--color-gold);
+    }
+
+    .ohrc-limitations h2 {
+      margin: 0 0 var(--space-3);
+      font-size: var(--text-lg);
+      color: var(--color-moon);
+    }
+
+    .ohrc-limitations ul {
+      margin: 0;
+      padding-left: var(--space-5);
+      font-size: var(--text-sm);
+      color: var(--color-moon);
+      max-width: var(--measure-prose);
+    }
+
+    .ohrc-limitations li {
+      margin-bottom: var(--space-2);
+    }
+
+    .ohrc-limitations li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Floating Back to top button */
+    .back-to-top {
+      position: fixed;
+      right: var(--space-4);
+      bottom: var(--space-4);
+      z-index: var(--z-sticky);
+      padding: var(--space-2) var(--space-4);
+      border-radius: 999px;
+      border: 1px solid var(--color-gold);
+      background-color: rgba(18, 28, 44, 0.9);
+      color: var(--color-moon);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(5, 9, 16, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+    }
+
+    .back-to-top.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .back-to-top:hover {
+      background-color: var(--color-gold-tint);
+      color: var(--color-ice);
+    }
+
+    @media (max-width: 599px) {
+      .becomes-flow {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (min-width: 640px) {
+      .about-facts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 768px) {
+      .ohrc-main {
+        padding: var(--space-8) var(--space-6) var(--space-12);
+      }
+
+      .ohrc-panel,
+      .descent-card,
+      .obs-card,
+      .ohrc-limitations {
+        padding: var(--space-5);
+      }
+
+      .ohrc-hero {
+        grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.75fr);
+        padding: var(--space-6);
+      }
+
+      .usage-filters-grid,
+      .obs-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Presenter Mode (copied from model2.html) */
+    .m2-pres-hidden,
+    .m2-pres-wait {
+      display: none !important;
+    }
+
+    @keyframes m2PresReveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    body.m2-presenter-on .m2-pres-reveal {
+      animation: m2PresReveal 0.35s ease-out both;
+    }
+
+    body.m2-presenter-on .descent-card.is-reveal-pending {
+      opacity: 1;
+      transform: none;
+    }
+
+    html:has(body.m2-presenter-on),
+    body.m2-presenter-on {
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      scroll-padding-bottom: 140px;
+    }
+
+    body.m2-presenter-on #nav,
+    body.m2-presenter-on #disclaimer,
+    body.m2-presenter-on #footer,
+    body.m2-presenter-on #back-to-top-btn,
+    body.m2-presenter-on #m2-launch-pres-btn,
+    #df-presenter-overlay {
+      display: none !important;
+    }
+
+    body.m2-presenter-on .ohrc-main {
+      max-width: min(1560px, calc(100vw - 48px));
+      padding-top: var(--space-8);
+      padding-bottom: 168px;
+    }
+
+    @media (min-width: 768px) {
+      body.m2-presenter-on .pill-badge,
+      body.m2-presenter-on .hero-pres-btn,
+      body.m2-presenter-on .about-fact-card dt,
+      body.m2-presenter-on .about-note-small,
+      body.m2-presenter-on .filters-list dt,
+      body.m2-presenter-on .bar-label,
+      body.m2-presenter-on .bar-val,
+      body.m2-presenter-on .zp-title,
+      body.m2-presenter-on .zp-note,
+      body.m2-presenter-on .step-num,
+      body.m2-presenter-on .descent-hint,
+      body.m2-presenter-on .block-pill,
+      body.m2-presenter-on .o1-preview-cap,
+      body.m2-presenter-on .o3-preview-cap,
+      body.m2-presenter-on .obs-dl-row dt,
+      body.m2-presenter-on .obs-dl-row dd,
+      body.m2-presenter-on .m2-pres-count,
+      body.m2-presenter-on .m2-pres-sec,
+      body.m2-presenter-on .m2-pres-btn {
+        font-size: max(14px, 0.875rem);
+      }
+
+      body.m2-presenter-on .m2-pres-sec {
+        max-width: 680px;
+      }
+    }
+
+    .m2-pres-hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 120;
+      padding: var(--space-3) var(--space-4);
+      background-color: rgba(12, 20, 34, 0.94);
+      border-top: 1px solid var(--color-gold);
+      box-shadow: 0 -10px 32px rgba(5, 9, 16, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .m2-pres-hud[hidden] {
+      display: none;
+    }
+
+    .m2-pres-bar-inner {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      align-items: center;
+    }
+
+    .m2-pres-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: var(--space-2);
+      min-width: 0;
+      text-align: center;
+    }
+
+    .m2-pres-count {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-gold);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .m2-pres-sec {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-ice);
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .m2-pres-controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      align-items: center;
+    }
+
+    .m2-pres-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid rgba(183, 156, 98, 0.55);
+      background-color: rgba(18, 28, 44, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--color-moon);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .m2-pres-btn--gold {
+      border-color: var(--color-gold);
+      background-color: var(--color-gold-tint);
+    }
+
+    .m2-pres-btn:hover {
+      border-color: var(--color-gold);
+      background-color: var(--color-gold-tint);
+      color: var(--color-ice);
+    }
+
+    .m2-pres-btn.is-boundary {
+      opacity: 0.45;
+    }
+
+    @media (min-width: 768px) {
+      .m2-pres-bar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+      }
+
+      .m2-pres-controls {
+        display: contents;
+      }
+
+      .m2-pres-start-el { order: 1; }
+      .m2-pres-prev-el  { order: 2; }
+      .m2-pres-meta     { order: 3; flex: 1 1 auto; }
+      .m2-pres-next-el  { order: 4; }
+      .m2-pres-exit-el  { order: 5; }
+    }
+
+    @media (min-width: 1024px) {
+      .about-facts-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orbit-track {
+        animation: none;
+      }
+
+      .descent-card.is-reveal-pending {
+        opacity: 1;
+        transform: none;
+      }
+
+      .bar-fill,
+      .descent-rail-fill,
+      .descent-card,
+      .back-to-top,
+      body.m2-presenter-on .m2-pres-reveal {
+        transition: none;
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="nav"></div>
+  <div id="disclaimer"></div>
+
+  <div class="ohrc-shell">
+    <div class="ohrc-bg" aria-hidden="true">
+      <div class="ohrc-stars"></div>
+      <div class="ohrc-bg-ring"></div>
+      <img class="ohrc-bg-moon" src="../assets/moon/moon_color_2k.jpg" alt="">
+    </div>
+
+    <main id="main-content" class="ohrc-main">
+      <div id="ohrc-status-region" aria-live="polite" class="sr-only"></div>
+
+      <div id="ohrc-error-box" class="glass-card ohrc-panel" hidden>
+        <p id="ohrc-error-msg"></p>
+      </div>
+
+      <!-- 1. Title block -->
+      <section class="glass-card ohrc-hero" id="ohrc-hero" aria-labelledby="ohrc-title" hidden>
+        <div class="hero-copy">
+          <span class="pill-badge pill-badge--gold" id="hero-badge">Chandrayaan-2 Orbiter</span>
+          <h1 id="ohrc-title">OHRC Preprocessing</h1>
+          <p class="hero-subtitle" id="hero-subtitle"></p>
+          <button type="button" class="hero-pres-btn" id="m2-launch-pres-btn">Presenter mode (P)</button>
+        </div>
+        <div class="hero-orbit-stage" aria-hidden="true">
+          <span class="orbit-ring"></span>
+          <img class="orbit-moon" src="../assets/moon/moon_color_2k.jpg" alt="">
+          <div class="orbit-track" id="orbit-track">
+            <svg class="orbit-craft" viewBox="0 0 32 32" fill="none">
+              <rect x="11" y="10" width="10" height="12" rx="2" fill="currentColor"/>
+              <path d="M2 14h8v4H2zM22 14h8v4h-8z" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="16" cy="24" r="2" fill="#ece8de"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. What is OHRC? -->
+      <section class="glass-card ohrc-panel ohrc-section" id="about-ohrc-section" aria-labelledby="about-ohrc-heading" hidden>
+        <h2 id="about-ohrc-heading">What is OHRC?</h2>
+        <p class="about-intro" id="about-ohrc-intro"></p>
+        <dl class="about-facts-grid" id="about-ohrc-facts"></dl>
+        <p class="about-note-small" id="about-ohrc-note"></p>
+      </section>
+
+      <!-- 3. What we use & How we filter (side by side) -->
+      <section class="usage-filters-grid ohrc-section" id="usage-filters-section" aria-label="Data usage and filtering criteria" hidden>
+        <article class="glass-card ohrc-panel" aria-labelledby="usage-heading">
+          <h2 id="usage-heading">What we use</h2>
+          <ul class="usage-list" id="usage-list"></ul>
+        </article>
+
+        <article class="glass-card ohrc-panel" id="filters-panel" aria-labelledby="filters-heading">
+          <h2 id="filters-heading">How we filter</h2>
+          <dl class="filters-list" id="filters-list"></dl>
+          <div class="zp-block" id="zp-block" hidden>
+            <h3 class="zp-title">Zero-pixel percent</h3>
+            <div class="bar-rows" id="zero-chart-rows"></div>
+            <p class="zp-note" id="zero-note"></p>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. What it becomes -->
+      <section class="ohrc-section" id="becomes-section" aria-labelledby="becomes-heading" hidden>
+        <div class="section-head">
+          <h2 id="becomes-heading">What it becomes</h2>
+        </div>
+        <ol class="becomes-flow" id="becomes-flow"></ol>
+      </section>
+
+      <!-- 5. Preprocessing -->
+      <section class="ohrc-section" id="descent-section" aria-labelledby="descent-heading" hidden>
+        <div class="section-head">
+          <h2 id="descent-heading">Preprocessing</h2>
+          <span class="descent-hint">Click a stage to expand · Arrow keys move between stages · N toggles stage note</span>
+        </div>
+        <p class="stages-intro-line" id="stages-intro-line"></p>
+        <div class="descent-timeline" id="descent-timeline">
+          <div class="descent-rail-track" aria-hidden="true">
+            <div class="descent-rail-fill" id="descent-rail-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Observations -->
+      <section class="ohrc-section" id="observations-section" aria-labelledby="obs-heading" hidden>
+        <div class="section-head">
+          <h2 id="obs-heading">Observations</h2>
+        </div>
+        <div class="obs-grid" id="obs-grid"></div>
+      </section>
+
+      <!-- 7. Limitations -->
+      <section class="glass-card ohrc-limitations" id="limitations-section" aria-labelledby="lim-heading" hidden>
+        <h2 id="lim-heading">Limitations</h2>
+        <ul id="limitations-list"></ul>
+      </section>
+    </main>
+  </div>
+
+  <button type="button" class="back-to-top" id="back-to-top-btn">Back to top</button>
+
+  <div class="m2-pres-hud" id="m2-pres-hud" role="region" aria-label="Presenter controls and progress" hidden>
+    <div class="m2-pres-bar-inner">
+      <div class="m2-pres-meta">
+        <span class="m2-pres-count" id="m2-pres-count"></span>
+        <span class="m2-pres-sec" id="m2-pres-sec"></span>
+      </div>
+      <div class="m2-pres-controls">
+        <button type="button" class="m2-pres-btn m2-pres-start-el" id="m2-pres-start" aria-label="Go to step 1">Start</button>
+        <button type="button" class="m2-pres-btn m2-pres-prev-el" id="m2-pres-prev" aria-label="Previous step">Previous</button>
+        <button type="button" class="m2-pres-btn m2-pres-btn--gold m2-pres-next-el" id="m2-pres-next" aria-label="Next step">Next</button>
+        <button type="button" class="m2-pres-btn m2-pres-exit-el" id="m2-pres-exit" aria-label="Exit presenter mode">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import { initNav } from '../js/nav.js';
+
+    const navReady = initNav('nav', 'disclaimer', 'ohrc');
+
+    const OHRC_JSON_URL = '../web_assets/preprocessing/ohrc/ohrc_flow.json';
+    const OHRC_IMG_DIR = '../web_assets/images/ohrc/';
+    const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const state = {
+      stages: [],
+      activeIndex: 0
+    };
+
+    const statusRegion = document.getElementById('ohrc-status-region');
+    const errorBox = document.getElementById('ohrc-error-box');
+    const errorMsg = document.getElementById('ohrc-error-msg');
+
+    const heroSection = document.getElementById('ohrc-hero');
+    const heroTitle = document.getElementById('ohrc-title');
+    const heroSubtitle = document.getElementById('hero-subtitle');
+
+    const aboutSection = document.getElementById('about-ohrc-section');
+    const aboutHeading = document.getElementById('about-ohrc-heading');
+    const aboutIntro = document.getElementById('about-ohrc-intro');
+    const aboutFacts = document.getElementById('about-ohrc-facts');
+    const aboutNote = document.getElementById('about-ohrc-note');
+
+    const usageFiltersSection = document.getElementById('usage-filters-section');
+    const usageHeading = document.getElementById('usage-heading');
+    const usageList = document.getElementById('usage-list');
+    const filtersPanel = document.getElementById('filters-panel');
+    const filtersHeading = document.getElementById('filters-heading');
+    const filtersList = document.getElementById('filters-list');
+    const zpBlock = document.getElementById('zp-block');
+    const zeroChartRows = document.getElementById('zero-chart-rows');
+    const zeroNote = document.getElementById('zero-note');
+
+    const becomesSection = document.getElementById('becomes-section');
+    const becomesHeading = document.getElementById('becomes-heading');
+    const becomesFlow = document.getElementById('becomes-flow');
+
+    const descentSection = document.getElementById('descent-section');
+    const stagesIntroLine = document.getElementById('stages-intro-line');
+    const descentTimeline = document.getElementById('descent-timeline');
+    const descentRailFill = document.getElementById('descent-rail-fill');
+
+    const obsSection = document.getElementById('observations-section');
+    const obsGrid = document.getElementById('obs-grid');
+
+    const limitationsSection = document.getElementById('limitations-section');
+    const limitationsList = document.getElementById('limitations-list');
+    const backToTopBtn = document.getElementById('back-to-top-btn');
+
+    function toArray(val) {
+      if (Array.isArray(val)) return val;
+      if (val === undefined || val === null || val === '') return [];
+      return [String(val)];
+    }
+
+    function renderHero(data) {
+      heroTitle.textContent = data.title || 'OHRC Preprocessing';
+      heroSubtitle.textContent = data.subtitle || '';
+      heroSubtitle.hidden = !data.subtitle;
+    }
+
+    function renderAboutOhrc(data) {
+      const about = data.about_ohrc;
+      if (!about) return false;
+
+      aboutHeading.textContent = about.title || 'What is OHRC?';
+      aboutIntro.textContent = about.intro || '';
+
+      aboutFacts.innerHTML = '';
+      for (const fact of toArray(about.facts)) {
+        const card = document.createElement('div');
+        card.className = 'about-fact-card';
+
+        const dt = document.createElement('dt');
+        dt.textContent = fact.label || '';
+
+        const dd = document.createElement('dd');
+        dd.textContent = fact.value || '';
+
+        card.append(dt, dd);
+        aboutFacts.appendChild(card);
+      }
+
+      aboutNote.textContent = about.note || '';
+      aboutNote.hidden = !about.note;
+      return true;
+    }
+
+    function renderUsageAndFilters(data) {
+      const usage = data.usage;
+      const filters = data.filters;
+      if (!usage && !filters) return false;
+
+      usageHeading.textContent = usage?.title || 'What we use';
+      usageList.innerHTML = '';
+      for (const item of toArray(usage?.items)) {
+        const li = document.createElement('li');
+        li.textContent = String(item);
+        usageList.appendChild(li);
+      }
+
+      filtersHeading.textContent = filters?.title || 'How we filter';
+      filtersList.innerHTML = '';
+      for (const item of toArray(filters?.items)) {
+        const box = document.createElement('div');
+        box.className = 'filter-item';
+
+        const dt = document.createElement('dt');
+        dt.textContent = item.name || '';
+
+        const dd = document.createElement('dd');
+        dd.textContent = item.value || '';
+
+        box.append(dt, dd);
+        filtersList.appendChild(box);
+      }
+
+      const zp = data.zero_pixel_percent || {};
+      const zpKeys = Object.keys(zp).filter((k) => /^obs\d+$/i.test(k) && typeof zp[k] === 'number');
+      zeroChartRows.innerHTML = '';
+
+      if (zpKeys.length > 0) {
+        const maxZp = Math.max(...zpKeys.map((k) => zp[k]), 0.0001);
+        for (const key of zpKeys) {
+          const valNum = zp[key];
+          const row = document.createElement('div');
+          row.className = 'bar-row';
+
+          const lbl = document.createElement('span');
+          lbl.className = 'bar-label';
+          lbl.textContent = key;
+
+          const track = document.createElement('div');
+          track.className = 'bar-track';
+
+          const fill = document.createElement('div');
+          fill.className = 'bar-fill';
+          const scale = String(Math.max(0.02, Math.min(1, valNum / maxZp)));
+          fill.dataset.scale = scale;
+          if (REDUCED_MOTION) {
+            fill.style.transform = `scaleX(${scale})`;
+          }
+          track.appendChild(fill);
+
+          const val = document.createElement('span');
+          val.className = 'bar-val';
+          val.textContent = `${valNum}%`;
+
+          row.append(lbl, track, val);
+          zeroChartRows.appendChild(row);
+        }
+
+        zeroNote.textContent = zp.note || '';
+        zeroNote.hidden = !zp.note;
+        zpBlock.hidden = false;
+
+        if (!REDUCED_MOTION && 'IntersectionObserver' in window) {
+          const obs = new IntersectionObserver(
+            (entries, observer) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  filtersPanel.querySelectorAll('.bar-fill').forEach((bar) => {
+                    bar.style.transform = `scaleX(${bar.dataset.scale || '1'})`;
+                  });
+                  observer.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.15 }
+          );
+          obs.observe(filtersPanel);
+        } else {
+          filtersPanel.querySelectorAll('.bar-fill').forEach((bar) => {
+            bar.style.transform = `scaleX(${bar.dataset.scale || '1'})`;
+          });
+        }
+      } else {
+        zpBlock.hidden = true;
+      }
+
+      return true;
+    }
+
+    function renderBecomes(data) {
+      const becomes = data.becomes;
+      if (!becomes || !Array.isArray(becomes.items) || becomes.items.length === 0) {
+        return false;
+      }
+
+      becomesHeading.textContent = becomes.title || 'What it becomes';
+      becomesFlow.innerHTML = '';
+
+      becomes.items.forEach((item, index) => {
+        const li = document.createElement('li');
+        li.className = 'glass-card becomes-card';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'becomes-num';
+        numSpan.textContent = String(index + 1);
+
+        const textP = document.createElement('p');
+        textP.className = 'becomes-text';
+        textP.textContent = String(item);
+
+        li.append(numSpan, textP);
+        becomesFlow.appendChild(li);
+      });
+
+      return true;
+    }
+
+    function buildDescentColumn(heading, items, pillVariant = '') {
+      const col = document.createElement('div');
+      col.className = 'descent-col';
+      const badge = document.createElement('span');
+      badge.className = `block-pill ${pillVariant}`.trim();
+      badge.textContent = heading;
+      const ul = document.createElement('ul');
+      for (const txt of toArray(items)) {
+        const li = document.createElement('li');
+        li.textContent = String(txt);
+        ul.appendChild(li);
+      }
+      col.append(badge, ul);
+      return col;
+    }
+
+    function buildStageMedia(stage) {
+      if (stage.id === 'O1') {
+        const wrap = document.createElement('div');
+        wrap.className = 'descent-media-wrap';
+        const row = document.createElement('div');
+        row.className = 'o1-previews-row';
+        const previews = [
+          { file: 'ohrc_preview_obs1_beginning.png', label: 'Observation 1, beginning' },
+          { file: 'ohrc_preview_obs1_middle.png', label: 'Observation 1, middle' },
+          { file: 'ohrc_preview_obs1_end.png', label: 'Observation 1, end' }
+        ];
+        previews.forEach((p) => {
+          const fig = document.createElement('figure');
+          fig.className = 'o1-preview-card';
+          const img = document.createElement('img');
+          img.className = 'o1-preview-img';
+          img.src = `${OHRC_IMG_DIR}${encodeURIComponent(p.file)}`;
+          img.alt = p.label;
+          img.addEventListener('error', () => {
+            fig.remove();
+            if (row.children.length === 0) {
+              (wrap.closest('.descent-extra') || wrap).remove();
+            }
+          });
+          const cap = document.createElement('figcaption');
+          cap.className = 'o1-preview-cap';
+          cap.textContent = p.label;
+          fig.append(img, cap);
+          row.appendChild(fig);
+        });
+        wrap.appendChild(row);
+        return wrap;
+      }
+
+      if (stage.id === 'O3' && stage.image && stage.image.file) {
+        const wrap = document.createElement('div');
+        wrap.className = 'descent-media-wrap';
+        const fig = document.createElement('figure');
+        fig.className = 'o3-preview-figure';
+        const img = document.createElement('img');
+        img.className = 'descent-media-img';
+        img.src = `${OHRC_IMG_DIR}${encodeURIComponent(stage.image.file)}`;
+        img.alt = 'Contact sheet of the 22 tiles flagged for review.';
+        img.addEventListener('error', () => {
+          (wrap.closest('.descent-extra') || wrap).remove();
+        });
+        fig.appendChild(img);
+        if (stage.image.caption) {
+          const cap = document.createElement('figcaption');
+          cap.className = 'o3-preview-cap';
+          cap.textContent = stage.image.caption;
+          fig.appendChild(cap);
+        }
+        wrap.appendChild(fig);
+        return wrap;
+      }
+
+      return null;
+    }
+
+    function setActiveStage(index, shouldFocus = false) {
+      if (index < 0 || index >= state.stages.length) return;
+      state.activeIndex = index;
+
+      const cards = descentTimeline.querySelectorAll('.descent-card');
+      cards.forEach((card, i) => {
+        const active = i === index;
+        card.classList.toggle('is-active', active);
+        if (active && shouldFocus) {
+          card.focus({ preventScroll: false });
+        }
+      });
+
+      const st = state.stages[index];
+      statusRegion.textContent = `${st.id}: ${st.title}`;
+    }
+
+    function toggleStageExpanded(card, idx) {
+      const next = !card.classList.contains('is-expanded');
+      card.classList.toggle('is-expanded', next);
+      card.setAttribute('aria-expanded', String(next));
+      setActiveStage(idx, false);
+    }
+
+    function renderDescentTimeline(stages) {
+      Array.from(descentTimeline.querySelectorAll('.descent-card')).forEach((el) => el.remove());
+
+      stages.forEach((stage, idx) => {
+        const card = document.createElement('article');
+        card.className = 'glass-card descent-card';
+        if (!REDUCED_MOTION) {
+          card.classList.add('is-reveal-pending');
+        }
+        card.id = `stage-${stage.id}`;
+        card.dataset.stageIndex = String(idx);
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-expanded', 'false');
+
+        const dot = document.createElement('span');
+        dot.className = 'descent-node-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        card.appendChild(dot);
+
+        const head = document.createElement('header');
+        head.className = 'descent-card-head';
+
+        const titleGroup = document.createElement('div');
+        titleGroup.className = 'descent-title-group';
+
+        const idSpan = document.createElement('span');
+        idSpan.className = 'descent-id';
+        idSpan.textContent = stage.id;
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'descent-title';
+        titleEl.textContent = stage.title;
+
+        titleGroup.append(idSpan, titleEl);
+
+        const pill = document.createElement('span');
+        pill.className = `pill-badge ${stage.status === 'verified' ? '' : 'pill-badge--gold'}`;
+        pill.textContent = stage.status || 'verified';
+
+        head.append(titleGroup, pill);
+        card.appendChild(head);
+
+        const body = document.createElement('div');
+        body.className = 'stage-body';
+        if (stage.why) {
+          body.appendChild(buildDescentColumn('Why', stage.why));
+        }
+
+        const ioRow = document.createElement('div');
+        ioRow.className = 'stage-io-row';
+        ioRow.append(
+          buildDescentColumn('Input', stage.input, 'block-pill--steel'),
+          buildDescentColumn('What we do', stage.action || stage.process, 'block-pill--steel')
+        );
+        body.appendChild(ioRow);
+        body.appendChild(buildDescentColumn('Output', stage.output));
+        card.appendChild(body);
+
+        const media = buildStageMedia(stage);
+        if (media) {
+          const extra = document.createElement('div');
+          extra.className = 'descent-extra';
+          extra.appendChild(media);
+          card.appendChild(extra);
+        }
+
+        if (stage.note) {
+          const noteBox = document.createElement('div');
+          noteBox.className = 'descent-note-box';
+          noteBox.hidden = true;
+          noteBox.textContent = String(stage.note);
+          card.appendChild(noteBox);
+        }
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('a, button')) return;
+          toggleStageExpanded(card, idx);
+        });
+
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleStageExpanded(card, idx);
+          }
+        });
+
+        descentTimeline.appendChild(card);
+      });
+
+      const cards = Array.from(descentTimeline.querySelectorAll('.descent-card'));
+      if (!REDUCED_MOTION && 'IntersectionObserver' in window) {
+        const revealObs = new IntersectionObserver(
+          (entries, obs) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.remove('is-reveal-pending');
+                obs.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.1, rootMargin: '0px 0px -30px 0px' }
+        );
+        cards.forEach((c) => revealObs.observe(c));
+      } else {
+        cards.forEach((c) => c.classList.remove('is-reveal-pending'));
+      }
+
+      function updateScrollEffects() {
+        const scrollY = window.scrollY;
+        backToTopBtn.classList.toggle('is-visible', scrollY > 260);
+
+        if (cards.length > 0) {
+          const firstTop = cards[0].getBoundingClientRect().top + scrollY;
+          const lastBottom = cards[cards.length - 1].getBoundingClientRect().bottom + scrollY;
+          const span = Math.max(1, lastBottom - firstTop - window.innerHeight * 0.4);
+          const progress = Math.min(1, Math.max(0, (scrollY + window.innerHeight * 0.3 - firstTop) / span));
+          descentRailFill.style.transform = `scaleY(${progress.toFixed(4)})`;
+        }
+      }
+
+      let ticking = false;
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            updateScrollEffects();
+            ticking = false;
+          });
+        },
+        { passive: true }
+      );
+      updateScrollEffects();
+    }
+
+    const OBS_FIELD_CONFIG = [
+      { key: 'time_utc', label: 'Time (UTC)' },
+      { key: 'image_size', label: 'Image size' },
+      { key: 'file_size_bytes', label: 'File size', format: (v) => (typeof v === 'number' ? `${v.toLocaleString('en-US')} bytes` : String(v)) },
+      { key: 'geometry_records', label: 'Geometry records', format: (v) => (typeof v === 'number' ? v.toLocaleString('en-US') : String(v)) },
+      { key: 'pixel_resolution_m', label: 'Pixel resolution', format: (v) => `${v} m` },
+      { key: 'altitude_km', label: 'Altitude', format: (v) => `${v} km` },
+      { key: 'sun_elevation_deg', label: 'Sun elevation', format: (v) => `${v} deg` },
+      { key: 'solar_incidence_deg', label: 'Solar incidence', format: (v) => `${v} deg` },
+      { key: 'roll_pitch_yaw_deg', label: 'Roll, pitch, yaw', format: (v) => (Array.isArray(v) ? `${v.join(', ')} deg` : String(v)) },
+      { key: 'imaging_orbit', label: 'Imaging orbit' },
+      { key: 'tdi_stages', label: 'TDI stages' },
+      { key: 'line_exposure_ms', label: 'Line exposure', format: (v) => `${v} ms` },
+      { key: 'md5', label: 'MD5' },
+      { key: 'data_xml', label: 'Data XML' },
+      { key: 'img_file', label: 'Image file' },
+      { key: 'geometry_csv', label: 'Geometry CSV' },
+      { key: 'browse_png', label: 'Browse PNG' }
+    ];
+
+    function isPresentObsValue(val) {
+      if (val === undefined || val === null || val === '') return false;
+      if (typeof val === 'string' && /not stated|not in provided files/i.test(val)) return false;
+      if (Array.isArray(val) && val.length === 0) return false;
+      return true;
+    }
+
+    function renderObservations(data) {
+      const rawObs = Array.isArray(data.observations) ? data.observations : [];
+      if (rawObs.length === 0) return false;
+
+      obsGrid.innerHTML = '';
+      for (const obs of rawObs) {
+        const card = document.createElement('article');
+        card.className = 'glass-card obs-card';
+
+        const head = document.createElement('header');
+        head.className = 'obs-card-head';
+
+        const h3 = document.createElement('h3');
+        h3.textContent = obs.image_id || obs.id || '';
+        head.appendChild(h3);
+
+        if (obs.label) {
+          const pill = document.createElement('span');
+          pill.className = 'pill-badge';
+          pill.textContent = obs.label;
+          head.appendChild(pill);
+        }
+
+        card.appendChild(head);
+
+        const dl = document.createElement('dl');
+        dl.className = 'obs-dl';
+
+        const seenKeys = new Set(['id', 'label', 'image_id']);
+        for (const cfg of OBS_FIELD_CONFIG) {
+          seenKeys.add(cfg.key);
+          const rawVal = obs[cfg.key];
+          if (!isPresentObsValue(rawVal)) continue;
+
+          const row = document.createElement('div');
+          row.className = 'obs-dl-row';
+
+          const dt = document.createElement('dt');
+          dt.textContent = cfg.label;
+
+          const dd = document.createElement('dd');
+          dd.textContent = cfg.format ? cfg.format(rawVal) : String(rawVal);
+
+          row.append(dt, dd);
+          dl.appendChild(row);
+        }
+
+        // Include any extra JSON keys present on the observation
+        for (const [k, rawVal] of Object.entries(obs)) {
+          if (seenKeys.has(k) || !isPresentObsValue(rawVal)) continue;
+          const row = document.createElement('div');
+          row.className = 'obs-dl-row';
+
+          const dt = document.createElement('dt');
+          dt.textContent = k;
+
+          const dd = document.createElement('dd');
+          dd.textContent = Array.isArray(rawVal) ? rawVal.join(', ') : String(rawVal);
+
+          row.append(dt, dd);
+          dl.appendChild(row);
+        }
+
+        card.appendChild(dl);
+        obsGrid.appendChild(card);
+      }
+
+      return true;
+    }
+
+    function renderLimitations(data) {
+      const items = toArray(data.limitations);
+      if (items.length === 0) return false;
+
+      limitationsList.innerHTML = '';
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.textContent = String(item);
+        limitationsList.appendChild(li);
+      }
+      return true;
+    }
+
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    });
+
+    function setupKeyboard() {
+      document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (m2Presenter.active || document.body.classList.contains('df-presenter-active')) return;
+        const drawer = document.getElementById('df-nav-drawer');
+        if (drawer && !drawer.hidden) return;
+        const modelsMenu = document.getElementById('df-nav-models-menu');
+        if (modelsMenu && !modelsMenu.hidden) return;
+
+        const target = e.target;
+        if (
+          target instanceof HTMLElement &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+
+        if (state.stages.length === 0) return;
+
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const next = Math.min(state.stages.length - 1, state.activeIndex + 1);
+          setActiveStage(next, true);
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const prev = Math.max(0, state.activeIndex - 1);
+          setActiveStage(prev, true);
+        } else if (e.key === 'n' || e.key === 'N') {
+          const activeStage = state.stages[state.activeIndex];
+          if (activeStage && activeStage.note) {
+            e.preventDefault();
+            const activeCard = document.getElementById(`stage-${activeStage.id}`);
+            const noteBox = activeCard ? activeCard.querySelector('.descent-note-box') : null;
+            if (noteBox) {
+              noteBox.hidden = !noteBox.hidden;
+            }
+          }
+        }
+      });
+    }
+
+    async function initOhrcPage() {
+      setupKeyboard();
+
+      try {
+        const res = await fetch(OHRC_JSON_URL, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`Could not load ohrc_flow.json (HTTP ${res.status}).`);
+        }
+        const data = await res.json();
+        const stages = Array.isArray(data.stages) ? data.stages : [];
+        state.stages = stages;
+
+        renderHero(data);
+        heroSection.hidden = false;
+
+        aboutSection.hidden = !renderAboutOhrc(data);
+        usageFiltersSection.hidden = !renderUsageAndFilters(data);
+        becomesSection.hidden = !renderBecomes(data);
+
+        stagesIntroLine.textContent = data.stages_intro || '';
+        stagesIntroLine.hidden = !data.stages_intro;
+        renderDescentTimeline(stages);
+        descentSection.hidden = stages.length === 0;
+
+        obsSection.hidden = !renderObservations(data);
+        limitationsSection.hidden = !renderLimitations(data);
+
+        if (stages.length > 0) {
+          setActiveStage(0, false);
+        }
+        buildPresenterSteps();
+      } catch (err) {
+        errorMsg.textContent = err && err.message ? err.message : 'Could not load OHRC flow data.';
+        errorBox.hidden = false;
+      }
+    }
+
+    // Presenter mode (copied from pages/model2.html)
+    const m2Presenter = {
+      active: false,
+      steps: [],
+      containers: [],
+      revealedCount: 0,
+      atEnd: false,
+      wasFullscreen: false
+    };
+
+    const launchPresBtn = document.getElementById('m2-launch-pres-btn');
+    const presHud = document.getElementById('m2-pres-hud');
+    const presCountEl = document.getElementById('m2-pres-count');
+    const presSecEl = document.getElementById('m2-pres-sec');
+    const presStartBtn = document.getElementById('m2-pres-start');
+    const presPrevBtn = document.getElementById('m2-pres-prev');
+    const presNextBtn = document.getElementById('m2-pres-next');
+    const presExitBtn = document.getElementById('m2-pres-exit');
+
+    function buildPresenterSteps() {
+      const steps = [];
+      const allBlocks = [];
+      const mainEl = document.getElementById('main-content');
+
+      function addBlock(sectionName, label, elements, kind = 'block') {
+        const els = elements.filter((el) => el instanceof HTMLElement && !el.hidden);
+        if (els.length === 0) return;
+        steps.push({ els, focusEl: els[0], sectionName, label, kind });
+        els.forEach((el) => allBlocks.push(el));
+      }
+
+      if (!heroSection.hidden) {
+        const title = heroTitle.textContent.trim() || 'OHRC Preprocessing';
+        addBlock(title, title, [heroSection], 'hero');
+      }
+      if (!aboutSection.hidden) {
+        const h = aboutHeading.textContent.trim() || 'What is OHRC?';
+        addBlock(h, h, [aboutSection]);
+      }
+      if (!usageFiltersSection.hidden) {
+        const usageCard = usageFiltersSection.querySelector(':scope > article:first-child');
+        const useTitle = usageHeading.textContent.trim() || 'What we use';
+        addBlock(useTitle, useTitle, [usageCard]);
+        const filterTitle = filtersHeading.textContent.trim() || 'How we filter';
+        addBlock(filterTitle, filterTitle, [filtersPanel]);
+      }
+      if (!becomesSection.hidden) {
+        const bTitle = becomesHeading.textContent.trim() || 'What it becomes';
+        addBlock(bTitle, bTitle, [becomesSection]);
+      }
+      if (!descentSection.hidden) {
+        const secHead = descentSection.querySelector('.section-head');
+        const stageCards = Array.from(descentTimeline.querySelectorAll(':scope > .descent-card'));
+        stageCards.forEach((card, idx) => {
+          const sid = card.querySelector('.descent-id')?.textContent.trim() || `O${idx}`;
+          const stTitle = card.querySelector('.descent-title')?.textContent.trim() || '';
+          const stepTitle = stTitle ? `${sid}: ${stTitle}` : sid;
+          const els = idx === 0 ? [secHead, stagesIntroLine, card] : [card];
+          addBlock('Preprocessing', stepTitle, els, 'stage-card');
+        });
+      }
+      if (!obsSection.hidden) {
+        const obsHead = obsSection.querySelector('.section-head');
+        const obsCards = Array.from(obsGrid.querySelectorAll(':scope > .obs-card'));
+        obsCards.forEach((card, idx) => {
+          const cid = card.querySelector('h3')?.textContent.trim() || `Observation ${idx + 1}`;
+          const badge = card.querySelector('.pill-badge')?.textContent.trim() || '';
+          const stepName = badge ? `Observation: ${badge}` : cid;
+          const els = idx === 0 ? [obsHead, card] : [card];
+          addBlock('Observations', stepName, els);
+        });
+      }
+      if (!limitationsSection.hidden) {
+        const lTitle = document.getElementById('lim-heading')?.textContent.trim() || 'Limitations';
+        addBlock(lTitle, lTitle, [limitationsSection]);
+      }
+
+      const blockSet = new Set(allBlocks);
+      const containers = Array.from(
+        mainEl.querySelectorAll(':scope > section:not([hidden]):not(#ohrc-hero), .usage-filters-grid, .descent-timeline, .obs-grid')
+      ).filter((el) => !blockSet.has(el) && !allBlocks.some((b) => b.contains(el)));
+
+      m2Presenter.steps = steps;
+      m2Presenter.containers = containers;
+    }
+
+    function updatePresenterHud() {
+      const total = m2Presenter.steps.length;
+      const cur = m2Presenter.revealedCount;
+      const activeStep = m2Presenter.steps[Math.max(0, cur - 1)];
+      presCountEl.textContent = m2Presenter.atEnd ? 'End of presentation' : `${cur} / ${total}`;
+      presSecEl.textContent = activeStep ? (activeStep.label || activeStep.sectionName) : '';
+      if (activeStep) {
+        statusRegion.textContent = `${cur} of ${total}: ${activeStep.label}`;
+      }
+      const atStart = cur <= 1;
+      const atLast = cur >= total;
+      presStartBtn.classList.toggle('is-boundary', atStart);
+      presStartBtn.setAttribute('aria-disabled', String(atStart));
+      presPrevBtn.classList.toggle('is-boundary', atStart);
+      presPrevBtn.setAttribute('aria-disabled', String(atStart));
+      presNextBtn.classList.toggle('is-boundary', atLast);
+      presNextBtn.setAttribute('aria-disabled', String(atLast));
+    }
+
+    function syncPresenterVisibility(newlyRevealedIdx = -1) {
+      const visibleEls = new Set();
+      m2Presenter.steps.slice(0, m2Presenter.revealedCount).forEach((st) => {
+        st.els.forEach((el) => visibleEls.add(el));
+      });
+
+      m2Presenter.steps.forEach((st, idx) => {
+        const isJustRevealed = idx === newlyRevealedIdx;
+        st.els.forEach((el) => {
+          const isVis = visibleEls.has(el);
+          el.classList.toggle('m2-pres-hidden', !isVis);
+          el.classList.remove('m2-pres-reveal', 'is-reveal-pending');
+          if (isVis && isJustRevealed && !REDUCED_MOTION) {
+            void el.offsetWidth;
+            el.classList.add('m2-pres-reveal');
+          }
+        });
+      });
+
+      m2Presenter.containers.forEach((cont) => {
+        const hasVisible = Array.from(visibleEls).some((el) => cont.contains(el));
+        cont.classList.toggle('m2-pres-wait', !hasVisible);
+      });
+
+      updatePresenterHud();
+    }
+
+    function scrollStepToView(step) {
+      if (!step || !step.els || step.els.length === 0) return;
+      const firstEl = step.els[0];
+      const lastEl = step.els[step.els.length - 1];
+      if (firstEl.id === 'ohrc-hero') {
+        window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+        return;
+      }
+      const topY = firstEl.getBoundingClientRect().top;
+      const botY = lastEl.getBoundingClientRect().bottom;
+      const blockHeight = botY - topY;
+      const barH = presHud.offsetHeight || 88;
+      const availH = Math.max(200, window.innerHeight - barH - 48);
+
+      if (blockHeight > availH) {
+        firstEl.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start', inline: 'nearest' });
+      } else {
+        const anchorEl = step.els.length > 1 ? step.els[step.els.length - 1] : firstEl;
+        anchorEl.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+      }
+    }
+
+    function movePresenterTo(targetCount, newlyIdx = -1) {
+      if (!m2Presenter.active || m2Presenter.steps.length === 0) return;
+      const total = m2Presenter.steps.length;
+      const clamped = Math.max(1, Math.min(total, targetCount));
+      m2Presenter.revealedCount = clamped;
+      m2Presenter.atEnd = false;
+      syncPresenterVisibility(newlyIdx);
+      scrollStepToView(m2Presenter.steps[clamped - 1]);
+    }
+
+    function stepPresenter(delta) {
+      if (!m2Presenter.active || m2Presenter.steps.length === 0) return;
+      const total = m2Presenter.steps.length;
+      if (delta > 0) {
+        if (m2Presenter.revealedCount >= total) {
+          m2Presenter.atEnd = true;
+          updatePresenterHud();
+          return;
+        }
+        const nextCount = m2Presenter.revealedCount + 1;
+        movePresenterTo(nextCount, nextCount - 1);
+      } else {
+        m2Presenter.atEnd = false;
+        if (m2Presenter.revealedCount <= 1) {
+          updatePresenterHud();
+          return;
+        }
+        movePresenterTo(m2Presenter.revealedCount - 1, -1);
+      }
+    }
+
+    function enterM2Presenter() {
+      buildPresenterSteps();
+      if (m2Presenter.steps.length === 0) return;
+      m2Presenter.active = true;
+      m2Presenter.atEnd = false;
+      m2Presenter.revealedCount = 1;
+      document.body.classList.add('m2-presenter-on');
+      presHud.hidden = false;
+      syncPresenterVisibility(0);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function exitM2Presenter() {
+      if (!m2Presenter.active) return;
+      m2Presenter.active = false;
+      m2Presenter.atEnd = false;
+      m2Presenter.wasFullscreen = false;
+      document.body.classList.remove('m2-presenter-on');
+      presHud.hidden = true;
+
+      m2Presenter.steps.forEach((st) => {
+        st.els.forEach((el) => {
+          el.classList.remove('m2-pres-hidden', 'm2-pres-reveal');
+        });
+      });
+      m2Presenter.containers.forEach((c) => c.classList.remove('m2-pres-wait'));
+
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement) {
+        m2Presenter.wasFullscreen = true;
+      } else if (m2Presenter.wasFullscreen && m2Presenter.active) {
+        exitM2Presenter();
+      }
+    });
+
+    if (launchPresBtn) {
+      launchPresBtn.addEventListener('click', enterM2Presenter);
+    }
+
+    navReady.then(() => {
+      const hint = document.querySelector('#footer .df-footer-hint');
+      if (hint) {
+        hint.setAttribute('role', 'button');
+        hint.setAttribute('tabindex', '0');
+        hint.style.cursor = 'pointer';
+        hint.addEventListener('click', enterM2Presenter);
+        hint.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            enterM2Presenter();
+          }
+        });
+      }
+    });
+
+    presStartBtn.addEventListener('click', () => movePresenterTo(1, -1));
+    presPrevBtn.addEventListener('click', () => stepPresenter(-1));
+    presNextBtn.addEventListener('click', () => stepPresenter(1));
+    presExitBtn.addEventListener('click', exitM2Presenter);
+
+    let touchStartX = null;
+    let touchStartY = null;
+
+    window.addEventListener('touchstart', (e) => {
+      if (!m2Presenter.active || e.touches.length !== 1) {
+        touchStartX = null;
+        return;
+      }
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchend', (e) => {
+      if (!m2Presenter.active || touchStartX === null || e.changedTouches.length !== 1) {
+        touchStartX = null;
+        return;
+      }
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+
+      if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        stepPresenter(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    // Capture listener on window owns presenter keys before any document/bubble handler (blocks js/nav.js overlay on P)
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const drawer = document.getElementById('df-nav-drawer');
+      if (drawer && !drawer.hidden) return;
+      const modelsMenu = document.getElementById('df-nav-models-menu');
+      if (modelsMenu && !modelsMenu.hidden) return;
+
+      const target = e.target;
+      if (target instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) {
+        return;
+      }
+
+      if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (m2Presenter.active) exitM2Presenter();
+        else enterM2Presenter();
+        return;
+      }
+
+      if (!m2Presenter.active) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        exitM2Presenter();
+      } else if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        stepPresenter(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        stepPresenter(-1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (target === presStartBtn) movePresenterTo(1, -1);
+        else if (target === presPrevBtn) stepPresenter(-1);
+        else if (target === presExitBtn) exitM2Presenter();
+        else stepPresenter(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    }, { capture: true });
+
+    initOhrcPage();
+  </script>
+</body>
+</html>

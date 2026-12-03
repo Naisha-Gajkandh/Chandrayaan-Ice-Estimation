@@ -1,0 +1,173 @@
+{
+  "pipeline": "dem_dfsar_ohrc_merge",
+  "title": "DEM, DFSAR and OHRC merge (preprocessing)",
+  "stages": [
+    {
+      "id": "S0",
+      "title": "Source inventory",
+      "why": "Before combining anything, we need to see where each source sits and what overlaps.",
+      "input": [
+        "LOLA DEM 20 m: LDEM_80S_20MPP_ADJ.tiff, 30,400 x 30,400 px, float32, NaN nodata (about 608 km square)",
+        "DFSAR: 6 NCXL scenes (L-band, 4 m) and 1 NCXS scene (S-band, 25 m, 2020-08-08)",
+        "OHRC: 4 observations (preprocessed separately; not in the final stack)"
+      ],
+      "action": [
+        "Read the bounds of every source; plot footprints on one map"
+      ],
+      "output": [
+        "Source footprint map (figure below)"
+      ],
+      "image": {
+        "file": "source_footprint_map.png",
+        "status": "ready",
+        "caption": "Source footprint of the merged scenes."
+      }
+    },
+    {
+      "id": "S1",
+      "title": "CRS and footprint check",
+      "why": "The DEM and the radar scenes are stored in different coordinate systems. Their coordinates must agree before any values can be combined.",
+      "input": [
+        "DEM bounds",
+        "Each DFSAR scene's bounds"
+      ],
+      "action": [
+        "Transform the DEM bounds into each scene's coordinate system.",
+        "Intersect them with each scene's bounds.",
+        "Compare geographic and projected coordinates for each scene."
+      ],
+      "output": [
+        "Overlap of each DFSAR scene with the DEM footprint (dfsar_dem_crs_footprint_check.json)",
+        "NCXS longitude error about 0.03 degrees, about 23 m (one 25 m pixel)",
+        "Projected checks pass: 2.3 m and 3.0 m",
+        "Two scenes have longitude/latitude errors of 104.09 and 77.17 degrees. Their cause is not explained."
+      ],
+      "visual": "coord_check",
+      "note": "The two large errors are flagged, not corrected. The projected checks for these scenes pass."
+    },
+    {
+      "id": "S2",
+      "title": "Validity mask",
+      "why": "Only pixels with valid radar data may be used. Invalid pixels would add false values to everything built on top of them.",
+      "input": [
+        "MA validity band (band 6 per acquisition); bands 1-4 (LH, LV, PPR, NPD)"
+      ],
+      "action": [
+        "Valid pixel = MA code equal to 128 AND bands 1 to 4 (LH, LV, PPR, NPD) all finite.",
+        "Count valid pixels for each scene."
+      ],
+      "output": [
+        "Valid pixels per NCXL scene: 19,367,946; 19,690,019; 20,436,191; 20,574,902; 24,755,878; 24,462,516",
+        "NCXS: 1,783,683 valid pixels (11.94% of its 14,943,444 pixels with a valid MA code), 1,335 patches"
+      ],
+      "visual": "validity",
+      "image": {
+        "file": "merge_valid_coverage_preview.png",
+        "status": "ready",
+        "caption": "Gold marks pixels with valid radar data in at least one acquisition: 7,649,567 pixels, 8.36% of the 7,815 x 11,707 grid."
+      }
+    },
+    {
+      "id": "S3",
+      "title": "Speckle filter and indices",
+      "why": "Radar speckle is grainy noise that makes single pixels unreliable. Smoothing reduces it, but must not mix invalid pixels into valid ones.",
+      "input": [
+        "LH and LV for each scene (linear power)"
+      ],
+      "action": [
+        "Apply a 5 x 5 Lee speckle filter that respects valid pixels.",
+        "Compute PPR = LV / LH and NPD = (1 - PPR) / (1 + PPR)."
+      ],
+      "output": [
+        "PPR and NPD bands for each scene"
+      ],
+      "note": "PPR and NPD are ratios used as proxies. They are not CPR or DOP."
+    },
+    {
+      "id": "S4",
+      "title": "Terrain from the DEM",
+      "why": "The terrain under each pixel affects how radar returns look, so slope and roughness are added as features.",
+      "input": [
+        "LOLA DEM at 20 m"
+      ],
+      "action": [
+        "Compute slope and roughness from the 20 m DEM."
+      ],
+      "output": [
+        "Slope and roughness bands on the 20 m grid"
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "20 m per-scene output",
+      "why": "All scenes must share one 20 m grid. Smooth values are interpolated, but the MA code must keep its exact values, so it uses nearest-neighbour.",
+      "input": [
+        "Per-scene bands",
+        "DEM terrain bands"
+      ],
+      "action": [
+        "Resample continuous bands with bilinear interpolation.",
+        "Resample the MA band with nearest-neighbour.",
+        "Write one file per scene, 6 bands each: LH, LV, PPR, NPD, incidence, MA."
+      ],
+      "output": [
+        "Seven per-scene files at 20 m (6 bands each)"
+      ],
+      "visual": "band_grid",
+      "note": "Continuous bands are not masked to MA == 128 in this writer. Values exist outside the valid mask."
+    },
+    {
+      "id": "S6",
+      "title": "Final 46-band stack",
+      "why": "One file with every band keeps each pixel's values together, so later steps read one source.",
+      "input": [
+        "The seven per-scene 20 m files",
+        "Terrain bands"
+      ],
+      "action": [
+        "Copy band by band into one stack.",
+        "Check each band against its source.",
+        "Band 46 marks pixels with any acquisition where LH and LV are finite (not the MA == 128 rule)."
+      ],
+      "output": [
+        "lunar_ice_features_20m.tif: 11,707 x 7,815 px, 20 m, 46 bands, float32",
+        "Origin (-82160, 68960). Extent about 234 km x 156 km"
+      ],
+      "visual": "stack_extent",
+      "note": "Supervised training is not ready from this stack."
+    },
+    {
+      "id": "S7",
+      "title": "Checks and release",
+      "why": "Confirms that copying did not change any value, and records how the stack was made.",
+      "input": [
+        "Final stack and its manifest"
+      ],
+      "action": [
+        "Compare every band with its source.",
+        "Write the provenance manifest."
+      ],
+      "output": [
+        "0 differing pixels in every band",
+        "Manifest saved (dataset_provenance_manifest.json)"
+      ],
+      "visual": "checks"
+    }
+  ],
+  "limitations": [
+    "OHRC alignment to DFSAR is NOT verified (zero OHRC control points valid in all seven DFSAR masks; merge log L11776-11845).",
+    "CRS equivalence between DFSAR and the stack is not established; operation accuracy recorded as -1.0 (unknown).",
+    "Two DFSAR scenes show unexplained lon/lat errors (104.09 deg, 77.17 deg).",
+    "Continuous bands are not masked to MA == 128 in the 20 m writer (values exist outside the mask).",
+    "Incidence value -2: meaning unresolved in the merge.",
+    "DFSAR (radar), DEM (elevation) and OHRC (optical) are different measurements on different scales. Their values cannot be equated or compared directly; the stack keeps them as separate bands.",
+    "Footprints show extent, not valid pixels. Overlap of boxes does not prove valid-pixel overlap."
+  ],
+  "do_not_claim": [
+    "OHRC is aligned to DFSAR.",
+    "DFSAR, DEM and OHRC values are comparable.",
+    "The DEM was centred on DFSAR (the stack is cropped to the DFSAR area; the crop rule should be confirmed in the merge writer).",
+    "Valid radar pixels overlap OHRC.",
+    "PPR and NPD are CPR and DOP."
+  ]
+}

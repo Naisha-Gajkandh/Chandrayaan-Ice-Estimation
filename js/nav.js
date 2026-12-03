@@ -221,6 +221,10 @@ function ensureStyles() {
   padding: 0;
 }
 
+.df-nav-list li {
+  margin: 0;
+}
+
 .df-nav-link {
   border-bottom: 2px solid transparent;
   color: var(--df-silver);
@@ -757,7 +761,7 @@ export async function loadRegistry() {
   }
   if (!registryPromise) {
     const url = rootUrl('models.registry.json');
-    registryPromise = fetch(url)
+    registryPromise = fetch(url, { cache: 'no-store' })
       .then((res) => {
         if (!res.ok) {
           throw new Error(`Could not load navigation registry (status ${res.status}).`);
@@ -1219,8 +1223,11 @@ export function renderFooter(containerId) {
 
   const links = [
     { label: 'Home', href: 'index.html' },
-    { label: 'Preprocessing', href: 'pages/preprocessing.html' },
+    { label: 'DFSAR Preprocessing', href: 'pages/preprocessing.html' },
+    { label: 'OHRC', href: 'pages/ohrc.html' },
+    { label: 'Merge', href: 'pages/merge.html' },
     { label: 'Model 1', href: 'pages/model1.html' },
+    { label: 'Model 2', href: 'pages/model2.html' },
     { label: 'Reference & glossary', href: 'index.html#reference' }
   ];
 
@@ -1467,6 +1474,22 @@ export async function initPage(options = {}) {
   } catch (err) {
     console.error('initPage error:', err);
   }
+}
+
+/**
+ * Compatibility initializer used by merged module pages (Model 2, Merge, OHRC).
+ * Delegates cleanly to initPage while omitting repeated disclaimer banners.
+ * @param {string|HTMLElement} [navId='nav']
+ * @param {string|HTMLElement} [disclaimerId='disclaimer']
+ * @param {string} [currentPageId]
+ */
+export async function initNav(navId = 'nav', disclaimerId = 'disclaimer', currentPageId) {
+  const discEl = getContainer(disclaimerId);
+  if (discEl) {
+    discEl.innerHTML = '';
+    discEl.hidden = true;
+  }
+  return initPage({ page: currentPageId, navId, footerId: 'footer' });
 }
 
 /**
