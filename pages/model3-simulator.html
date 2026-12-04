@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model 3 Simulator — Landing-Site Assessment | Chandrayaan-2 DFSAR</title>
+<link rel="stylesheet" href="../css/main.css">
+<style>
+.s-wrap{padding:2rem 0 4rem}.s-back{color:var(--color-gold);text-decoration:none;font-size:.88rem}.s-back:hover{text-decoration:underline}
+h1.s-h{font-family:var(--ff-serif);font-weight:600;font-size:1.9rem;color:var(--color-moon);margin:.8rem 0}
+.s-lead,.s-card p,.s-card li{color:var(--color-silver);font-size:.88rem;line-height:1.6}
+.s-notice{background:var(--color-surface);border-left:3px solid var(--color-gold);padding:.9rem 1.1rem;color:var(--color-silver);font-size:.82rem;line-height:1.55;margin:1rem 0}
+.s-notice strong{color:var(--color-moon)}
+.s-warn{background:rgba(180,154,104,.12);border:1px solid var(--color-gold);color:var(--color-moon);padding:.9rem 1.1rem;border-radius:4px;font-size:.85rem;line-height:1.55;margin:1rem 0}
+.s-grid{display:grid;grid-template-columns:320px 1fr;gap:1.5rem;align-items:start}
+.s-card{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:1rem;margin-bottom:1.2rem}
+.s-card h2{font-family:var(--ff-serif);font-size:1.05rem;color:var(--color-moon);margin:0 0 .7rem}
+.s-card h3{font-family:var(--ff-serif);font-size:.95rem;color:var(--color-moon);margin:.9rem 0 .35rem}
+.s-card ul{padding-left:1.2rem;margin:.35rem 0 0}
+.s-ctl label{display:flex;justify-content:space-between;color:var(--color-silver);font-size:.82rem;margin-top:.8rem}
+.s-ctl input[type=range]{width:100%;accent-color:#b49a68}
+.s-btns{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.s-btn{background:transparent;border:1px solid var(--color-slate);color:var(--color-silver);padding:.4rem .8rem;border-radius:3px;font-size:.78rem;cursor:pointer}
+.s-btn:hover,.s-btn.on{border-color:var(--color-gold);color:var(--color-moon)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+canvas.s-c{width:100%;height:340px;display:block}
+table.s-t{width:100%;border-collapse:collapse;font-size:.78rem;color:var(--color-silver)}
+.s-t th,.s-t td{padding:.35rem .45rem;border-bottom:1px solid rgba(85,103,125,.25);text-align:right}.s-t th:first-child,.s-t td:first-child,.s-t th:nth-child(2),.s-t td:nth-child(2){text-align:left}.s-t th{color:var(--color-moon)}
+.s-t tr.sel{background:rgba(180,154,104,.12)}.s-t tr{cursor:pointer}
+.s-two{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.leg span{display:inline-block;margin-right:.9rem;font-size:.75rem;color:var(--color-silver)}.leg i{display:inline-block;width:10px;height:10px;margin-right:4px}
+@media(max-width:960px){.s-grid,.s-two{grid-template-columns:1fr}}
+.s-grid[hidden]{display:none}
+.s-controls{display:grid;gap:.45rem;margin-top:.85rem}
+.s-controls label{display:flex;justify-content:space-between;gap:.7rem;align-items:center;color:var(--color-silver);font-size:.82rem}
+.s-controls output{color:var(--color-moon);font-variant-numeric:tabular-nums}
+.s-controls input[type=range]{width:100%;accent-color:var(--color-gold)}
+.s-unavailable{border:1px dashed var(--color-slate);border-radius:3px;padding:.65rem;margin-top:.65rem;color:var(--color-silver);font-size:.78rem;line-height:1.5}
+.s-status-line{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
+.s-chip{border:1px solid var(--color-slate);border-radius:999px;padding:.25rem .65rem;color:var(--color-silver);font-size:.75rem}
+.s-chart{width:100%;max-width:250px;height:auto;display:block;margin:auto}
+.s-chart path,.s-chart circle{cursor:help}
+.s-legend{list-style:none;padding:0;margin:.6rem 0 0}
+.s-legend li{display:flex;align-items:center;gap:.5rem;color:var(--color-silver);font-size:.78rem;margin:.35rem 0}
+.s-swatch{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.s-table-wrap{max-height:520px;overflow:auto}
+.s-table-wrap .s-t thead{position:sticky;top:0;background:var(--color-surface);z-index:1}
+.s-t tr:hover{background:rgba(180,154,104,.08)}
+.s-muted{color:var(--color-silver);font-size:.78rem;line-height:1.55}
+.s-best{font-size:1rem!important;color:var(--color-moon)!important}
+</style>
+</head>
+<body>
+<div id="nav"></div><div id="disclaimer"></div>
+<main class="container s-wrap">
+<a class="s-back" href="model3.html">← Back to Model 3 Overview</a>
+<h1 class="s-h">Interactive landing-site simulator</h1>
+<p class="s-lead">Explore the supplied 100 m assessment tiles using available slope and roughness measurements. Adjust the screening limits and partial terrain weights to recompute candidate eligibility and ranking.</p>
+<section class="s-card" aria-labelledby="simple-explanation">
+  <h2 id="simple-explanation">Simple explanation and presentation points</h2>
+  <p>This page lets you compare the 121 tiles in the supplied file. Change the slope or roughness limit to see which tiles pass, then compare their partial terrain scores. A higher score means a better result under these settings only—not a safer landing.</p>
+  <h3>Points to present</h3>
+  <ul>
+    <li>The available file contains 121 measured tiles; the full study grid has 400.</li>
+    <li>The current score uses slope and roughness only. Relief and confirmed resource support are not included.</li>
+    <li>The 650 m ice-distance filter, 500 m search radius and hazard screen are not applied because their required data or reference point is missing.</li>
+    <li>This is an exploratory comparison, not the final Model 3 ranking or a safety guarantee.</li>
+  </ul>
+</section>
+<div class="s-notice"><strong>Data scope.</strong> The supplied file is an earlier exploratory output, not the final Model 3 Step 03C ranking. Its PPR proxy and source score are retained as context only; the displayed partial terrain index is computed from measured slope and roughness using the explicitly described screening formula. It is not an ice probability or landing-safety probability.</div>
+<div id="status"></div>
+<div class="s-grid" id="app" hidden>
+  <aside>
+    <section class="s-card">
+      <h2>Assessment filters</h2>
+      <div class="s-controls">
+        <label for="max-slope">Maximum mean slope <output id="slope-value">8.0°</output></label>
+        <input type="range" id="max-slope" min="0.1" max="20" step="0.1" value="8" aria-label="Maximum mean slope in degrees">
+        <label for="max-roughness">Maximum mean roughness <output id="roughness-value">2.116 m</output></label>
+        <input type="range" id="max-roughness" min="0.1" max="5" step="any" value="2.1158769130706787" aria-label="Maximum mean roughness in metres">
+        <label for="slope-weight">Slope weight <output id="slope-weight-value">50%</output></label>
+        <input type="range" id="slope-weight" min="0" max="100" step="1" value="50" aria-label="Slope weight">
+        <label>Roughness weight <output id="roughness-weight-value">50%</output></label>
+      </div>
+      <p class="s-muted">The initial roughness cap is P40 across the supplied 121 rows (2.116 in source units). The notebook describes this roughness metric in metres, but the CSV omits unit metadata; the displayed metre unit should therefore be treated with that provenance caveat.</p>
+      <div class="s-unavailable"><strong>Relief limit:</strong> unavailable — no relief measurements in the supplied CSV.</div>
+      <div class="s-unavailable"><strong>Minimum terrain coverage:</strong> unavailable — <code>valid_sar_pixels</code> is SAR coverage, not terrain coverage.</div>
+    </section>
+    <section class="s-card">
+      <h2>Partial scoring method</h2>
+      <p class="s-muted">Only measured slope and roughness are scored. Weights are complementary and sum to 1. Each available score is <code>clamp(1 − measured value / selected maximum, 0, 1)</code>. This linear threshold normalization is an explicit configurable screening assumption, not a validated landing-performance model.</p>
+      <p class="s-muted">Relief and terrain coverage are missing, so every result is incomplete. The PPR/resource proxy is displayed as context but is not part of this terrain-only index. Lunar gravity is not used because no lander mass or landing velocity was supplied.</p>
+    </section>
+    <section class="s-card">
+      <h2>Unavailable constraints</h2>
+      <div class="s-unavailable"><strong>650 m from detected ice — not applied.</strong><br>The matching Model 1 candidate-map raster was not supplied. The Model 2 proxy mask is not substituted.</div>
+      <div class="s-unavailable"><strong>500 m search radius — not applied.</strong><br>No Model 3 origin was defined; this filter remains deferred.</div>
+      <div class="s-unavailable"><strong>High / Strict preference — numerical filters only.</strong><br>The requested provisional hazard screen is not applied because its candidate-aligned hazard output is missing.</div>
+    </section>
+    <section class="s-card">
+      <h2>Export assessment</h2>
+      <p class="s-muted">CSV and JSON exports include all supplied rows, the recomputed partial terrain index, active thresholds and weights, and explicitly unapplied missing-data filters. A complete raster handoff cannot be generated from the available CSV.</p>
+      <div class="s-btns">
+        <button class="s-btn" id="x-csv" disabled>Download CSV</button>
+        <button class="s-btn" id="x-json" disabled>Download JSON</button>
+      </div>
+    </section>
+  </aside>
+  <div>
+    <div class="s-status-line" id="counts"></div>
+    <div class="s-card">
+      <h2>Best candidate under current filters</h2>
+      <p class="s-best" id="top"></p>
+      <p id="why" class="s-muted"></p>
+    </div>
+    <div class="s-two">
+      <div class="s-card">
+        <h2>Candidate tiles (relative projected layout)</h2>
+        <canvas class="s-c" id="map" aria-label="Map of supplied 100 metre assessment tiles"></canvas>
+        <p class="s-muted">Click any supplied tile to inspect it. Coordinates are projected metres; the CRS and absolute geolocation have not been independently validated.</p>
+      </div>
+      <div class="s-card">
+        <h2>Top 10 partial terrain contributions</h2>
+        <canvas class="s-c" id="bars" aria-label="Stacked scores for the top ten filtered candidates"></canvas>
+        <div class="leg"><span><i style="background:#9da8b0"></i>Slope contribution</span><span><i style="background:#b49a68"></i>Roughness contribution</span></div>
+      </div>
+    </div>
+    <div class="s-two">
+      <div class="s-card">
+        <h2>Selected tile score contributions</h2>
+        <svg class="s-chart" id="factor-chart" viewBox="0 0 220 220" role="img" aria-label="Weighted slope and roughness contributions for the selected tile"></svg>
+        <ul class="s-legend">
+          <li><i class="s-swatch" style="background:#26313a"></i>Confirmed resource support — unavailable; PPR proxy excluded</li>
+          <li><i class="s-swatch" style="background:#9da8b0"></i>Slope <span id="slope-share">—</span></li>
+          <li><i class="s-swatch" style="background:#b49a68"></i>Roughness <span id="roughness-share">—</span></li>
+          <li><i class="s-swatch" style="background:#26313a"></i>Relief — unavailable</li>
+          <li><i class="s-swatch" style="background:#26313a"></i>Terrain coverage — unavailable</li>
+        </ul>
+        <p class="s-muted">Hover a slice for its measured value, normalized score, weight, weighted contribution, and contribution percentage. The pie includes only available terrain components.</p>
+      </div>
+      <section class="s-card" id="detail" aria-live="polite">
+        <h2>Selected tile</h2>
+        <p class="s-muted">Choose a passing tile from the map or table.</p>
+      </section>
+    </div>
+    <section class="s-card">
+      <h2>Filtered candidate ranking</h2>
+      <p class="s-muted" id="table-note"></p>
+      <div class="s-table-wrap">
+        <table class="s-t" id="tbl">
+          <thead><tr><th>Terrain rank</th><th>Status</th><th>Tile</th><th>Partial suitability</th><th>Mean slope (°)</th><th>Mean roughness (m*)</th><th>Support proxy</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+</main>
+<div id="footer"></div>
+<script type="module">
+import { initNav } from '../js/nav.js';
+import * as M from '../js/model3-engine.js?v=terrain-partial-3';
+const $ = id => document.getElementById(id);
+const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[char]));
+
+await initNav('nav', 'disclaimer', 'model3');
+
+(async () => {
+  const data = await M.loadExploratoryData();
+  if (!data.ok) {
+    $('status').innerHTML = `<div class="s-warn"><strong>Supplied assessment data could not be loaded.</strong><br>${data.errors.map(escapeHtml).join('<br>')}<br>Expected file: <code>${escapeHtml(M.EXPLORATORY_FILE)}</code> in <code>web_assets/model3/</code>.</div>`;
+    return;
+  }
+
+  const tiles = data.tiles;
+  const observedMaxSlope = Math.max(...tiles.map(tile => tile.mean_slope_degrees));
+  const observedMaxRoughness = Math.max(...tiles.map(tile => tile.mean_roughness));
+  $('max-slope').max = String(Math.max(8, Math.ceil(observedMaxSlope * 10) / 10));
+  $('max-roughness').max = String(Math.max(Number($('max-roughness').value), observedMaxRoughness));
+  const settings = { maxSlopeDeg: 8, maxRoughnessM: Number($('max-roughness').value), slopeWeight: 0.5 };
+  let selectedId = null, current = M.assessTerrain(tiles, settings);
+  $('app').hidden = false;
+  $('x-csv').disabled = false;
+  $('x-json').disabled = false;
+  $('status').innerHTML = `<div class="s-warn"><strong>Partial terrain assessment loaded: ${tiles.length} measured candidate tiles.</strong> The source score arithmetic was checked against its three supplied components (maximum difference ${data.scoreValidation.maxScoreDifference.toExponential(2)}). The 2 km study grid contains 400 nominal tiles, but this CSV supplies only 121; no values are invented for the remainder. No local DEM, slope, roughness, or relief rasters are available, so the supplied mean slope and roughness values are used without recalculating them. Relief and terrain coverage are missing. This independent partial model does not reproduce the original Model 3 pipeline.</div>`;
+
+  const chartColors = { slope: '#9da8b0', roughness: '#b49a68' };
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const chart = $('factor-chart');
+
+  function renderTable() {
+    const body = $('tbl').querySelector('tbody');
+    body.replaceChildren();
+    current.rows.forEach(tile => {
+      const row = document.createElement('tr');
+      if (tile.tile_id === selectedId) row.classList.add('sel');
+      const values = [
+        tile.rank ?? '—',
+        tile.eligible ? 'Eligible · partial' : `Rejected · ${tile.rejection_reasons.join('; ')}`,
+        tile.tile_id,
+        tile.terrain_suitability_score.toFixed(4),
+        tile.mean_slope_degrees.toFixed(2),
+        tile.mean_roughness.toFixed(3),
+        `${(100 * tile.candidate_support_fraction).toFixed(1)}%`
+      ];
+      values.forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+      row.addEventListener('click', () => { selectedId = tile.tile_id; update(); });
+      body.appendChild(row);
+    });
+  }
+
+  function renderChart(tile) {
+    chart.replaceChildren();
+    const components = M.terrainContributions(tile);
+    const total = components.reduce((sum, component) => sum + component.contribution, 0);
+    let startAngle = -90;
+    components.forEach(component => {
+      if (component.percentage <= 0) {
+        $(`${component.key}-share`).textContent = '0.0% contribution';
+        return;
+      }
+      const sweep = component.percentage * 3.6;
+      const endAngle = startAngle + sweep;
+      const point = angle => {
+        const radians = angle * Math.PI / 180;
+        return [110 + 82 * Math.cos(radians), 110 + 82 * Math.sin(radians)];
+      };
+      let slice;
+      if (sweep >= 359.999) {
+        slice = document.createElementNS(svgNS, 'circle');
+        slice.setAttribute('cx', '110'); slice.setAttribute('cy', '110'); slice.setAttribute('r', '82');
+      } else {
+        const [x1, y1] = point(startAngle), [x2, y2] = point(endAngle);
+        slice = document.createElementNS(svgNS, 'path');
+        slice.setAttribute('d', `M 110 110 L ${x1} ${y1} A 82 82 0 ${sweep > 180 ? 1 : 0} 1 ${x2} ${y2} Z`);
+      }
+      slice.setAttribute('fill', chartColors[component.key]);
+      slice.setAttribute('stroke', '#101820');
+      slice.setAttribute('stroke-width', '2');
+      const tooltip = document.createElementNS(svgNS, 'title');
+      tooltip.textContent = `${component.name}: raw ${component.rawValue.toFixed(3)} ${component.rawUnit}; normalized score ${component.score.toFixed(4)}; weight ${(100 * component.weight).toFixed(1)}%; weighted contribution ${component.contribution.toFixed(4)}; ${component.percentage.toFixed(1)}% of available score.`;
+      slice.appendChild(tooltip);
+      chart.appendChild(slice);
+      startAngle = endAngle;
+      $(`${component.key}-share`).textContent = `${component.percentage.toFixed(1)}% contribution`;
+    });
+    if (total <= 0) {
+      const empty = document.createElementNS(svgNS, 'text');
+      empty.setAttribute('x', '110'); empty.setAttribute('y', '114');
+      empty.setAttribute('text-anchor', 'middle'); empty.setAttribute('fill', '#9da8b0');
+      empty.setAttribute('font-size', '12'); empty.textContent = 'No score contribution';
+      chart.appendChild(empty);
+    }
+  }
+
+  function renderDetail(tile) {
+    const detail = $('detail');
+    detail.replaceChildren();
+    const heading = document.createElement('h2');
+    heading.textContent = `Tile ${tile.tile_id} — ${tile.eligible ? `rank ${tile.rank}` : 'rejected'}`;
+    const score = document.createElement('p');
+    score.className = 's-muted';
+    score.textContent = `Partial relative terrain index: ${tile.terrain_suitability_score.toFixed(4)}. Projected centre: X ${tile.center_x_projected_m.toFixed(3)} m, Y ${tile.center_y_projected_m.toFixed(3)} m.`;
+    const measurements = document.createElement('p');
+    measurements.className = 's-muted';
+    measurements.textContent = `Mean slope ${tile.mean_slope_degrees.toFixed(3)}° (limit ${settings.maxSlopeDeg.toFixed(2)}°: ${tile.mean_slope_degrees <= settings.maxSlopeDeg ? 'pass' : 'fail'}); mean roughness ${tile.mean_roughness.toFixed(3)} m (limit ${settings.maxRoughnessM.toFixed(3)} m: ${tile.mean_roughness <= settings.maxRoughnessM ? 'pass' : 'fail'}). Relief and terrain-data coverage are missing.`;
+    const proxy = document.createElement('p');
+    proxy.className = 's-muted';
+    proxy.textContent = `Resource-proxy context only: candidate support ${(100 * tile.candidate_support_fraction).toFixed(1)}%, mean PPR proxy ${tile.mean_ppr_proxy.toFixed(4)}. These are not confirmed-ice measurements and are not included in the terrain score.`;
+    const reason = document.createElement('p');
+    reason.className = 's-muted';
+    reason.textContent = M.explainTerrain(tile, current);
+    detail.append(heading, score, measurements, proxy, reason);
+    renderChart(tile);
+  }
+
+  function update() {
+    settings.maxSlopeDeg = Number($('max-slope').value);
+    settings.maxRoughnessM = Number($('max-roughness').value);
+    settings.slopeWeight = Number($('slope-weight').value) / 100;
+    settings.roughnessWeight = 1 - settings.slopeWeight;
+    current = M.assessTerrain(tiles, settings);
+    $('slope-value').textContent = `${settings.maxSlopeDeg.toFixed(1)}°`;
+    $('roughness-value').textContent = `${settings.maxRoughnessM.toFixed(3)} m`;
+    $('slope-weight-value').textContent = `${(100 * settings.slopeWeight).toFixed(0)}%`;
+    $('roughness-weight-value').textContent = `${(100 * settings.roughnessWeight).toFixed(0)}%`;
+    $('counts').innerHTML = `<span class="s-chip">${current.total} supplied tiles</span><span class="s-chip">${current.eligibleCount} pass available limits</span><span class="s-chip">${current.rejectedCount} rejected by available limits</span><span class="s-chip">${current.incompleteCount} incomplete: relief/coverage missing</span>`;
+    $('table-note').textContent = `Ranking recalculates from the partial terrain index when a threshold or weight changes. All ${current.total} supplied rows are shown; the other 279 nominal study tiles have no measurements in this CSV.`;
+    const top = current.eligible[0];
+    if (!top) {
+      if (!current.rows.some(tile => tile.tile_id === selectedId)) selectedId = current.rows[0]?.tile_id ?? null;
+      $('top').textContent = 'No supplied tile passes the current limits.';
+      $('why').textContent = 'Adjust the slope or roughness limit. This result cannot assess relief or terrain coverage.';
+    } else {
+      if (!current.rows.some(tile => tile.tile_id === selectedId)) selectedId = top.tile_id;
+      $('top').textContent = `${top.tile_id} — highest-ranked partial terrain candidate · index ${top.terrain_suitability_score.toFixed(4)}`;
+      $('why').textContent = M.explainTerrain(top, current);
+    }
+    const selected = current.rows.find(tile => tile.tile_id === selectedId);
+    if (selected) renderDetail(selected);
+    M.drawTerrainMap($('map'), current.rows, tileId => { selectedId = tileId; update(); }, selectedId);
+    M.drawTerrainBars($('bars'), current.eligible, 10);
+    $('x-csv').disabled = !current.rows.length;
+    $('x-json').disabled = !current.rows.length;
+    renderTable();
+  }
+
+  $('max-slope').addEventListener('input', update);
+  $('max-roughness').addEventListener('input', update);
+  $('slope-weight').addEventListener('input', update);
+  $('x-csv').addEventListener('click', () => M.download(
+    'model3_partial_terrain_assessment.csv',
+    M.toTerrainCSV(current, settings),
+    'text/csv;charset=utf-8'
+  ));
+  $('x-json').addEventListener('click', () => M.download(
+    'model3_partial_terrain_assessment.json',
+    M.toTerrainJSON(current, settings),
+    'application/json'
+  ));
+  addEventListener('resize', update);
+  update();
+})();
+</script>
+</body>
+</html>

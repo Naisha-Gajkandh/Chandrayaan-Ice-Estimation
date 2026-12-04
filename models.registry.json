@@ -21,10 +21,10 @@
     {
       "id": "model3",
       "name": "Model 3",
-      "subtitle": "Coming soon",
-      "status": "coming_soon",
+      "subtitle": "Landing-site terrain assessment",
+      "status": "ready",
       "module": null,
-      "page": null,
+      "page": "pages/model3.html",
       "navLabel": "Model 3"
     },
     {
@@ -43,6 +43,7 @@
     {"id": "ohrc", "label": "OHRC", "href": "pages/ohrc.html"},
     {"id": "merge", "label": "Merge", "href": "pages/merge.html"},
     {"id": "model1", "label": "Model 1", "href": "pages/model1.html"},
-    {"id": "model2", "label": "Model 2", "href": "pages/model2.html"}
+    {"id": "model2", "label": "Model 2", "href": "pages/model2.html"},
+    {"id": "model3", "label": "Model 3", "href": "pages/model3.html"}
   ]
 }
