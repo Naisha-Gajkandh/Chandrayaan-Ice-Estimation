@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model 3 — Landing-Site Assessment | Chandrayaan-2 DFSAR</title>
+<link rel="stylesheet" href="../css/main.css">
+<style>
+body{position:relative;isolation:isolate;background-color:var(--bg-page);background-image:linear-gradient(180deg,rgba(8,14,22,.94),rgba(8,14,22,.97)),url("../assets/moon/moon_color_2k.jpg");background-size:cover;background-position:center;background-attachment:fixed}
+.m3-background-art{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.28}
+.m3-background-art svg{display:block;width:100%;height:100%}
+#nav,#disclaimer,main,#footer{position:relative;z-index:1}
+.m3-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:1.5rem;align-items:stretch;padding:2.5rem 0 3rem;min-height:70vh}
+.m3-hero > div:first-child,.m3-moon{border:1px solid rgba(183,156,98,.36);border-radius:8px;background:linear-gradient(145deg,rgba(18,28,44,.88),rgba(12,20,34,.78));transition:border-color .18s ease,box-shadow .18s ease}
+.m3-hero > div:first-child{padding:1.6rem;align-self:center}
+.m3-hero > div:first-child:hover,.m3-moon:hover{border-color:rgba(183,156,98,.82);box-shadow:0 10px 24px rgba(0,0,0,.2),0 0 0 1px rgba(183,156,98,.08)}
+.m3-moon{position:relative;box-sizing:border-box;height:460px;overflow:hidden}#m3-canvas{width:100%;height:100%;display:block;cursor:grab;border-radius:7px}
+.m3-moon .ctl{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(16,24,32,.88);border:1px solid var(--color-slate);border-radius:20px;padding:4px 10px;white-space:nowrap}
+.m3-phase{color:var(--color-silver);font-size:.72rem}
+.m3-moon button,.m3-btn-sm{background:transparent;border:none;color:var(--color-silver);font-size:.75rem;cursor:pointer;padding:4px 8px}
+.m3-moon button:hover{color:var(--color-moon)}button:focus-visible,a:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px}
+.m3-tag{display:inline-block;padding:.2rem .6rem;background:rgba(85,103,125,.18);border:1px solid var(--color-slate);color:var(--color-silver);font-size:.72rem;margin-bottom:1rem}
+.m3-hero h1{font-family:var(--ff-serif);font-weight:600;font-size:2.2rem;line-height:1.2;color:var(--color-moon);margin-bottom:1rem}
+.m3-lead,.m3-sec p,.m3-sec li{color:var(--color-silver);font-size:.92rem;line-height:1.65}
+.m3-notice{background:var(--color-surface);border-left:3px solid var(--color-gold);padding:1rem 1.2rem;margin:1.2rem 0;color:var(--color-silver);font-size:.85rem;line-height:1.55}
+.m3-notice strong{color:var(--color-moon)}
+.m3-content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.5rem 0;counter-reset:m3section}
+.m3-sec{counter-increment:m3section;max-width:none;padding:1.35rem 1.4rem;border:1px solid rgba(183,156,98,.36);border-radius:8px;background:linear-gradient(145deg,rgba(18,28,44,.88),rgba(12,20,34,.78));transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.m3-sec:hover,.m3-sec:focus-within{transform:translateY(-2px);border-color:rgba(183,156,98,.82);box-shadow:0 10px 24px rgba(0,0,0,.2),0 0 0 1px rgba(183,156,98,.08)}
+.m3-sec h2{display:flex;align-items:center;gap:.7rem;font-family:var(--ff-serif);font-size:1.4rem;color:var(--color-moon);margin-bottom:.8rem}
+.m3-sec h2:before{content:counter(m3section,decimal-leading-zero);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:2.35rem;height:1.55rem;padding:0 .4rem;border:1px solid rgba(183,156,98,.62);border-radius:999px;color:var(--color-gold);font:600 .68rem var(--font-sans);letter-spacing:.06em}
+.m3-sec-wide{grid-column:1/-1}
+.m3-sec h3{font-family:var(--ff-serif);font-size:1.05rem;color:var(--color-moon);margin:1.2rem 0 .4rem}
+.m3-sec ul{padding-left:1.2rem}.m3-sec code{color:var(--color-pale-ice,#d5e2e4);font-size:.82rem}
+.m3-formula{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:1rem 1.2rem;overflow-x:auto;color:var(--color-moon);font-size:.88rem}
+.m3-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.m3-card{background:var(--color-surface);border:1px solid var(--color-slate);border-radius:4px;padding:1rem}
+.m3-card canvas{width:100%;height:340px;display:block}
+table.m3-t{width:100%;border-collapse:collapse;font-size:.8rem;color:var(--color-silver)}
+.m3-t th,.m3-t td{padding:.4rem .5rem;border-bottom:1px solid rgba(85,103,125,.25);text-align:right}.m3-t th:first-child,.m3-t td:first-child{text-align:left}.m3-t th{color:var(--color-moon)}
+.m3-warn{background:rgba(180,154,104,.12);border:1px solid var(--color-gold);color:var(--color-moon);padding:.9rem 1.1rem;border-radius:4px;font-size:.85rem;line-height:1.55}
+.m3-cta{display:flex;justify-content:center;padding:3rem 0 4rem}
+.m3-cta a{display:inline-flex;gap:.6rem;align-items:center;background:var(--color-gold);color:#101820;font-weight:600;text-decoration:none;padding:1rem 2rem;border-radius:4px;font-size:1rem;transition:transform .15s}
+.m3-cta a:hover{transform:translateY(-2px)}
+@media(max-width:960px){.m3-hero,.m3-content-grid,.m3-grid{grid-template-columns:1fr}.m3-moon{order:-1;height:340px}.m3-sec-wide{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.m3-sec,.m3-hero > div:first-child,.m3-moon{transition:none}.m3-sec:hover,.m3-sec:focus-within{transform:none}}
+@media(max-width:700px){body{background-attachment:scroll}.m3-background-art{opacity:.16}}
+</style>
+</head>
+<body>
+<div class="m3-background-art" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="lunar-ground" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#65717a" stop-opacity=".08"/><stop offset="1" stop-color="#101923" stop-opacity=".82"/></linearGradient>
+    </defs>
+    <path d="M0 730 170 695l105 20 145-56 130 43 118-24 117 45 150-67 115 42 160-40 115 34 175-62v270H0Z" fill="url(#lunar-ground)"/>
+    <g fill="none" stroke="#c6b27f" stroke-opacity=".48">
+      <path d="M70 840c170-100 270-35 430-95s220 54 390-12 215-3 355-72 190-24 315-80" stroke-width="3" stroke-dasharray="8 13"/>
+      <circle cx="70" cy="840" r="8" fill="#c6b27f"/><circle cx="1560" cy="581" r="8" fill="#c6b27f"/>
+    </g>
+    <g fill="none" stroke="#aab4bb" stroke-opacity=".22">
+      <ellipse cx="220" cy="755" rx="58" ry="15"/><ellipse cx="220" cy="755" rx="36" ry="8"/>
+      <ellipse cx="930" cy="720" rx="83" ry="19"/><ellipse cx="930" cy="720" rx="56" ry="11"/>
+      <ellipse cx="1450" cy="700" rx="48" ry="12"/><ellipse cx="1450" cy="700" rx="28" ry="7"/>
+    </g>
+    <g transform="translate(1280 650)" stroke="#d4c08d" stroke-opacity=".68" fill="#26313a">
+      <path d="M-58-45h33v39h-33zM25-45h33v39H25z" fill="#aebbc3" fill-opacity=".26"/>
+      <path d="M-20-26h42l18 25h-78z" fill="#c2a967" fill-opacity=".62"/>
+      <path d="M0-26v-31l17-12" fill="none" stroke-width="3"/>
+      <circle cx="-30" cy="3" r="11"/><circle cx="0" cy="7" r="11"/><circle cx="31" cy="3" r="11"/>
+      <circle cx="-30" cy="3" r="4" fill="#c6b27f"/><circle cx="0" cy="7" r="4" fill="#c6b27f"/><circle cx="31" cy="3" r="4" fill="#c6b27f"/>
+    </g>
+  </svg>
+</div>
+<div id="nav"></div><div id="disclaimer"></div>
+<main class="container">
+<section class="m3-hero">
+  <div>
+    <span class="m3-tag">Model 3 · Landing-Site Assessment</span>
+    <h1>Relative landing-site screening around Model 1 resource-proxy tiles</h1>
+    <p class="m3-lead">Model 3 ranks 100 m tiles in one 2 km × 2 km study area by combining a Model 1 radar-proxy resource-support score with native-resolution terrain scores for slope, roughness and relief.</p>
+    <div class="m3-notice"><strong>Scope.</strong> No confirmed ice was found and no landing site is certified safe. The resource score is a proxy ranking, not an ice probability, and the final ranking is relative within this area, not a safe-landing probability. The landing sequence is a visual illustration, not a flight plan.</div>
+  </div>
+  <div class="m3-moon"><canvas id="m3-canvas" aria-label="Conceptual lander descent, touchdown, rover deployment, and surface traverse"></canvas>
+    <div class="ctl"><button id="m3-pause">Pause</button><button id="m3-reset">Replay</button><span class="m3-phase" id="m3-phase" aria-live="polite">Preparing descent</span></div>
+    <div id="m3-fallback" style="display:none"><img src="../assets/moon/moon_color_2k.jpg" alt="Moon" style="max-width:100%"><p class="m3-lead">3D view needs WebGL.</p></div></div>
+</section>
+
+<div class="m3-content-grid">
+<section class="m3-sec m3-sec-wide"><h2>Simple explanation and presentation points</h2>
+<p>Model 3 compares small areas of the Moon to find places that may be more suitable for a landing. It combines radar clues about possible resources with terrain measurements. It ranks the areas from more to less suitable, but it cannot prove that ice is present or guarantee a safe landing.</p>
+<h3>Points to present</h3>
+<ul><li>We divide the study area into 100 m tiles and compare them.</li>
+<li>Radar data gives a resource-support clue; it is not confirmed ice.</li>
+<li>Slope, roughness and relief describe how challenging the surface may be.</li>
+<li>The score is a relative comparison, not a safety probability.</li>
+<li>The final Model 3 output files are not available on this website yet, so the results panel cannot show the final rankings.</li></ul></section>
+
+<section class="m3-sec"><h2>Overview and objectives</h2>
+<ul><li>Take the Model 1 candidate screen (an upstream input, produced by the Model 1 team) and keep only tiles with enough resource-proxy support.</li>
+<li>Add terrain evidence from the lunar DEM: slope, roughness and relief at native 20 m resolution.</li>
+<li>Produce a transparent, reproducible, relative ranking, and test how sensitive it is to the weighting.</li></ul>
+<p>Earlier notebooks call this work “Model 2”. That is only a numbering change; the original file names are kept for provenance.</p></section>
+
+<section class="m3-sec"><h2>Scientific background</h2>
+<p>Permanently shadowed regions near the lunar south pole are of interest as possible cold traps for volatiles. Chandrayaan-2 DFSAR is an L/S-band synthetic aperture radar. The DFSAR products used here are amplitude-only LH and LV channels, so true circular polarisation ratio (CPR) and degree of polarisation (DOP) cannot be computed. Model 1 therefore works with proxies: PPR = LV/LH power and NPD = (LH − LV)/(LH + LV). A landing assessment also needs terrain: steep, rough or high-relief ground is harder to land on, so these are scored alongside the radar proxy.</p></section>
+
+<section class="m3-sec"><h2>Datasets and input features</h2>
+<ul><li><strong>DFSAR scene</strong> <code>ch2_sar_ncxl_20251016t150420052</code>, with a feature raster aligned to the DEM (bands 1–4: LH σ⁰ dB, LV σ⁰ dB, PPR proxy, NPD proxy).</li>
+<li><strong>Model 1 outputs</strong> consumed as saved artifacts (candidate map, model report). Model 3 does not retrain Model 1.</li>
+<li><strong>Lunar DEM</strong> products (elevation, slope, roughness) used at native 20 m resolution, compared against a 4 m resampled version in Step 03B.</li>
+<li><strong>Study area</strong> 500 × 500 pixels divided into 400 tiles of 100 m (25 × 25 pixels).</li></ul></section>
+
+<section class="m3-sec"><h2>Methodology</h2>
+<ul><li>Build the PPR/NPD feature raster and align it to the DEM grid (preprocessing stages).</li>
+<li>Apply the resource screen per pixel, then aggregate to 100 m tiles (Step 03C).</li>
+<li>Compute native 20 m terrain statistics per tile (Step 03B) and convert to percentile scores.</li>
+<li>Rank eligible tiles; test weight sensitivity (Step 03D) and prepare evidence tables (Step 03F).</li></ul>
+<p>Only the Step 03C ranking is used for the ranking shown here. Earlier exploratory scores (equal-weight PPR/slope/roughness, 100 m tile scoring) and the regional autoencoder experiments are separate and are not combined with it.</p></section>
+
+<section class="m3-sec"><h2>Resource-support assessment (from Model 1 outputs)</h2>
+<p>A pixel counts as resource-supported if <code>PPR &gt; 1.027184</code> and <code>|NPD| &lt; 0.13</code>. A tile’s <code>resource_support_fraction</code> is the share of its 625 pixels that pass. A tile is eligible when valid SAR coverage is at least 0.5 and resource support is at least 0.1. DOP compatibility is a screening indicator only, and the proxy is not an ice probability.</p></section>
+
+<section class="m3-sec"><h2>Terrain assessment</h2>
+<p>Per tile, the 95th-percentile slope (°), 95th-percentile roughness (m) and relief (P95 − P05 elevation, m) are computed from native 20 m data. Each is turned into a score where lower terrain values score higher. These are relative screening values. Hazard thresholds elsewhere in the notebook are provisional assumptions and are not used in the ranking.</p></section>
+
+<section class="m3-sec"><h2>Scoring formula, weights and thresholds</h2>
+<div class="m3-formula">score = 0.5 × resource_score + 0.5 × native_terrain_score<br>native_terrain_score = mean(slope_score, roughness_score, relief_score)</div>
+<p>Scores are percentile-based across all 400 tiles: resource score rises with support fraction; terrain scores are <code>1 − percentile + 1/N</code> (lower is better), clipped to 0–1. Ranks use <code>rank(method="min")</code>. The baseline therefore weights resource support 0.5 and slope, roughness and relief 1/6 each. The notebook also tests 70/30, 60/40, 40/60 and 30/70 resource/terrain splits.</p></section>
+
+<section class="m3-sec m3-sec-wide"><h2>Candidate results</h2><div id="m3-status"></div>
+<div class="m3-grid" id="m3-results" style="display:none">
+  <div class="m3-card"><h3 style="margin-top:0">Eligible tiles by baseline score (projected metres)</h3><canvas id="m3-map"></canvas></div>
+  <div class="m3-card"><h3 style="margin-top:0">Top 10 — score components</h3><canvas id="m3-bars"></canvas></div>
+</div>
+<div id="m3-table" style="overflow-x:auto;margin-top:1.2rem"></div></section>
+
+<section class="m3-sec"><h2>Validation, limitations and future work</h2>
+<ul><li>No independent confirmed ice or landing-hazard ground truth exists, so accuracy, precision or recall cannot be reported.</li>
+<li>Absolute geolocation and CRS equivalence are not independently verified; maps here use relative projected metres.</li>
+<li>Resource and terrain percentiles are relative to this one area; a high rank does not imply a safe or ice-bearing site.</li>
+<li>OHRC/imagery hazard validation and Step 03D stability evidence are included only where their output files are supplied.</li>
+<li>Future: independent georeferencing check, imagery-based hazard review, multi-acquisition support, and validated slope limits for a specific lander.</li></ul></section>
+</div>
+
+<div class="m3-cta"><a href="model3-simulator.html">Explore Interactive Landing-Site Simulator →</a></div>
+</main>
+<div id="footer"></div>
+<script src="../assets/vendor/three.min.js"></script>
+<script type="module">
+import { initNav } from '../js/nav.js';
+import * as M from '../js/model3-engine.js';
+import { initLandingAnimation } from '../js/model3-landing-animation.js';
+await initNav('nav', 'disclaimer', 'model3');
+const moonCanvas = document.getElementById('m3-canvas');
+try {
+  if (!window.THREE || !(moonCanvas.getContext('webgl') || moonCanvas.getContext('experimental-webgl'))) {
+    throw new Error('WebGL is unavailable.');
+  }
+  initLandingAnimation(moonCanvas);
+} catch (error) {
+  console.error('Model 3 landing animation could not start:', error);
+  moonCanvas.style.display = 'none';
+  document.getElementById('m3-fallback').style.display = 'block';
+}
+
+(async () => {
+  const st = document.getElementById('m3-status'); const d = await M.loadData();
+  if (!d.ok) { st.innerHTML = `<div class="m3-warn"><strong>Model 3 data not found.</strong> ${d.errors.join('<br>')}<br>Place the Step 03C output files in <code>web_assets/model3/</code> (original filenames). No placeholder results are shown.</div>`; return; }
+  const v = M.verifyBaseline(d.tiles, d.baselineRanks), r = M.rank(d.tiles, M.BASELINE);
+  st.innerHTML = `<div class="${v.checked && v.ok ? 'm3-notice' : 'm3-warn'}">${v.checked ? (v.ok ? `<strong>Baseline verified:</strong> recomputed ranks match the notebook’s <code>native_rank</code> for all ${v.total} eligible tiles.` : `<strong>Baseline mismatch:</strong> ${v.mismatches} of ${v.total} tiles differ from the notebook’s <code>native_rank</code>.`) : `<strong>Baseline unverified.</strong> ${d.errors.join(' ')}`}</div>`;
+  document.getElementById('m3-results').style.display = '';
+  const draw = () => { M.drawMap(document.getElementById('m3-map'), d.tiles, r); M.drawBars(document.getElementById('m3-bars'), r, 10); };
+  draw(); addEventListener('resize', draw);
+  document.getElementById('m3-table').innerHTML = `<table class="m3-t"><tr><th>Rank</th><th>Tile</th><th>Score</th><th>Resource support</th><th>Slope P95 (°)</th><th>Roughness P95 (m)</th><th>Relief (m)</th></tr>${r.slice(0, 15).map(t => `<tr><td>${t.rank}</td><td>${t.tile_id}</td><td>${t.score.toFixed(4)}</td><td>${t.resource_support_fraction.toFixed(3)}</td><td>${t.native_slope_p95_deg.toFixed(2)}</td><td>${t.native_roughness_p95_m.toFixed(2)}</td><td>${t.native_relief_p95_p05_m.toFixed(2)}</td></tr>`).join('')}</table><p class="m3-lead" style="font-size:.78rem">Top 15 of ${r.length} eligible tiles under baseline weights. Relative ranking only.</p>`;
+})();
+
+</script>
+</body>
+</html>
