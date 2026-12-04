@@ -15,6 +15,7 @@ import {
   loadGrid,
   cellToMetres,
   metresToLatLon,
+  computeValidBounds,
   colourRampRatio,
   renderMarkdown,
 } from './data.js';
@@ -37,10 +38,17 @@ const mState = {
   fixes: [],
   imagesIndex: {},
   showOriginalVerdict: false,
+  activeCalibExp: 'gbm-pixel',
+  activeFigView: 'all',
   mapLayer: 'score',
+  mapThresholdPct: 0,
   mapManifest: null,
   scoreGrid: null,
   rciGrid: null,
+  mapValidBounds: null,
+  mapView: { scale: 1, tx: 0, ty: 0 },
+  mapDrag: { active: false, startX: 0, startY: 0, origTx: 0, origTy: 0 },
+  mapOffscreen: document.createElement('canvas'),
 };
 
 // ---------------------------------------------------------------------------
@@ -382,10 +390,160 @@ function drawFeatureImportanceChart() {
   });
 }
 
-function drawCalibrationChart() {
+function openLightbox({ src, title, sub = '', caption = '', pixelated = false }) {
+  const modal = document.getElementById('m1-lightbox');
+  const modalImg = document.getElementById('m1-lb-img');
+  const modalTitle = document.getElementById('m1-lb-title');
+  const modalSub = document.getElementById('m1-lb-sub');
+  const modalCaption = document.getElementById('m1-lb-caption');
+  const zoomBtn = document.getElementById('m1-lb-zoom');
+  if (!modal || !modalImg) return;
+
+  modalImg.classList.remove('is-zoomed');
+  modalImg.style.imageRendering = pixelated ? 'pixelated' : 'auto';
+  modalImg.src = src;
+  modalTitle.textContent = title;
+  if (modalSub) modalSub.textContent = sub;
+  if (modalCaption) modalCaption.textContent = caption;
+  if (zoomBtn) zoomBtn.textContent = 'Zoom 1.8×';
+  modal.hidden = false;
+}
+
+function wireLightboxControls() {
+  const modal = document.getElementById('m1-lightbox');
+  const modalImg = document.getElementById('m1-lb-img');
+  const zoomBtn = document.getElementById('m1-lb-zoom');
+  const closeBtn = document.getElementById('m1-lb-close');
+  if (!modal || !modalImg) return;
+
+  const toggleZoom = () => {
+    const z = modalImg.classList.toggle('is-zoomed');
+    if (zoomBtn) zoomBtn.textContent = z ? 'Reset fit' : 'Zoom 1.8×';
+  };
+  if (zoomBtn) zoomBtn.addEventListener('click', toggleZoom);
+  modalImg.addEventListener('click', toggleZoom);
+  if (closeBtn) closeBtn.addEventListener('click', () => { modal.hidden = true; });
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.hidden = true;
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
+  });
+}
+
+function drawApComparisonChart() {
+  const cvs = document.getElementById('m1-cvs-apcompare');
+  if (!cvs || !mState.metrics.length) return;
+  const exps = ['emulate-pixel', 'gbm-pixel', 'blind-region', 'gbm-region'];
+  const rows = exps.map((id) => {
+    const m = mState.metrics.find((r) => r.experiment === id && r.subset === 'all') || {};
+    const v = mState.config?.validation?.[id]?.ap ?? 0;
+    return {
+      id,
+      testAp: m.AP ?? 0,
+      baseAp: m.per_pixel_baseline_AP ?? 0,
+      valAp: v,
+      prev: m.positive_rate ?? 0,
+    };
+  });
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = cvs.clientWidth || 460;
+  const cssH = 240;
+  cvs.width = cssW * dpr;
+  cvs.height = cssH * dpr;
+  const ctx = cvs.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0c1422';
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const pad = { top: 18, right: 16, bottom: 42, left: 48 };
+  const pW = cssW - pad.left - pad.right;
+  const pH = cssH - pad.top - pad.bottom;
+
+  ctx.strokeStyle = 'rgba(85,103,125,0.3)';
+  ctx.fillStyle = '#b9bec4';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const val = (4 - i) * 0.25;
+    const y = pad.top + (pH * i) / 4;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(pad.left + pW, y);
+    ctx.stroke();
+    ctx.fillText(val.toFixed(2), pad.left - 6, y + 4);
+  }
+
+  const groupW = pW / rows.length;
+  const barW = Math.min(18, (groupW - 22) / 3);
+  rows.forEach((r, idx) => {
+    const gx = pad.left + idx * groupW + (groupW - barW * 3 - 6) / 2;
+    const drawBar = (bx, val, color) => {
+      const h = val * pH;
+      ctx.fillStyle = color;
+      ctx.fillRect(bx, pad.top + pH - h, barW, Math.max(2, h));
+    };
+    drawBar(gx, r.testAp, '#b79c62');
+    drawBar(gx + barW + 3, r.baseAp, '#d3dfe3');
+    drawBar(gx + (barW + 3) * 2, r.valAp, '#8d98a5');
+
+    ctx.fillStyle = r.id === 'gbm-pixel' ? '#b79c62' : '#ece8de';
+    ctx.textAlign = 'center';
+    ctx.fillText(r.id, pad.left + (idx + 0.5) * groupW, pad.top + pH + 16);
+  });
+
+  ctx.fillStyle = '#8d98a5';
+  ctx.textAlign = 'center';
+  ctx.fillText('Experiment (AP 0.0 – 1.0)', pad.left + pW / 2, cssH - 6);
+
+  const tip = getChartTooltip();
+  cvs.addEventListener('mousemove', (e) => {
+    const rect = cvs.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const idx = Math.floor((mx - pad.left) / groupW);
+    if (idx < 0 || idx >= rows.length) {
+      tip.hidden = true;
+      return;
+    }
+    const r = rows[idx];
+    positionTooltip(
+      tip,
+      e.clientX,
+      e.clientY,
+      `<div class="tooltip-title">${r.id}</div>
+       <div class="tooltip-row"><span class="tooltip-key">Test AP (2025-10-03)</span><span class="tooltip-val">${r.testAp.toFixed(4)}</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Per-pixel baseline AP</span><span class="tooltip-val">${r.baseAp.toFixed(4)}</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Val AP (2025-10-16)</span><span class="tooltip-val">${r.valAp.toFixed(4)}</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Test prevalence (random AP)</span><span class="tooltip-val">${(r.prev * 100).toFixed(2)}%</span></div>`
+    );
+  });
+  cvs.addEventListener('mouseleave', () => { tip.hidden = true; });
+}
+
+function drawCalibrationChart(expId = mState.activeCalibExp || 'gbm-pixel') {
   const cvs = document.getElementById('m1-cvs-calib');
-  const lut = mState.calib?.['emulate-pixel']?.lut;
-  if (!cvs || !Array.isArray(lut)) return;
+  const titleEl = document.getElementById('m1-calib-title');
+  const capEl = document.getElementById('m1-calib-caption');
+  const entry = mState.calib?.[expId];
+  const lut = entry?.lut;
+  if (!cvs || !Array.isArray(lut) || lut.length === 0) return;
+
+  const lutMin = Math.min(...lut);
+  const lutMax = Math.max(...lut);
+  const metricRow = mState.metrics.find((r) => r.experiment === expId && r.subset === 'all');
+  if (titleEl) titleEl.textContent = `${expId} empirical validation LUT`;
+  if (capEl) {
+    const eceStr = metricRow && metricRow.ECE !== null ? metricRow.ECE.toFixed(4) : '—';
+    const extra = expId === 'gbm-pixel'
+      ? ' Because this LUT was fitted on the higher-prevalence validation scene (36.0%), 2025-10-03 test scores average 34.9% vs 18.3% true proxy prevalence (lowest score floor 6.4%, peak 97.2% / 96.85% in GeoTIFF).'
+      : expId === 'emulate-pixel'
+      ? ' Sanity check only: the emulator sees the exact log-PPR decision margin, producing an almost flat near-diagonal LUT across 0.00–1.00.'
+      : expId === 'blind-region'
+      ? ` Collapsed model LUT remains elevated (${(lutMin * 100).toFixed(1)}%–${(lutMax * 100).toFixed(1)}%), causing almost every pixel to exceed the operating threshold.`
+      : ` Random-level region model LUT compressed above ${(lutMin * 100).toFixed(1)}% (Test ECE ${eceStr}).`;
+    capEl.textContent = `LUT range: ${(lutMin * 100).toFixed(2)}% – ${(lutMax * 100).toFixed(2)}% · Operating thr: ${entry.operating_threshold?.toFixed(4) ?? '—'} · Test ECE: ${eceStr}.${extra}`;
+  }
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = cvs.clientWidth || 480;
@@ -453,7 +611,7 @@ function drawCalibrationChart() {
   ctx.stroke();
 
   const tip = getChartTooltip();
-  cvs.addEventListener('mousemove', (e) => {
+  cvs.onmousemove = (e) => {
     const rect = cvs.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const t = Math.max(0, Math.min(1, (mx - pad.left) / pW));
@@ -462,21 +620,31 @@ function drawCalibrationChart() {
       tip,
       e.clientX,
       e.clientY,
-      `<div class="tooltip-title">Calibration lookup</div>
-       <div class="tooltip-row"><span class="tooltip-key">Score bin</span><span class="tooltip-val">${t.toFixed(3)}</span></div>
-       <div class="tooltip-row"><span class="tooltip-key">LUT output</span><span class="tooltip-val">${lut[idx].toFixed(4)}</span></div>`
+      `<div class="tooltip-title">${expId} calibration lookup</div>
+       <div class="tooltip-row"><span class="tooltip-key">Model raw score bin</span><span class="tooltip-val">${t.toFixed(3)}</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Mapped LUT score</span><span class="tooltip-val">${(lut[idx] * 100).toFixed(2)}%</span></div>`
     );
-  });
-  cvs.addEventListener('mouseleave', () => {
+  };
+  cvs.onmouseleave = () => {
     tip.hidden = true;
-  });
+  };
 }
 
 function renderResultsExtra() {
+  drawApComparisonChart();
   drawInteractiveHistoryChart('m1-cvs-emulate', mState.trainingHist['emulate-pixel'], 'emulate-pixel');
   drawInteractiveHistoryChart('m1-cvs-blind', mState.trainingHist['blind-region'], 'blind-region');
   drawFeatureImportanceChart();
-  drawCalibrationChart();
+  drawCalibrationChart(mState.activeCalibExp);
+
+  const calibSel = document.getElementById('m1-calib-select');
+  if (calibSel) {
+    calibSel.value = mState.activeCalibExp;
+    calibSel.addEventListener('change', () => {
+      mState.activeCalibExp = calibSel.value;
+      drawCalibrationChart(mState.activeCalibExp);
+    });
+  }
 
   document.getElementById('m1-pr-img').src = assetUrl('model/pr_curve.png');
 
@@ -596,11 +764,451 @@ function renderRealityChecks() {
   `
     )
     .join('');
+
+  drawLosoChart(rc.loso || []);
+  drawCraterChart(rc.crater || []);
+}
+
+function drawLosoChart(losoRows) {
+  const cvs = document.getElementById('m1-cvs-loso');
+  if (!cvs || !losoRows.length) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = cvs.clientWidth || 440;
+  const cssH = 230;
+  cvs.width = cssW * dpr;
+  cvs.height = cssH * dpr;
+  const ctx = cvs.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0c1422';
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const pad = { top: 16, right: 14, bottom: 40, left: 44 };
+  const pW = cssW - pad.left - pad.right;
+  const pH = cssH - pad.top - pad.bottom;
+
+  ctx.strokeStyle = 'rgba(85,103,125,0.3)';
+  ctx.fillStyle = '#b9bec4';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const v = ((4 - i) * 0.8) / 4;
+    const y = pad.top + (pH * i) / 4;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(pad.left + pW, y);
+    ctx.stroke();
+    ctx.fillText(v.toFixed(2), pad.left - 5, y + 4);
+  }
+
+  const gw = pW / losoRows.length;
+  const bw = Math.min(14, (gw - 16) / 3);
+  losoRows.forEach((r, idx) => {
+    const gx = pad.left + idx * gw + (gw - bw * 3 - 4) / 2;
+    const drawB = (bx, val, col) => {
+      const h = (val / 0.8) * pH;
+      ctx.fillStyle = col;
+      ctx.fillRect(bx, pad.top + pH - h, bw, Math.max(2, h));
+    };
+    drawB(gx, r.AP_all, '#b79c62');
+    drawB(gx + bw + 2, r.AP_no_incidence, '#d3dfe3');
+    drawB(gx + (bw + 2) * 2, r.prevalence, '#8d98a5');
+    ctx.fillStyle = '#ece8de';
+    ctx.textAlign = 'center';
+    ctx.fillText(r.held_out.slice(4, 8) + ' ' + r.held_out.slice(9, 13), pad.left + (idx + 0.5) * gw, pad.top + pH + 15);
+  });
+  ctx.fillStyle = '#8d98a5';
+  ctx.textAlign = 'center';
+  ctx.fillText('Held-out L-band scene (AP)', pad.left + pW / 2, cssH - 6);
+
+  const tip = getChartTooltip();
+  cvs.onmousemove = (e) => {
+    const rect = cvs.getBoundingClientRect();
+    const idx = Math.floor((e.clientX - rect.left - pad.left) / gw);
+    if (idx < 0 || idx >= losoRows.length) { tip.hidden = true; return; }
+    const r = losoRows[idx];
+    positionTooltip(tip, e.clientX, e.clientY,
+      `<div class="tooltip-title">LOSO: ${r.held_out}</div>
+       <div class="tooltip-row"><span class="tooltip-key">AP (all 13 features)</span><span class="tooltip-val">${r.AP_all.toFixed(3)} (${r.lift_all.toFixed(2)}×)</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">AP (no incidence)</span><span class="tooltip-val">${r.AP_no_incidence.toFixed(3)} (${r.lift_no_incidence.toFixed(2)}×)</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Prevalence baseline</span><span class="tooltip-val">${(r.prevalence * 100).toFixed(1)}%</span></div>`
+    );
+  };
+  cvs.onmouseleave = () => { tip.hidden = true; };
+}
+
+function drawCraterChart(craterRows) {
+  const cvs = document.getElementById('m1-cvs-crater');
+  if (!cvs || !craterRows.length) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = cvs.clientWidth || 440;
+  const cssH = 230;
+  cvs.width = cssW * dpr;
+  cvs.height = cssH * dpr;
+  const ctx = cvs.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0c1422';
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const pad = { top: 16, right: 14, bottom: 40, left: 46 };
+  const pW = cssW - pad.left - pad.right;
+  const pH = cssH - pad.top - pad.bottom;
+
+  ctx.strokeStyle = 'rgba(85,103,125,0.3)';
+  ctx.fillStyle = '#b9bec4';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const pct = (4 - i) * 10;
+    const y = pad.top + (pH * i) / 4;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(pad.left + pW, y);
+    ctx.stroke();
+    ctx.fillText(pct + '%', pad.left - 5, y + 4);
+  }
+
+  const gw = pW / craterRows.length;
+  const bw = Math.min(20, (gw - 18) / 2);
+  craterRows.forEach((r, idx) => {
+    const gx = pad.left + idx * gw + (gw - bw * 2 - 4) / 2;
+    const hFloor = Math.min(1, r.pos_rate_floor / 0.4) * pH;
+    const hSurr = Math.min(1, r.pos_rate_surroundings / 0.4) * pH;
+    ctx.fillStyle = '#b79c62';
+    ctx.fillRect(gx, pad.top + pH - hFloor, bw, Math.max(2, hFloor));
+    ctx.fillStyle = '#d3dfe3';
+    ctx.fillRect(gx + bw + 4, pad.top + pH - hSurr, bw, Math.max(2, hSurr));
+    ctx.fillStyle = '#ece8de';
+    ctx.textAlign = 'center';
+    ctx.fillText(r.scene.slice(0, 8), pad.left + (idx + 0.5) * gw, pad.top + pH + 15);
+  });
+  ctx.fillStyle = '#8d98a5';
+  ctx.textAlign = 'center';
+  ctx.fillText('Verified scene (Shackleton floor vs surroundings rate)', pad.left + pW / 2, cssH - 6);
+
+  const tip = getChartTooltip();
+  cvs.onmousemove = (e) => {
+    const rect = cvs.getBoundingClientRect();
+    const idx = Math.floor((e.clientX - rect.left - pad.left) / gw);
+    if (idx < 0 || idx >= craterRows.length) { tip.hidden = true; return; }
+    const r = craterRows[idx];
+    positionTooltip(tip, e.clientX, e.clientY,
+      `<div class="tooltip-title">Shackleton · ${r.scene}</div>
+       <div class="tooltip-row"><span class="tooltip-key">Floor pos. rate</span><span class="tooltip-val">${(r.pos_rate_floor * 100).toFixed(1)}%</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Surroundings rate</span><span class="tooltip-val">${(r.pos_rate_surroundings * 100).toFixed(1)}%</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Enrichment ratio</span><span class="tooltip-val">${r.ratio.toFixed(2)}× [${r.ci_lo.toFixed(2)}–${r.ci_hi.toFixed(2)}]</span></div>`
+    );
+  };
+  cvs.onmouseleave = () => { tip.hidden = true; };
 }
 
 // ---------------------------------------------------------------------------
-// 4. Candidate Map, Craters & 12 Unordered Zones + 13 4m Crops
+// 4. Three Supplied Model 1 GeoTIFF Scientific Figures
 // ---------------------------------------------------------------------------
+
+const MODEL1_TIFF_FIGURES = [
+  {
+    id: 'overview',
+    file: 'images/model1/1_candidate_score_overview.webp',
+    title: 'Figure 1 — Candidate score map overview (2025-10-03)',
+    sub: '4 m/px · Polar stereographic km · ~121 km × 10 km swath · Stretch 20–215 (raw 0–254)',
+    caption: 'Spatial overview of the Model 1 (gbm-pixel) candidate-score GeoTIFF for south polar swath 2025-10-03 12:33 UTC (~121 km long, ~10 km wide) in lunar south-polar stereographic coordinates, with 20 km scale bar, grid-north arrow, and display stretch 20–215 over stored scores 0–254. Dark interior cutouts indicate NoData gaps/radar shadows (255). Broad medium-to-high score shading reflects the 34.91% mean / 69.61% >= 20% plateau — proxy-label candidate score, not confirmed ice.',
+  },
+  {
+    id: 'unrolled',
+    file: 'images/model1/2_swath_unrolled.webp',
+    title: 'Figure 2 — Swath unrolled along track (0–121 km)',
+    sub: '8 m/px display · 3 consecutive strips (0–40, 40–81, 81–121 km) · Stretch 20–215',
+    caption: 'The same 2025-10-03 candidate-score swath rotated so track direction runs left to right across three consecutive segments (0–40 km, 40–81 km, 81–121 km) at 8 m/px display resolution with identical 20–215 colour stretch. Enables inspection of along-track continuity, edge effects near swath borders, and unobserved NoData dropouts across all 121 km. Proxy-label candidate score — not confirmed ice.',
+  },
+  {
+    id: 'hotspot',
+    file: 'images/model1/3_hotspot_detail.webp',
+    title: 'Figure 3 — Highest-density candidate zone (6 × 6 km crop)',
+    sub: '4 m/px native crop · 3 panels: Candidate score | Smoothed ~24 m display aid | Score distribution',
+    caption: 'Detailed 6 × 6 km crop at 4 m/px around the highest-density candidate area (-29.5 to -23.5 km X, 22.8 to 28.8 km Y). Left: native 4 m candidate score. Middle: ~24 m smoothed display stretch — a visualization aid only, NOT a new model output or higher-resolution measurement — overlaid with white "DOP-compatible zone edge" contours. Verification from isro-1.ipynb Cell 10: this GeoTIFF Band 2 flag encodes |NPD| < 0.13 (an amplitude-only NPD compatibility proxy, NOT measured Stokes DOP), and in the 2025-10-03 test scene PPR > 1.589 mathematically forces |NPD| > 0.227 (0.0% of proxy-positives satisfy it). Right: score distributions split by that flag. Proxy-label candidate score — not confirmed ice.',
+  },
+];
+
+function renderTiffFigures() {
+  const grid = document.getElementById('m1-fig-grid');
+  if (!grid) return;
+
+  const paintFigures = () => {
+    const view = mState.activeFigView;
+    const isAll = view === 'all';
+    grid.classList.toggle('is-all', isAll);
+    const items = isAll ? MODEL1_TIFF_FIGURES : MODEL1_TIFF_FIGURES.filter((f) => f.id === view);
+
+    grid.innerHTML = items.map((fig) => `
+      <figure class="m1-fig-card" style="margin:0">
+        <div>
+          <strong style="color:var(--color-moon);font-size:1.0625rem;display:block">${fig.title}</strong>
+          <div class="m1-fig-meta"><span>${fig.sub}</span></div>
+        </div>
+        <div class="m1-fig-frame">
+          <img src="${assetUrl(fig.file)}" alt="${fig.title} — Proxy-label candidate score, not confirmed ice" data-fig-id="${fig.id}" loading="lazy">
+        </div>
+        <figcaption style="color:var(--color-silver);font-size:0.875rem;line-height:1.55">
+          ${fig.caption}
+        </figcaption>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem">
+          <span style="color:var(--color-gold);font-size:0.8125rem;font-weight:600">Proxy-label candidate score — not confirmed ice.</span>
+          <button type="button" class="btn btn-sm m1-fig-zoom-btn" data-fig-id="${fig.id}">Inspect full size &rarr;</button>
+        </div>
+      </figure>
+    `).join('');
+
+    grid.querySelectorAll('img[data-fig-id], .m1-fig-zoom-btn').forEach((el) => {
+      el.addEventListener('click', () => {
+        const fig = MODEL1_TIFF_FIGURES.find((f) => f.id === el.dataset.figId);
+        if (!fig) return;
+        openLightbox({
+          src: assetUrl(fig.file),
+          title: fig.title,
+          sub: `${fig.sub} · Proxy-label candidate score — not confirmed ice`,
+          caption: fig.caption,
+          pixelated: false,
+        });
+      });
+    });
+  };
+
+  document.querySelectorAll('.m1-fig-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mState.activeFigView = btn.dataset.fig;
+      document.querySelectorAll('.m1-fig-tab').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      paintFigures();
+    });
+  });
+
+  paintFigures();
+}
+
+// ---------------------------------------------------------------------------
+// 5. Interactive Candidate Map (128 m binary grid + score distribution), Craters & Zones
+// ---------------------------------------------------------------------------
+
+function paintMapOffscreen() {
+  if (!mState.mapManifest || !mState.scoreGrid || !mState.rciGrid) return;
+  const W = mState.mapManifest.grid_w;
+  const H = mState.mapManifest.grid_h;
+  const off = mState.mapOffscreen;
+  off.width = W;
+  off.height = H;
+  const ctx = off.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const data = mState.mapLayer === 'score' ? mState.scoreGrid : mState.rciGrid;
+  const vmin = mState.mapLayer === 'score' ? 20 : 0;
+  const vmax = mState.mapLayer === 'score' ? 140 : 100;
+  const span = vmax - vmin;
+  const lut = colourRampRatio._lut;
+  const thrPct = mState.mapThresholdPct || 0;
+  const thrRaw = (thrPct / 100) * 254;
+
+  for (let i = 0; i < data.length; i++) {
+    const v = data[i];
+    const p = i * 4;
+    if (!Number.isFinite(v)) {
+      img.data[p + 3] = 0;
+      continue;
+    }
+    const sc = mState.scoreGrid[i];
+    if (thrPct > 0 && Number.isFinite(sc) && sc >= thrRaw) {
+      // Gold highlight for cells exceeding demo threshold
+      img.data[p] = 212;
+      img.data[p + 1] = 180;
+      img.data[p + 2] = 98;
+      img.data[p + 3] = 255;
+      continue;
+    }
+    const t = Math.max(0, Math.min(1, (v - vmin) / span));
+    const li = Math.round(t * 255) * 4;
+    img.data[p] = lut[li];
+    img.data[p + 1] = lut[li + 1];
+    img.data[p + 2] = lut[li + 2];
+    img.data[p + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function fitCandidateMapView() {
+  const cvs = document.getElementById('m1-map-canvas');
+  const stage = document.getElementById('m1-map-stage');
+  if (!cvs || !stage || !mState.mapManifest) return;
+  const vw = stage.clientWidth || 640;
+  const vh = stage.clientHeight || 460;
+  if (cvs.width !== vw || cvs.height !== vh) {
+    cvs.width = vw;
+    cvs.height = vh;
+  }
+  const b = mState.mapValidBounds || {
+    minCol: 0,
+    minRow: 0,
+    boxWidth: mState.mapManifest.grid_w,
+    boxHeight: mState.mapManifest.grid_h,
+  };
+  const scale = Math.min((vw * 0.92) / b.boxWidth, (vh * 0.92) / b.boxHeight);
+  const cx = b.minCol + b.boxWidth / 2;
+  const cy = b.minRow + b.boxHeight / 2;
+  mState.mapView.scale = scale;
+  mState.mapView.tx = vw / 2 - cx * scale;
+  mState.mapView.ty = vh / 2 - cy * scale;
+}
+
+function redrawCandidateMap() {
+  const cvs = document.getElementById('m1-map-canvas');
+  const stage = document.getElementById('m1-map-stage');
+  if (!cvs || !stage || !mState.mapManifest) return;
+  const vw = stage.clientWidth || 640;
+  const vh = stage.clientHeight || 460;
+  if (cvs.width !== vw || cvs.height !== vh) {
+    cvs.width = vw;
+    cvs.height = vh;
+  }
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = '#0c1422';
+  ctx.fillRect(0, 0, vw, vh);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(mState.mapView.tx, mState.mapView.ty);
+  ctx.scale(mState.mapView.scale, mState.mapView.scale);
+  ctx.drawImage(mState.mapOffscreen, 0, 0);
+  ctx.restore();
+
+  // Update scale bar
+  const barEl = document.getElementById('m1-map-scale-bar');
+  const lblEl = document.getElementById('m1-map-scale-label');
+  if (barEl && lblEl) {
+    const cellM = mState.mapManifest.cell_m || 128;
+    const pxPerM = mState.mapView.scale / cellM;
+    const rawM = 90 / Math.max(pxPerM, 1e-6);
+    const opts = [1, 2, 5, 10, 20, 25, 50];
+    let bestKm = 20;
+    for (const k of opts) {
+      if (k * 1000 >= rawM * 0.6) { bestKm = k; break; }
+    }
+    barEl.style.width = `${Math.max(24, Math.min(180, Math.round(bestKm * 1000 * pxPerM)))}px`;
+    lblEl.textContent = `${bestKm} km`;
+  }
+}
+
+function drawScoreDistributionChart() {
+  const cvs = document.getElementById('m1-cvs-scoredist');
+  const noteEl = document.getElementById('m1-scoredist-note');
+  if (!cvs || !mState.scoreGrid) return;
+
+  const valid = [];
+  for (let i = 0; i < mState.scoreGrid.length; i++) {
+    if (Number.isFinite(mState.scoreGrid[i])) valid.push(mState.scoreGrid[i]);
+  }
+  if (!valid.length) return;
+
+  // 25 bins from 0..255 (~0..100%)
+  const bins = 25;
+  const counts = new Array(bins).fill(0);
+  let sum = 0;
+  let ge20Count = 0;
+  let minV = 255;
+  let maxV = 0;
+  for (const v of valid) {
+    sum += v;
+    if (v >= 51) ge20Count++;
+    if (v < minV) minV = v;
+    if (v > maxV) maxV = v;
+    const b = Math.min(bins - 1, Math.floor((v / 254) * bins));
+    counts[b]++;
+  }
+  const meanPct = (sum / valid.length / 254) * 100;
+  const ge20Pct128 = (ge20Count / valid.length) * 100;
+
+  if (noteEl) {
+    noteEl.textContent = `128 m cell-averaged distribution (n = ${valid.length.toLocaleString()} valid cells): min ${Math.round(minV)} (${(minV / 254 * 100).toFixed(1)}%), mean ${(sum / valid.length).toFixed(1)} (${meanPct.toFixed(2)}%), max ${Math.round(maxV)} (${(maxV / 254 * 100).toFixed(1)}%). Block-averaging compresses extremes so ${ge20Pct128.toFixed(1)}% of 128 m cells exceed 20%, vs 69.61% at native 4 m TIFF resolution (max 96.85%).`;
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = cvs.clientWidth || 560;
+  const cssH = 220;
+  cvs.width = cssW * dpr;
+  cvs.height = cssH * dpr;
+  const ctx = cvs.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0c1422';
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const pad = { top: 16, right: 20, bottom: 38, left: 52 };
+  const pW = cssW - pad.left - pad.right;
+  const pH = cssH - pad.top - pad.bottom;
+  const maxC = Math.max(...counts, 1);
+
+  ctx.strokeStyle = 'rgba(85,103,125,0.3)';
+  ctx.fillStyle = '#b9bec4';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const val = Math.round((maxC * (4 - i)) / 4);
+    const y = pad.top + (pH * i) / 4;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(pad.left + pW, y);
+    ctx.stroke();
+    ctx.fillText(val.toLocaleString(), pad.left - 6, y + 4);
+  }
+
+  const bw = pW / bins;
+  counts.forEach((c, b) => {
+    const pctStart = (b / bins) * 100;
+    const h = (c / maxC) * (pH - 2);
+    ctx.fillStyle = pctStart >= 20 ? 'rgba(183, 156, 98, 0.85)' : 'rgba(85, 103, 125, 0.65)';
+    ctx.fillRect(pad.left + b * bw + 1, pad.top + pH - h, Math.max(bw - 2, 1), h);
+  });
+
+  // 20% threshold vertical line
+  const x20 = pad.left + 0.2 * pW;
+  ctx.strokeStyle = '#b79c62';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(x20, pad.top);
+  ctx.lineTo(x20, pad.top + pH);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Mean line
+  const xMean = pad.left + (meanPct / 100) * pW;
+  ctx.strokeStyle = '#d3dfe3';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(xMean, pad.top);
+  ctx.lineTo(xMean, pad.top + pH);
+  ctx.stroke();
+
+  ctx.fillStyle = '#b9bec4';
+  ctx.textAlign = 'center';
+  for (let p = 0; p <= 100; p += 20) {
+    ctx.fillText(`${p}%`, pad.left + (p / 100) * pW, pad.top + pH + 15);
+  }
+  ctx.fillStyle = '#8d98a5';
+  ctx.fillText('Candidate score (% of 254 scale) — Proxy-label candidate score, not confirmed ice', pad.left + pW / 2, cssH - 6);
+
+  const tip = getChartTooltip();
+  cvs.onmousemove = (e) => {
+    const rect = cvs.getBoundingClientRect();
+    const b = Math.floor(((e.clientX - rect.left - pad.left) / pW) * bins);
+    if (b < 0 || b >= bins) { tip.hidden = true; return; }
+    const lo = Math.round((b / bins) * 100);
+    const hi = Math.round(((b + 1) / bins) * 100);
+    positionTooltip(tip, e.clientX, e.clientY,
+      `<div class="tooltip-title">Score bin ${lo}%–${hi}% (raw ${Math.round(lo * 2.54)}–${Math.round(hi * 2.54)})</div>
+       <div class="tooltip-row"><span class="tooltip-key">128 m cells</span><span class="tooltip-val">${counts[b].toLocaleString()}</span></div>
+       <div class="tooltip-row"><span class="tooltip-key">Share of valid</span><span class="tooltip-val">${((counts[b] / valid.length) * 100).toFixed(2)}%</span></div>`
+    );
+  };
+  cvs.onmouseleave = () => { tip.hidden = true; };
+}
 
 async function initCandidateMapPreview() {
   const cvs = document.getElementById('m1-map-canvas');
@@ -615,53 +1223,84 @@ async function initCandidateMapPreview() {
     ]);
     mState.scoreGrid = scoreGrid;
     mState.rciGrid = rciGrid;
+    mState.mapValidBounds = computeValidBounds(scoreGrid, mState.mapManifest.grid_w, mState.mapManifest.grid_h);
 
-    const drawMap = () => {
-      const W = mState.mapManifest.grid_w;
-      const H = mState.mapManifest.grid_h;
-      cvs.width = W;
-      cvs.height = H;
-      const ctx = cvs.getContext('2d');
-      const img = ctx.createImageData(W, H);
-      const data = mState.mapLayer === 'score' ? mState.scoreGrid : mState.rciGrid;
-      const vmin = mState.mapLayer === 'score' ? 58 : 0;
-      const vmax = mState.mapLayer === 'score' ? 111 : 100;
-      const span = vmax - vmin;
-      const lut = colourRampRatio._lut;
-
-      for (let i = 0; i < data.length; i++) {
-        const v = data[i];
-        const p = i * 4;
-        if (!Number.isFinite(v)) {
-          img.data[p + 3] = 0;
-          continue;
-        }
-        const t = Math.max(0, Math.min(1, (v - vmin) / span));
-        const li = Math.round(t * 255) * 4;
-        img.data[p] = lut[li];
-        img.data[p + 1] = lut[li + 1];
-        img.data[p + 2] = lut[li + 2];
-        img.data[p + 3] = 255;
-      }
-      ctx.putImageData(img, 0, 0);
-    };
-
-    drawMap();
+    paintMapOffscreen();
+    fitCandidateMapView();
+    redrawCandidateMap();
+    drawScoreDistributionChart();
     loading.hidden = true;
 
     document.querySelectorAll('.m1-map-layer-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.m1-map-layer-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
         mState.mapLayer = btn.dataset.layer;
-        drawMap();
+        paintMapOffscreen();
+        redrawCandidateMap();
       });
     });
 
+    const thrSlider = document.getElementById('m1-map-thr');
+    const thrVal = document.getElementById('m1-map-thr-val');
+    if (thrSlider && thrVal) {
+      thrSlider.addEventListener('input', () => {
+        mState.mapThresholdPct = parseInt(thrSlider.value, 10) || 0;
+        thrVal.textContent = mState.mapThresholdPct > 0 ? `${mState.mapThresholdPct}%` : 'Off';
+        paintMapOffscreen();
+        redrawCandidateMap();
+      });
+    }
+
+    const zoomBy = (factor) => {
+      const vw = cvs.width || 640;
+      const vh = cvs.height || 460;
+      const nextScale = Math.max(0.4, Math.min(25, mState.mapView.scale * factor));
+      const cx = (vw / 2 - mState.mapView.tx) / mState.mapView.scale;
+      const cy = (vh / 2 - mState.mapView.ty) / mState.mapView.scale;
+      mState.mapView.scale = nextScale;
+      mState.mapView.tx = vw / 2 - cx * nextScale;
+      mState.mapView.ty = vh / 2 - cy * nextScale;
+      redrawCandidateMap();
+    };
+    document.getElementById('m1-map-zoom-in')?.addEventListener('click', () => zoomBy(1.35));
+    document.getElementById('m1-map-zoom-out')?.addEventListener('click', () => zoomBy(1 / 1.35));
+    document.getElementById('m1-map-fit')?.addEventListener('click', () => {
+      fitCandidateMapView();
+      redrawCandidateMap();
+    });
+
+    cvs.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = cvs.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+      const nextScale = Math.max(0.4, Math.min(25, mState.mapView.scale * factor));
+      const gx = (mx - mState.mapView.tx) / mState.mapView.scale;
+      const gy = (my - mState.mapView.ty) / mState.mapView.scale;
+      mState.mapView.scale = nextScale;
+      mState.mapView.tx = mx - gx * nextScale;
+      mState.mapView.ty = my - gy * nextScale;
+      redrawCandidateMap();
+    }, { passive: false });
+
+    cvs.addEventListener('mousedown', (e) => {
+      mState.mapDrag = { active: true, startX: e.clientX, startY: e.clientY, origTx: mState.mapView.tx, origTy: mState.mapView.ty };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mState.mapDrag.active) return;
+      mState.mapView.tx = mState.mapDrag.origTx + (e.clientX - mState.mapDrag.startX);
+      mState.mapView.ty = mState.mapDrag.origTy + (e.clientY - mState.mapDrag.startY);
+      redrawCandidateMap();
+    });
+    window.addEventListener('mouseup', () => { mState.mapDrag.active = false; });
+
     const testSceneObj = { id: TEST_SCENE_ID, georef_ok: true };
     cvs.addEventListener('mousemove', (e) => {
+      if (mState.mapDrag.active) return;
       const rect = cvs.getBoundingClientRect();
-      const col = Math.floor(((e.clientX - rect.left) / rect.width) * mState.mapManifest.grid_w);
-      const row = Math.floor(((e.clientY - rect.top) / rect.height) * mState.mapManifest.grid_h);
+      const col = Math.floor((e.clientX - rect.left - mState.mapView.tx) / mState.mapView.scale);
+      const row = Math.floor((e.clientY - rect.top - mState.mapView.ty) / mState.mapView.scale);
       if (col < 0 || col >= mState.mapManifest.grid_w || row < 0 || row >= mState.mapManifest.grid_h) return;
       const idx = row * mState.mapManifest.grid_w + col;
       const { x, y } = cellToMetres(row, col, mState.mapManifest);
@@ -671,8 +1310,15 @@ async function initCandidateMapPreview() {
       document.getElementById('m1-rd-cell').textContent = `${col}, ${row}`;
       document.getElementById('m1-rd-xy').textContent = `${Math.round(x)} m, ${Math.round(y)} m`;
       document.getElementById('m1-rd-latlon').textContent = ll ? `${ll.lat.toFixed(4)}°, ${ll.lon.toFixed(3)}°` : '—';
-      document.getElementById('m1-rd-score').textContent = Number.isFinite(sc) ? sc.toFixed(0) : 'No data';
-      document.getElementById('m1-rd-rci').textContent = Number.isFinite(rci) ? `${rci.toFixed(0)}%` : 'No data';
+      document.getElementById('m1-rd-score').textContent = Number.isFinite(sc)
+        ? `${sc.toFixed(0)} / 254 (${((sc / 254) * 100).toFixed(1)}%)`
+        : 'NoData (255)';
+      document.getElementById('m1-rd-rci').textContent = Number.isFinite(rci) ? `${rci.toFixed(0)}%` : 'NoData';
+    });
+
+    window.addEventListener('resize', () => {
+      fitCandidateMapView();
+      redrawCandidateMap();
     });
   } catch (err) {
     loading.hidden = true;
@@ -703,85 +1349,90 @@ function renderCandidateSummaryAndCraters() {
     )
     .join('');
 
-  // Render Shackleton centre + 12 Unordered Candidate Zones with 4m crops
-  const cropsByName = {};
-  (mState.imagesIndex.crops || []).forEach((c) => {
-    cropsByName[c.name] = c;
-  });
-
-  const zonesList = mState.reality.zones_v1 || [];
-  const cards = [];
-
-  // 1) Shackleton centre reference crop
-  const shack = cropsByName['shackleton_centre'];
-  if (shack) {
-    cards.push(buildCropCardHtml({
-      title: 'Shackleton crater floor reference',
-      tag: 'No enrichment found',
-      tagCls: 'badge-status-muted',
-      meta: `Approx Lat: ${shack.lat_deg.toFixed(3)}°, Lon: ${shack.lon_deg.toFixed(3)}° · Pixel pos. rate: ${(shack.pixel_positive_rate * 100).toFixed(1)}% · Valid: ${(shack.valid_fraction * 100).toFixed(1)}%`,
-      crop: shack,
-    }));
-  }
-
-  // 2) 12 Unordered Candidate Zones (plateau 43.2-43.5%)
-  zonesList.forEach((z) => {
-    const crop = cropsByName[`zone_${z.region}`];
-    cards.push(buildCropCardHtml({
-      title: `Candidate region ${z.region}`,
-      tag: `${z.candidate_score_pct}% plateau score`,
-      tagCls: 'badge-status-pass',
-      meta: `Area: ${z.area_km2} km² · Near ${z.nearest_known_crater} (${z.dist_to_centre_km} km, ${z.inside_rim ? 'inside rim' : 'exterior'}) · Approx ${z.lat_deg.toFixed(3)}°, ${z.lon_deg.toFixed(3)}°${crop ? ` · Crop valid: ${(crop.valid_fraction * 100).toFixed(1)}%` : ''}`,
-      crop,
-    }));
-  });
-
-  const zonesGrid = document.getElementById('m1-zones-grid');
-  zonesGrid.innerHTML = cards.join('');
-
-  // Recolour any PPR crop canvases via luminance -> colourRampRatio (no forbidden magma colormap!)
-  zonesGrid.querySelectorAll('canvas[data-ppr-src]').forEach((cvs) => {
-    const src = cvs.dataset.pprSrc;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = src;
-    img.onload = () => {
-      cvs.width = 256;
-      cvs.height = 256;
-      const ctx = cvs.getContext('2d');
-      ctx.drawImage(img, 0, 0, 256, 256);
-      const id = ctx.getImageData(0, 0, 256, 256);
-      const px = id.data;
-      const lut = colourRampRatio._lut;
-      for (let i = 0; i < px.length; i += 4) {
-        if (px[i + 3] === 0) continue;
-        const lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
-        const li = Math.round(lum * 255) * 4;
-        px[i] = lut[li];
-        px[i + 1] = lut[li + 1];
-        px[i + 2] = lut[li + 2];
-      }
-      ctx.putImageData(id, 0, 0);
-    };
-  });
-
-  // Wire Lightbox click for crops
-  const modal = document.getElementById('m1-lightbox');
-  const modalImg = document.getElementById('m1-lb-img');
-  const modalTitle = document.getElementById('m1-lb-title');
-  zonesGrid.querySelectorAll('img[data-lb-title]').forEach((imgEl) => {
-    imgEl.addEventListener('click', () => {
-      modalImg.src = imgEl.src;
-      modalTitle.textContent = imgEl.dataset.lbTitle;
-      modal.hidden = false;
+  const renderFilteredZones = () => {
+    const filterMode = document.getElementById('m1-zone-filter')?.value || 'all';
+    const sortMode = document.getElementById('m1-zone-sort')?.value || 'default';
+    const cropsByName = {};
+    (mState.imagesIndex.crops || []).forEach((c) => {
+      cropsByName[c.name] = c;
     });
-  });
-  document.getElementById('m1-lb-close').addEventListener('click', () => {
-    modal.hidden = true;
-  });
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) modal.hidden = true;
-  });
+
+    const cards = [];
+    const shack = cropsByName['shackleton_centre'];
+    if (shack && (filterMode === 'all' || filterMode === 'shackleton' || filterMode === 'inside')) {
+      cards.push(buildCropCardHtml({
+        title: 'Shackleton crater floor reference',
+        tag: 'No enrichment found',
+        tagCls: 'badge-status-muted',
+        meta: `Approx Lat: ${shack.lat_deg.toFixed(3)}°, Lon: ${shack.lon_deg.toFixed(3)}° · Pixel pos. rate: ${(shack.pixel_positive_rate * 100).toFixed(1)}% · Valid: ${(shack.valid_fraction * 100).toFixed(1)}%`,
+        crop: shack,
+      }));
+    }
+
+    let zonesList = [...(mState.reality.zones_v1 || [])];
+    if (filterMode === 'shackleton') zonesList = zonesList.filter((z) => z.nearest_known_crater === 'Shackleton');
+    else if (filterMode === 'degerlache') zonesList = zonesList.filter((z) => z.nearest_known_crater === 'de Gerlache');
+    else if (filterMode === 'inside') zonesList = zonesList.filter((z) => z.inside_rim);
+    else if (filterMode === 'exterior') zonesList = zonesList.filter((z) => !z.inside_rim);
+
+    if (sortMode === 'area_desc') zonesList.sort((a, b) => b.area_km2 - a.area_km2);
+    else if (sortMode === 'dist_asc') zonesList.sort((a, b) => a.dist_to_centre_km - b.dist_to_centre_km);
+
+    zonesList.forEach((z) => {
+      const crop = cropsByName[`zone_${z.region}`];
+      cards.push(buildCropCardHtml({
+        title: `Candidate region ${z.region}`,
+        tag: `${z.candidate_score_pct}% plateau score`,
+        tagCls: 'badge-status-pass',
+        meta: `Area: ${z.area_km2} km² · Near ${z.nearest_known_crater} (${z.dist_to_centre_km} km, ${z.inside_rim ? 'inside rim' : 'exterior'}) · Approx ${z.lat_deg.toFixed(3)}°, ${z.lon_deg.toFixed(3)}°${crop ? ` · Crop valid: ${(crop.valid_fraction * 100).toFixed(1)}%` : ''}`,
+        crop,
+      }));
+    });
+
+    const zonesGrid = document.getElementById('m1-zones-grid');
+    zonesGrid.innerHTML = cards.join('');
+
+    zonesGrid.querySelectorAll('canvas[data-ppr-src]').forEach((cvs) => {
+      const src = cvs.dataset.pprSrc;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = src;
+      img.onload = () => {
+        cvs.width = 256;
+        cvs.height = 256;
+        const ctx = cvs.getContext('2d');
+        ctx.drawImage(img, 0, 0, 256, 256);
+        const id = ctx.getImageData(0, 0, 256, 256);
+        const px = id.data;
+        const lut = colourRampRatio._lut;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] === 0) continue;
+          const lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+          const li = Math.round(lum * 255) * 4;
+          px[i] = lut[li];
+          px[i + 1] = lut[li + 1];
+          px[i + 2] = lut[li + 2];
+        }
+        ctx.putImageData(id, 0, 0);
+      };
+    });
+
+    zonesGrid.querySelectorAll('img[data-lb-title]').forEach((imgEl) => {
+      imgEl.addEventListener('click', () => {
+        openLightbox({
+          src: imgEl.src,
+          title: imgEl.dataset.lbTitle,
+          sub: '4 m/px radar crop · Proxy-label candidate zone — not confirmed ice',
+          caption: '512 × 512 px native 4 m crop around candidate zone.',
+          pixelated: true,
+        });
+      });
+    });
+  };
+
+  document.getElementById('m1-zone-filter')?.addEventListener('change', renderFilteredZones);
+  document.getElementById('m1-zone-sort')?.addEventListener('change', renderFilteredZones);
+  renderFilteredZones();
 }
 
 function buildCropCardHtml({ title, tag, tagCls, meta, crop }) {
@@ -990,6 +1641,8 @@ async function boot() {
     renderExperiments();
     renderResultsExtra();
     renderRealityChecks();
+    wireLightboxControls();
+    renderTiffFigures();
     renderCandidateSummaryAndCraters();
     initCandidateMapPreview();
     renderLimitationsAndDownloads();

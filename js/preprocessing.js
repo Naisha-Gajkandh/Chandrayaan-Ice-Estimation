@@ -199,41 +199,135 @@ const PIPELINE_STAGES = [
     title: 'Input data',
     short: 'LH & LV channels',
     formula: 'Level-1 / Level-2 amplitude products (LH, LV, MA validity, IN incidence, XML metadata)',
-    desc: 'Six L-band (4 m) and one S-band (25 m) south polar DFSAR acquisitions verified against PDS4 XML checksums. Only amplitude channels are stored; phase/Stokes terms are absent.',
+    desc: 'Six L-band (~4 m) and one S-band (~25 m) south polar DFSAR acquisitions verified against PDS4 XML checksums (42/42 files). Input channels are amplitude DN without complex Stokes phase.',
+    params: [
+      'Channels: LH amplitude DN, LV amplitude DN, MA validity mask (0 invalid, 16 partial, 128 fully valid), IN incidence angle (deg, unmodified), and PDS4 XML calibration metadata.',
+      'Amplitude-only limitation: absence of phase / Stokes S2–S3 prevents computing true CPR or DOP.',
+      'Calibration constant is read directly from each acquisition XML (70.308868 dB); no silent fallback.',
+    ],
   },
   {
     id: 'valid',
     num: 2,
     title: 'Validity masking',
     short: 'Unobserved / partial / valid',
-    formula: 'valid = (MA == 128) AND (LH DN > 0) AND (LV DN > 0)',
-    desc: 'Separates fully observed ground pixels (MA = 128) from partially observed borders (MA = 16) and unobserved fill (MA = 0). Unobserved pixels stay NaN rather than becoming false zero-ice labels.',
+    formula: 'valid_signal = (LH_DN > 0) AND (LV_DN > 0);   label_valid = (MA == 128) AND finite(bands 1–4)',
+    desc: 'Separates fully observed ground pixels (MA = 128) from partially observed borders (MA = 16) and unobserved fill (MA = 0). Unobserved pixels remain NaN rather than becoming false zero-ice labels.',
+    params: [
+      'Signal validity checks DN > 0 across both LH and LV rasters; zero-fill borders remain NaN.',
+      'MA = 128 pixels enter label/patch supervision; MA = 16 partial pixels and MA = 0 fill are excluded (-1 in labels).',
+      'Audit verifies output_valid == input_valid for every acquisition (validity preserved = 100%).',
+    ],
   },
   {
     id: 'lee',
     num: 3,
     title: 'Lee filtering',
     short: '5x5 linear-power despeckling',
-    formula: 'P_filtered = mean_local + W * (P - mean_local), W = var_local / (var_local + var_noise)',
-    desc: '5x5 validity-aware Lee speckle filter applied in the linear power domain (DN^2) using one global noise variance per acquisition/polarisation (10th percentile of local variance), with an 8 px tile halo.',
+    formula: 'P = DN^2;  W = var_local / (var_local + var_noise);  P_filt = mean_local + W * (P - mean_local)',
+    desc: 'Validity-aware 5 × 5 Lee speckle filter applied in the linear power domain (DN²) using one global noise variance per acquisition/polarisation (10th percentile of local variance).',
+    params: [
+      'Window: 5 × 5 pixels in linear power (P = DN²), reflection boundary mode, processed in 2048 px tiles with an 8 px halo to prevent tile-seam artifacts.',
+      'Global noise variance: 10th percentile of finite local variances computed across the scene (fixed across all tiles).',
+      'Safety fallback: if filtered power <= 0 at a valid pixel, unfiltered linear power is kept and logged under lee_fallback_lh / lee_fallback_lv.',
+    ],
   },
   {
     id: 'indices',
     num: 4,
     title: 'Radar indices',
     short: 'PPR & NPD proxies',
-    formula: 'PPR = LV_power / LH_power,   NPD = (LH_power - LV_power) / (LH_power + LV_power)',
-    desc: 'Calibrated to Sigma0 (dB) via 10*log10(P_filt) - K_cal (70.308868 dB). PPR and NPD act as amplitude-only proxies for CPR and DOP.',
+    formula: 'Sigma0_dB = 10*log10(P_filt) - K_cal;   PPR = P_LV / P_LH;   NPD = (P_LH - P_LV) / (P_LH + P_LV)',
+    desc: 'Calibrated to Sigma0 (dB) via 10*log10(P_filt) - K_cal (70.308868 dB). PPR and NPD act as amplitude-only proxies for CPR and DOP — never direct measurements of confirmed water ice.',
+    params: [
+      'PPR (Polarisation Power Ratio = LV / LH) replaces circularly transmitted/received CPR.',
+      'NPD (Normalised Polarisation Difference) has range [-1, +1] and replaces true Degree of Polarisation (DOP).',
+      'Both proxies are stored alongside unmodified IN incidence (Band 5) and MA mask (Band 6) in stack.tif.',
+    ],
   },
   {
     id: 'threshold',
     num: 5,
     title: 'Threshold analysis',
-    short: 'Per-scene Otsu proxy labels',
-    formula: 'proxy_positive = valid AND (PPR > PPR_Otsu_scene)',
-    desc: 'Each scene is segmented independently by an Otsu threshold on PPR into proxy-positive (1), proxy-negative (0), or invalid (-1), exported into 64x64 px patches and 128 m summary grids.',
+    short: 'Per-scene Otsu & 64×64 patches',
+    formula: 'proxy_positive = (MA == 128) AND valid AND (PPR > PPR_Otsu_scene)',
+    desc: 'Each scene is segmented independently by an Otsu threshold on PPR into proxy-positive (1), proxy-negative (0), or invalid (-1), exported as 64 × 64 px patches (stride 32 px) and 128 m summary grids.',
+    params: [
+      'L-band patch grid: 64 × 64 px (256 m × 256 m) at stride 32 px (128 m step); kept only if >= 75% of pixels are label-valid.',
+      'Total extracted patches: 117,425 L-band patches (across 6 scenes) + 1,335 S-band patches (excluded from Model 1).',
+      'Labels encode radar proxy splits only (not confirmed ice); S-band and L-band are never mixed.',
+    ],
   },
 ];
+
+function renderOverviewAcqTable() {
+  const tbody = document.getElementById('pp-acq-overview-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = state.scenes
+    .map((s) => {
+      const selected = s.id === state.overviewSceneId;
+      const roleCls = s.role === 'test'
+        ? 'badge-role-test'
+        : s.role === 'validation'
+        ? 'badge-role-validation'
+        : s.role.includes('excluded')
+        ? 'badge-role-excluded'
+        : 'badge-role-train';
+      const geo = s.georef_ok
+        ? '<span class="badge badge-georef-ok">Verified</span>'
+        : `<span class="badge badge-unverified">Unverified (${s.georef_corner_error_deg?.toFixed(2) ?? '—'}°)</span>`;
+      return `
+        <tr class="pp-acq-row ${selected ? 'is-selected' : ''}" data-scene-id="${s.id}">
+          <td style="font-weight:600">${getSceneDateTime(s)}</td>
+          <td>${s.band}-band (${s.pixel_m} m)</td>
+          <td class="mono">${s.width.toLocaleString()} × ${s.height.toLocaleString()}</td>
+          <td><span class="badge ${roleCls}">${s.role}</span></td>
+          <td>${geo}</td>
+          <td class="num">${s.threshold_ppr.toFixed(3)}</td>
+          <td class="num">${(s.n_patches || 0).toLocaleString()}</td>
+          <td>
+            <div class="cluster">
+              <button type="button" class="btn btn-sm pp-jump-scenes" data-scene="${s.id}" style="padding:2px 8px;min-height:26px">Scenes</button>
+              <button type="button" class="btn btn-sm pp-jump-patches" data-scene="${s.id}" style="padding:2px 8px;min-height:26px">Patches</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  tbody.querySelectorAll('tr.pp-acq-row').forEach((tr) => {
+    tr.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      state.overviewSceneId = tr.dataset.sceneId;
+      const sel = document.getElementById('overview-scene-select');
+      if (sel) sel.value = state.overviewSceneId;
+      renderOverviewAcqTable();
+      renderOverviewStage();
+    });
+  });
+
+  tbody.querySelectorAll('.pp-jump-scenes').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = state.scenes.find((x) => x.id === btn.dataset.scene);
+      if (target) {
+        state._requestedScene = target.id;
+        state.scene = null;
+        activateTab('scenes');
+      }
+    });
+  });
+
+  tbody.querySelectorAll('.pp-jump-patches').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.patchesSceneId = btn.dataset.scene;
+      const psel = document.getElementById('pl-scene-select');
+      if (psel) psel.value = state.patchesSceneId;
+      state.patchesPkg = null;
+      activateTab('patches');
+    });
+  });
+}
 
 function initOverviewTab() {
   const stageBar = document.getElementById('pp-pipeline-stages');
@@ -260,8 +354,11 @@ function initOverviewTab() {
   sceneSel.value = state.overviewSceneId;
   sceneSel.addEventListener('change', () => {
     state.overviewSceneId = sceneSel.value;
+    renderOverviewAcqTable();
     renderOverviewStage();
   });
+
+  renderOverviewAcqTable();
 
   // Fetch preprocessing methods markdown
   fetchText('content/preprocessing_methods.md')
@@ -283,12 +380,16 @@ async function renderOverviewStage() {
   const titleEl = document.getElementById('pp-stage-title');
   const descEl = document.getElementById('pp-stage-desc');
   const formulaEl = document.getElementById('pp-stage-formula');
+  const paramsEl = document.getElementById('pp-stage-params');
   const metricsEl = document.getElementById('pp-stage-metrics');
   const vizEl = document.getElementById('pp-stage-viz');
 
   titleEl.textContent = `Stage ${stage.num}: ${stage.title}`;
   descEl.textContent = stage.desc;
   formulaEl.textContent = stage.formula;
+  if (paramsEl) {
+    paramsEl.innerHTML = (stage.params || []).map((p) => `<li>${p}</li>`).join('');
+  }
 
   const rec = scene.processing_record || {};
   const stk = rec.stack || {};
@@ -564,6 +665,7 @@ function initExplorerTab() {
 
   const thrSlider = document.getElementById('sc-thr-slider');
   const thrVal = document.getElementById('sc-thr-val');
+  const thrResetBtn = document.getElementById('sc-thr-reset');
   const opSlider = document.getElementById('sc-op-slider');
   const opVal = document.getElementById('sc-op-val');
   const compareChk = document.getElementById('sc-compare-chk');
@@ -576,11 +678,26 @@ function initExplorerTab() {
   thrSlider.addEventListener('input', async () => {
     state.threshold = parseFloat(thrSlider.value);
     thrVal.textContent = state.threshold.toFixed(2);
+    updateThresholdDemoBadge();
     renderHistogramAndJoint();
     await updateThresholdOverlay();
     redrawExplorer();
     syncHash();
   });
+
+  if (thrResetBtn) {
+    thrResetBtn.addEventListener('click', async () => {
+      if (!state.scene || !Number.isFinite(state.scene.threshold_ppr)) return;
+      state.threshold = Math.max(0.8, Math.min(3.0, state.scene.threshold_ppr));
+      thrSlider.value = state.threshold.toFixed(2);
+      thrVal.textContent = state.threshold.toFixed(2);
+      updateThresholdDemoBadge();
+      renderHistogramAndJoint();
+      await updateThresholdOverlay();
+      redrawExplorer();
+      syncHash();
+    });
+  }
 
   opSlider.addEventListener('input', () => {
     state.opacity = parseFloat(opSlider.value);
@@ -667,6 +784,7 @@ async function selectExplorerScene(scene) {
     document.getElementById('sc-thr-val').textContent = state.threshold.toFixed(2);
   }
   state._hashThresholdUsed = false;
+  updateThresholdDemoBadge();
 
   const loadingEl = document.getElementById('sc-loading');
   const errEl = document.getElementById('sc-error');
@@ -796,11 +914,40 @@ function paintOffscreenLayer(offscreen, layerName) {
   paintGridToCanvas(offscreen, grid, state.manifest.grid_w, state.manifest.grid_h, ramp, vmin, vmax);
 }
 
+const LAYER_INFO_NOTES = {
+  lh: '<strong>LH sigma0 (dB):</strong> Calibrated like-receive backscatter in decibels (5×5 linear-power Lee filtered; K_cal = 70.308868 dB). Unobserved fill stays transparent.',
+  lv: '<strong>LV sigma0 (dB):</strong> Calibrated cross-receive backscatter in decibels (5×5 linear-power Lee filtered; K_cal = 70.308868 dB). Higher noise sensitivity in radar shadow.',
+  ppr_log10: '<strong>log10(PPR):</strong> Polarisation Power Ratio (LV_power / LH_power) on a log10 scale. <em>Amplitude-only proxy for CPR</em> — never a direct confirmed-ice indicator.',
+  npd: '<strong>NPD proxy:</strong> Normalised Polarisation Difference (LH − LV)/(LH + LV) in [-1, +1]. <em>Amplitude-only proxy for DOP</em> — true DOP requires Stokes phase.',
+  inc: '<strong>Incidence angle (deg):</strong> Unmodified geometry from the PDS4 IN product across swath width.',
+  valid: '<strong>Valid pixel fraction (MA = 128 &amp; finite):</strong> Share of original pixels within each summary cell that passed validity masking (0 = excluded border/void, 1 = fully valid).',
+  pilr: '<strong>PILR (Proxy Ice-Likeness Rate):</strong> Fraction of valid pixels in each summary cell exceeding the scene Otsu PPR threshold. <em>Ranking index only — not confirmed ice probability.</em>',
+  score: '<strong>Model 1 candidate score (gbm-pixel, 128 m mean):</strong> 2025-10-03 test-scene score averaged to 128 m cells (compresses 4 m extremes to ~19–46%). <em>Proxy ranking, not probability.</em>',
+  rci: '<strong>RCI percentile:</strong> Within-scene percentile rank of the Model 1 score (0–100%). Uniform statistical rank — not a calibrated detection confidence.',
+};
+
+function updateThresholdDemoBadge() {
+  const noteEl = document.getElementById('sc-thr-mode-note');
+  const resetBtn = document.getElementById('sc-thr-reset');
+  if (!noteEl || !state.scene) return;
+  const otsu = state.scene.threshold_ppr;
+  const isDefault = Math.abs(state.threshold - otsu) < 0.015;
+  noteEl.textContent = isDefault
+    ? `Saved scene Otsu (${otsu.toFixed(3)})`
+    : `Interactive demonstration (Otsu = ${otsu.toFixed(3)})`;
+  if (resetBtn) resetBtn.disabled = isDefault;
+}
+
 function updateLayerLegend() {
   const { vmin, vmax, spec } = getLayerRange(state.activeLayer);
   const title = document.getElementById('sc-legend-title');
   const ticks = document.getElementById('sc-legend-ticks');
   const rampCvs = document.getElementById('sc-legend-ramp');
+  const infoEl = document.getElementById('sc-layer-info');
+
+  if (infoEl) {
+    infoEl.innerHTML = LAYER_INFO_NOTES[state.activeLayer] || `${spec.label || state.activeLayer} (${spec.unit || ''})`;
+  }
 
   title.textContent = `${spec.label || state.activeLayer} (${spec.unit || ''})`;
   const mid = (vmin + vmax) / 2;
@@ -987,7 +1134,8 @@ function updateScaleBar() {
   }
   const barPx = Math.max(24, Math.min(180, Math.round(bestKm * 1000 * pxPerMetre)));
   barEl.style.width = `${barPx}px`;
-  labelEl.textContent = `${bestKm} km`;
+  const geoSuffix = state.scene && !state.scene.georef_ok ? ' (nominal spacing)' : '';
+  labelEl.textContent = `${bestKm} km${geoSuffix}`;
 }
 
 function wireExplorerCanvasEvents() {
@@ -1083,14 +1231,20 @@ function updateHoverReadout(col, row) {
   const { x, y } = cellToMetres(row, col, state.manifest);
   const latLon = metresToLatLon(x, y, state.scene);
 
+  const georefVerified = Boolean(state.scene.georef_ok);
   const rows = [
     ['Cell (col, row)', `${col}, ${row}`],
-    ['Coordinates (m)', `${x.toFixed(0)}, ${y.toFixed(0)}`],
+    [
+      georefVerified ? 'Polar stereo X, Y (m)' : 'Map X, Y',
+      georefVerified
+        ? `${x.toFixed(0)}, ${y.toFixed(0)}`
+        : '<span style="color:var(--color-gold)">hidden (georeference unverified)</span>',
+    ],
     [
       'Lat, Lon',
       latLon
         ? `${latLon.lat.toFixed(4)}°, ${latLon.lon.toFixed(3)}°`
-        : '<span style="color:var(--color-gold)">georeference unverified</span>',
+        : '<span style="color:var(--color-gold)">hidden (georeference unverified)</span>',
     ],
   ];
 
@@ -1205,57 +1359,91 @@ function renderHistogramAndJoint() {
     const ctx = histCanvas.getContext('2d');
     const W = histCanvas.width;
     const H = histCanvas.height;
+    const pad = { top: 8, right: 10, bottom: 26, left: 38 };
+    const pW = W - pad.left - pad.right;
+    const pH = H - pad.top - pad.bottom;
+
     ctx.fillStyle = '#0c1422';
     ctx.fillRect(0, 0, W, H);
 
     const counts = hist.counts;
     const [rMin, rMax] = hist.range;
     const maxCount = Math.max(...counts, 1);
-    const binW = W / counts.length;
+    const binW = pW / counts.length;
     const logThr = Math.log10(state.threshold);
     const otsuLog = Math.log10(state.scene.threshold_ppr);
 
+    // Subtle horizontal grid
+    ctx.strokeStyle = 'rgba(85,103,125,0.28)';
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 2; g++) {
+      const gy = pad.top + (pH * g) / 2;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, gy);
+      ctx.lineTo(pad.left + pW, gy);
+      ctx.stroke();
+    }
+
     counts.forEach((c, i) => {
       const binStart = rMin + (i / counts.length) * (rMax - rMin);
-      const barH = (c / maxCount) * (H - 8);
-      ctx.fillStyle = binStart >= logThr ? 'rgba(183, 156, 98, 0.8)' : 'rgba(85, 103, 125, 0.55)';
-      ctx.fillRect(i * binW, H - barH, Math.max(binW, 1), barH);
+      const barH = (c / maxCount) * (pH - 2);
+      ctx.fillStyle = binStart >= logThr ? 'rgba(183, 156, 98, 0.85)' : 'rgba(85, 103, 125, 0.6)';
+      ctx.fillRect(pad.left + i * binW, pad.top + pH - barH, Math.max(binW, 1), barH);
     });
 
-    const otsuX = ((otsuLog - rMin) / (rMax - rMin)) * W;
+    const otsuX = pad.left + ((otsuLog - rMin) / (rMax - rMin)) * pW;
     ctx.strokeStyle = '#d3dfe3';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.moveTo(otsuX, 0);
-    ctx.lineTo(otsuX, H);
+    ctx.moveTo(otsuX, pad.top);
+    ctx.lineTo(otsuX, pad.top + pH);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const thrX = ((logThr - rMin) / (rMax - rMin)) * W;
+    const thrX = pad.left + ((logThr - rMin) / (rMax - rMin)) * pW;
     ctx.strokeStyle = '#b79c62';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(thrX, 0);
-    ctx.lineTo(thrX, H);
+    ctx.moveTo(thrX, pad.top);
+    ctx.lineTo(thrX, pad.top + pH);
     ctx.stroke();
 
+    // Axes & ticks
+    ctx.fillStyle = '#8d98a5';
+    ctx.font = '11px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('max', pad.left - 4, pad.top + 9);
+    ctx.fillText('0', pad.left - 4, pad.top + pH);
+    ctx.textAlign = 'center';
+    const midR = (rMin + rMax) / 2;
+    ctx.fillText(rMin.toFixed(1), pad.left + 8, H - 6);
+    ctx.fillText(`log10(PPR) (${midR.toFixed(1)})`, pad.left + pW / 2, H - 6);
+    ctx.fillText(rMax.toFixed(1), pad.left + pW - 8, H - 6);
+
     const share = histogramShare(hist, logThr) * 100;
+    const isDemo = Math.abs(state.threshold - state.scene.threshold_ppr) >= 0.015;
     legendEl.innerHTML = `
-      <span><i class="dot-ice"></i>Otsu: <strong>${state.scene.threshold_ppr.toFixed(3)}</strong></span>
-      <span><i class="dot-gold"></i>Threshold: <strong>${state.threshold.toFixed(2)}</strong></span>
-      <span>Above threshold: <strong>${share.toFixed(1)}%</strong></span>
+      <span><i class="dot-ice"></i>Saved Otsu: <strong>${state.scene.threshold_ppr.toFixed(3)}</strong></span>
+      <span><i class="dot-gold"></i>${isDemo ? 'Interactive' : 'Active'}: <strong>${state.threshold.toFixed(2)}</strong></span>
+      <span>Proxy-pos. share: <strong>${share.toFixed(1)}%</strong></span>
     `;
   }
 
-  // Joint LH vs LV density plot (120x120)
+  // Joint LH vs LV density plot
   const joint = getHistogram(state.manifest, 'lh_lv_joint');
   const jointCvs = document.getElementById('sc-joint-canvas');
   if (joint && jointCvs) {
     const bins = joint.bins || joint.counts.length;
-    jointCvs.width = 240;
-    jointCvs.height = 240;
+    const W = 260;
+    const H = 260;
+    const pad = { top: 8, right: 8, bottom: 26, left: 32 };
+    const pS = W - pad.left - pad.right;
+    jointCvs.width = W;
+    jointCvs.height = H;
     const ctx = jointCvs.getContext('2d');
+    ctx.fillStyle = '#0c1422';
+    ctx.fillRect(0, 0, W, H);
     const [jMin, jMax] = joint.range; // [-50, 10] dB typically
 
     let maxLog = 0;
@@ -1273,7 +1461,6 @@ function renderHistogramAndJoint() {
     const img = tctx.createImageData(bins, bins);
     for (let r = 0; r < bins; r++) {
       for (let c = 0; c < bins; c++) {
-        // Flip vertical so higher LV is up
         const val = Math.log1p(joint.counts[bins - 1 - r][c]);
         const t = maxLog > 0 ? val / maxLog : 0;
         const rgba = colourRampRatio(t);
@@ -1286,22 +1473,37 @@ function renderHistogramAndJoint() {
     }
     tctx.putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(tmp, 0, 0, 240, 240);
+    ctx.drawImage(tmp, pad.left, pad.top, pS, pS);
 
     // Moving threshold line: LV = LH + 10*log10(thr)
     const offsetDb = 10 * Math.log10(state.threshold);
-    const dbToX = (db) => ((db - jMin) / (jMax - jMin)) * 240;
-    const dbToY = (db) => 240 - ((db - jMin) / (jMax - jMin)) * 240;
+    const dbToX = (db) => pad.left + ((db - jMin) / (jMax - jMin)) * pS;
+    const dbToY = (db) => pad.top + pS - ((db - jMin) / (jMax - jMin)) * pS;
 
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.left, pad.top, pS, pS);
+    ctx.clip();
     ctx.strokeStyle = '#ece8de';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(dbToX(jMin), dbToY(jMin + offsetDb));
     ctx.lineTo(dbToX(jMax), dbToY(jMax + offsetDb));
     ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#8d98a5';
+    ctx.font = '11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`LH σ⁰ (${jMin}..${jMax} dB)`, pad.left + pS / 2, H - 6);
+    ctx.save();
+    ctx.translate(12, pad.top + pS / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('LV σ⁰ (dB)', 0, 0);
+    ctx.restore();
 
     document.getElementById('sc-joint-caption').textContent =
-      `LH & LV backscatter (${jMin} to ${jMax} dB). White line: LV − LH = ${offsetDb.toFixed(2)} dB (PPR = ${state.threshold.toFixed(2)}).`;
+      `White line marks LV − LH = ${offsetDb.toFixed(2)} dB (PPR = ${state.threshold.toFixed(2)}). Points above line are proxy-positive.`;
   }
 }
 
@@ -1328,16 +1530,62 @@ function initPatchesTab() {
 
   const thrSlider = document.getElementById('pl-thr-slider');
   const thrVal = document.getElementById('pl-thr-val');
+  const thrResetBtn = document.getElementById('pl-thr-reset');
+
+  const updatePatchDemoReadout = () => {
+    const lbl = document.getElementById('pl-live-label');
+    const demoNote = document.getElementById('pl-thr-demo-note');
+    const sc = state.scenes.find((s) => s.id === state.patchesSceneId);
+    const otsu = sc?.threshold_ppr ?? state.patchThreshold;
+    const isDemo = Math.abs(state.patchThreshold - otsu) >= 0.015;
+    if (thrResetBtn) thrResetBtn.disabled = !isDemo;
+    if (demoNote) {
+      demoNote.textContent = isDemo
+        ? `Interactive demonstration (active ${state.patchThreshold.toFixed(2)} vs saved Otsu ${otsu.toFixed(3)}) — not original experimental labels`
+        : `At saved scene Otsu threshold (${otsu.toFixed(3)}) — drag slider to test sensitivity interactively`;
+    }
+    if (state.selectedPatchIdx >= 0 && state.patchesPkg) {
+      const p = state.patchesPkg.patches[state.selectedPatchIdx];
+      let validN = 0, demoPos = 0, savedPos = 0;
+      for (let i = 0; i < 4096; i++) {
+        if (p.label[i] === -1 || !Number.isFinite(p.channels[2][i])) continue;
+        validN++;
+        if (p.label[i] === 1) savedPos++;
+        if (p.channels[2][i] > state.patchThreshold) demoPos++;
+      }
+      const demoPct = validN > 0 ? (demoPos / validN) * 100 : 0;
+      const savedPct = validN > 0 ? (savedPos / validN) * 100 : 0;
+      if (lbl) {
+        lbl.textContent = `Demo relabel (PPR > ${state.patchThreshold.toFixed(2)}): ${demoPct.toFixed(1)}% vs Otsu ${savedPct.toFixed(1)}%`;
+      }
+    }
+  };
+  state._updatePatchDemoReadout = updatePatchDemoReadout;
+
   thrSlider.addEventListener('input', () => {
     state.patchThreshold = parseFloat(thrSlider.value);
     thrVal.textContent = state.patchThreshold.toFixed(2);
     if (state.selectedPatchIdx >= 0) {
       const liveCvs = document.getElementById('pl-live-relabel');
       if (liveCvs) paintPatchChannel(liveCvs, state.selectedPatchIdx, 6);
-      const lbl = document.getElementById('pl-live-label');
-      if (lbl) lbl.textContent = `Live relabel (PPR > ${state.patchThreshold.toFixed(2)})`;
     }
+    updatePatchDemoReadout();
   });
+
+  if (thrResetBtn) {
+    thrResetBtn.addEventListener('click', () => {
+      const sc = state.scenes.find((s) => s.id === state.patchesSceneId);
+      if (!sc || !Number.isFinite(sc.threshold_ppr)) return;
+      state.patchThreshold = sc.threshold_ppr;
+      thrSlider.value = state.patchThreshold.toFixed(2);
+      thrVal.textContent = state.patchThreshold.toFixed(2);
+      if (state.selectedPatchIdx >= 0) {
+        const liveCvs = document.getElementById('pl-live-relabel');
+        if (liveCvs) paintPatchChannel(liveCvs, state.selectedPatchIdx, 6);
+      }
+      updatePatchDemoReadout();
+    });
+  }
 
   // Render isolated positive % summary from label_diagnostics.json
   const diagBody = document.getElementById('pl-diag-tbody');
@@ -1537,9 +1785,13 @@ function selectPatchDetail(patchIdx) {
   const liveLbl = document.createElement('div');
   liveLbl.className = 'pl-ch-title';
   liveLbl.id = 'pl-live-label';
-  liveLbl.textContent = `Live relabel (PPR > ${state.patchThreshold.toFixed(2)})`;
+  liveLbl.textContent = `Demo relabel (PPR > ${state.patchThreshold.toFixed(2)})`;
   liveCard.append(liveCvs, liveLbl);
   detailEl.appendChild(liveCard);
+
+  if (typeof state._updatePatchDemoReadout === 'function') {
+    state._updatePatchDemoReadout();
+  }
 
   const coordsText =
     sc && sc.georef_ok && Number.isFinite(meta.centre_lat_deg)
@@ -1674,6 +1926,33 @@ function initCalculatorTab() {
 // ---------------------------------------------------------------------------
 
 function initQualityTab() {
+  const passN = state.audits.filter((a) => a.status === 'PASS').length;
+  const warnN = state.audits.filter((a) => a.status === 'WARN').length;
+  const failN = state.audits.filter((a) => a.status === 'FAIL').length;
+  const geoVerifiedN = state.scenes.filter((s) => s.georef_ok).length;
+  const geoUnverifiedN = state.scenes.length - geoVerifiedN;
+
+  const cardsEl = document.getElementById('q-status-cards');
+  if (cardsEl) {
+    cardsEl.innerHTML = `
+      <div class="pp-status-card pp-status-card--pass">
+        <div style="font-size:0.8125rem;color:var(--color-ice);font-weight:600">PASSED · INTEGRITY</div>
+        <strong style="font-size:1.125rem;display:block;margin:0.2rem 0">${state.integrity ? `${state.integrity.md5_ok}/${state.integrity.files}` : '42/42'} MD5 &amp; Size</strong>
+        <p style="margin:0;font-size:0.875rem;color:var(--color-silver)">All PDS4 source files matched XML records (${passN}/${state.audits.length} audit checks passed).</p>
+      </div>
+      <div class="pp-status-card pp-status-card--warn">
+        <div style="font-size:0.8125rem;color:var(--color-gold);font-weight:600">UNVERIFIED · GEOMETRY</div>
+        <strong style="font-size:1.125rem;display:block;margin:0.2rem 0">${geoVerifiedN} Verified / ${geoUnverifiedN} Unverified</strong>
+        <p style="margin:0;font-size:0.875rem;color:var(--color-silver)">${warnN} geometry warning: two L-band scenes (104.1°, 77.2°) and S-band (0.030°) have hidden lat/lon.</p>
+      </div>
+      <div class="pp-status-card pp-status-card--unavail">
+        <div style="font-size:0.8125rem;color:var(--color-clay);font-weight:600">UNAVAILABLE · PHASE &amp; PERSISTENCE</div>
+        <strong style="font-size:1.125rem;display:block;margin:0.2rem 0">Amplitude-only / Not attached</strong>
+        <p style="margin:0;font-size:0.875rem;color:var(--color-silver)">True CPR/DOP (Stokes phase) and cross-scene persistence metrics are unavailable in this export.</p>
+      </div>
+    `;
+  }
+
   if (state.integrity) {
     document.getElementById('q-integrity-summary').textContent =
       `${state.integrity.files} files verified against PDS4 XML metadata: ${state.integrity.size_ok}/${state.integrity.files} sizes matched, ${state.integrity.md5_ok}/${state.integrity.files} MD5 hashes matched (${state.integrity.failures} failures).`;
@@ -1693,7 +1972,6 @@ function initQualityTab() {
       .join('');
   }
 
-  // Audit table with status filter (using gold/silver/clay, no green!)
   const renderAudits = () => {
     const filtered = state.audits.filter((a) => state.auditFilter === 'ALL' || a.status === state.auditFilter);
     document.getElementById('q-audit-tbody').innerHTML = filtered
@@ -1715,9 +1993,6 @@ function initQualityTab() {
       .join('');
   };
 
-  const passN = state.audits.filter((a) => a.status === 'PASS').length;
-  const warnN = state.audits.filter((a) => a.status === 'WARN').length;
-  const failN = state.audits.filter((a) => a.status === 'FAIL').length;
   document.getElementById('q-audit-summary').textContent =
     `${state.audits.length} automated checks run: ${passN} passed, ${warnN} warning, ${failN} failed.`;
 

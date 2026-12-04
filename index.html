@@ -162,6 +162,10 @@
       background: var(--color-gold);
       border-color: var(--color-gold);
     }
+    .ladder-rung.is-unavailable::before {
+      border-color: var(--color-gold);
+      background: rgba(183, 156, 98, 0.25);
+    }
     .ladder-rung .rung-name {
       font-weight: 500;
       color: var(--color-moon);
@@ -173,9 +177,72 @@
       margin-top: 0.15rem;
     }
     .ladder-rung .rung-status {
-      color: var(--color-gold);
+      color: var(--color-tertiary);
       font-size: 0.875rem;
       margin-top: 0.1rem;
+    }
+    .ladder-rung.reached .rung-status {
+      color: var(--color-gold);
+    }
+    .ladder-rung.is-unavailable .rung-status {
+      color: var(--color-ice);
+    }
+    .workflow-strip {
+      margin: 0 0 2rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1.15rem 1.25rem;
+    }
+    .workflow-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+    .workflow-tab {
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .workflow-tab:hover {
+      background: var(--color-surface-hover);
+      border-color: var(--color-slate);
+    }
+    .workflow-tab.is-active {
+      border-color: var(--color-gold);
+      background: var(--color-gold-tint);
+    }
+    .workflow-tab small {
+      display: block;
+      color: var(--color-gold);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    .workflow-tab strong {
+      display: block;
+      color: var(--color-moon);
+      font-size: 0.9375rem;
+      margin-top: 0.15rem;
+    }
+    .workflow-detail {
+      margin-top: 0.85rem;
+      padding: 0.85rem 1rem;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-left: 3px solid var(--color-ice);
+      border-radius: 3px;
+      font-size: 0.9375rem;
+      color: var(--color-silver);
+      line-height: 1.55;
+    }
+    @media (max-width: 760px) {
+      .workflow-tabs {
+        grid-template-columns: 1fr;
+      }
     }
     .entry-section {
       padding: 2rem 0;
@@ -334,21 +401,43 @@
         <p class="hero-subtitle">Chandrayaan-2 DFSAR south-polar study</p>
         <h1>Radar-proxy candidate screening at the lunar south pole</h1>
         <p class="hero-lead">
-          This site presents data preprocessing and Model 1 screening across seven Chandrayaan-2 Dual-Frequency Synthetic Aperture Radar (DFSAR) acquisitions over the south polar region: six L-band scenes (4 m pixels) and one S-band scene (25 m).
+          This site documents DFSAR radar preprocessing and Model 1 screening across seven Chandrayaan-2 Dual-Frequency Synthetic Aperture Radar acquisitions over the lunar south pole: six L-band scenes (~4 m pixel spacing; 4 train, 1 validation, 1 test) and one S-band scene (~25 m spacing, excluded from Model 1).
         </p>
 
         <div class="project-statement" role="note" aria-label="Primary scientific qualification">
-          <p><strong>No confirmed ice was found. Every value is a radar proxy; indices are rankings, not probabilities.</strong></p>
+          <p><strong>No confirmed ice was found.</strong> Candidate scores (PILR, RCI, and Model 1 pixel scores) are within-scene radar-proxy rankings derived from amplitude-only backscatter — never calibrated ice probabilities or confirmed water ice.</p>
         </div>
 
         <p class="hero-lead">
-          Because the input products provide amplitude-only LH and LV backscatter without phase or Stokes parameters, true circular polarisation ratio (CPR) and degree of polarisation (DOP) cannot be computed. Two empirical proxy indices are reported instead: PILR (Proxy Ice-Likeness Rate) and RCI (Radar Candidate Index).
+          Amplitude-only LH and LV receive products lack phase and Stokes parameters, so true circular polarisation ratio (CPR) and degree of polarisation (DOP) cannot be measured. Instead, calibrated linear-power ratios — Polarisation Power Ratio (PPR = LV/LH) and Normalised Polarisation Difference (NPD = (LH − LV)/(LH + LV)) — define per-scene Otsu proxy labels for screening.
         </p>
 
         <div class="evidence-ladder" id="evidence-ladder">
-          <p style="font-weight:600;color:var(--color-moon);font-size:0.9375rem;margin-bottom:0.4rem">Evidence ladder (currently at rungs 1–2 of 5)</p>
+          <p id="evidence-ladder-heading" style="font-weight:600;color:var(--color-moon);font-size:0.9375rem;margin-bottom:0.4rem">Evidence ladder (rung 1 of 5 reached; multi-temporal persistence outputs unavailable in this export)</p>
         </div>
       </div>
+    </section>
+
+    <section class="workflow-strip" aria-label="Interactive pipeline summary">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem">
+        <h2 style="font-size:1.125rem;margin:0">Implemented DFSAR → Model 1 workflow</h2>
+        <span style="color:var(--color-tertiary);font-size:0.875rem">Select a stage to inspect verified inputs, outputs, and limits</span>
+      </div>
+      <div class="workflow-tabs" role="tablist" aria-label="Research workflow stages">
+        <button type="button" class="workflow-tab is-active" data-wf="prep" role="tab" aria-selected="true">
+          <small>Stage 1 · 7 acquisitions</small>
+          <strong>DFSAR Calibration &amp; Filtering</strong>
+        </button>
+        <button type="button" class="workflow-tab" data-wf="proxy" role="tab" aria-selected="false">
+          <small>Stage 2 · Per-scene Otsu</small>
+          <strong>PPR / NPD Proxy Labelling</strong>
+        </button>
+        <button type="button" class="workflow-tab" data-wf="model1" role="tab" aria-selected="false">
+          <small>Stage 3 · gbm-pixel</small>
+          <strong>Model 1 Candidate Screening</strong>
+        </button>
+      </div>
+      <div class="workflow-detail" id="workflow-detail"></div>
     </section>
 
     <section class="entry-section" aria-label="Research sections">
@@ -383,7 +472,7 @@
         <a href="pages/model1.html" class="entry-card">
           <div>
             <h3>Model 1 <span class="badge badge-status-tested">gbm-pixel</span></h3>
-            <p>Comparison of all four experiments with corrected verdicts, training and calibration curves, reality checks, the 12 unordered candidate zones with 4 m crops, and downloads.</p>
+            <p>All four experiments with corrected verdicts, interactive LUT calibration, reality checks (null test &amp; Shackleton crater check), 2025-10-03 candidate-score figures, and 12 unordered plateau zones.</p>
           </div>
           <span class="entry-action">Open Model 1 &rarr;</span>
         </a>
@@ -453,18 +542,54 @@
       if (refEl) refEl.open = true;
     }
 
+    const WORKFLOW_COPY = {
+      prep: '<strong>Input &amp; Calibration:</strong> 42 PDS4 source files (7 acquisitions × LH, LV, MA, IN, XML, CSV) verified by size &amp; MD5. Amplitude DN is squared to linear power, filtered with a validity-aware 5 × 5 Lee filter, calibrated to &sigma;&sup0; (dB) using the XML calibration constant (70.308868 dB), and preserved as NaN where unobserved (MA = 0/16). Two L-band scenes have unverified corner tiepoints; their coordinates are hidden. <a href="pages/preprocessing.html" style="color:var(--color-gold);margin-left:0.35rem">Inspect Preprocessing &rarr;</a>',
+      proxy: '<strong>Proxy Indices &amp; Patches:</strong> Computes amplitude-only PPR = LV / LH power and NPD = (LH − LV)/(LH + LV) — neither is true CPR or DOP. Per-scene Otsu thresholds segment valid (MA = 128) pixels into proxy-positive (1), negative (0), or invalid (-1), yielding 64 × 64 px patches (stride 32 px; 117,425 L-band, 1,335 S-band). <a href="pages/preprocessing.html#patches" style="color:var(--color-gold);margin-left:0.35rem">Explore 4 m Patches &rarr;</a>',
+      model1: '<strong>Model 1 Screening (2025-10-03 test):</strong> Four experiments evaluated proxy predictability. Only <code>gbm-pixel</code> (13 engineered LH-context features) beat random (AP 0.4680, 2.6× lift), but null tests (shuffled-LV skill 0.49 vs 0.35), darkest-20% LH clustering, zero Shackleton enrichment (0.73–0.94×), and a broad plateau (69.61% of valid pixels &ge; 20%) show these scores are rankings, not confirmed ice. <a href="pages/model1.html" style="color:var(--color-gold);margin-left:0.35rem">Open Model 1 &rarr;</a>'
+    };
+
+    function initWorkflowStrip() {
+      const detail = document.getElementById('workflow-detail');
+      const tabs = document.querySelectorAll('.workflow-tab');
+      if (!detail || !tabs.length) return;
+      const setWf = (key) => {
+        detail.innerHTML = WORKFLOW_COPY[key] || WORKFLOW_COPY.prep;
+        tabs.forEach((t) => {
+          const active = t.dataset.wf === key;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+      };
+      tabs.forEach((t) => t.addEventListener('click', () => setWf(t.dataset.wf)));
+      setWf('prep');
+    }
+
     async function loadHomeData() {
+      initWorkflowStrip();
       const ladderEl = document.getElementById('evidence-ladder');
       try {
-        const ladder = await fetchJson('content/evidence_ladder.json');
+        const [ladder, persistence] = await Promise.all([
+          fetchJson('content/evidence_ladder.json'),
+          fetchJson('model/persistence.json').catch(() => ({ available: false }))
+        ]);
+        const heading = document.getElementById('evidence-ladder-heading');
+        if (heading) {
+          heading.textContent = persistence && persistence.available
+            ? 'Evidence ladder (rungs 1–2 of 5 tested)'
+            : 'Evidence ladder (rung 1 of 5 reached; multi-temporal persistence outputs unavailable in this export)';
+        }
         ladder.forEach((r) => {
-          const reached = r.status === 'reached' || r.rung <= 2;
+          const isReached = r.status === 'reached';
+          const isUnavailable = r.rung === 2 && !(persistence && persistence.available);
+          const statusLabel = isUnavailable
+            ? 'unavailable in this export (persistence outputs not attached)'
+            : r.status;
           const div = document.createElement('div');
-          div.className = 'ladder-rung' + (reached ? ' reached' : '');
+          div.className = 'ladder-rung' + (isReached ? ' reached' : isUnavailable ? ' is-unavailable' : '');
           div.innerHTML = `
             <div class="rung-name">${r.rung}. ${r.name}</div>
             <div class="rung-detail">${r.detail}</div>
-            <div class="rung-status">${r.status}</div>
+            <div class="rung-status">${statusLabel}</div>
           `;
           ladderEl.appendChild(div);
         });
@@ -502,7 +627,8 @@
           </div>
         `).join('');
 
-        document.getElementById('about-md').innerHTML = renderMarkdown(contribMd);
+        const cleanContrib = contribMd.replace(/\s*\(edit names and roles before presenting\)/gi, '');
+        document.getElementById('about-md').innerHTML = renderMarkdown(cleanContrib);
 
         const kg = linksData.kaggle || {};
         const linkList = [

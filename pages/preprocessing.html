@@ -525,6 +525,89 @@
       margin-bottom: 0.5rem;
     }
 
+    .pp-stage-expand {
+      margin: 0.75rem 0 1rem;
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-radius: 3px;
+      padding: 0.5rem 0.75rem;
+    }
+    .pp-stage-expand summary {
+      cursor: pointer;
+      color: var(--color-gold);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .pp-stage-expand ul {
+      margin: 0.5rem 0 0.25rem;
+      padding-left: 1.2rem;
+      color: var(--color-silver);
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+    .pp-acq-row {
+      cursor: pointer;
+    }
+    .pp-acq-row.is-selected {
+      background: var(--color-gold-tint);
+    }
+    .pp-status-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+    .pp-status-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 0.9rem 1rem;
+    }
+    .pp-status-card--pass { border-left: 3px solid var(--color-ice); }
+    .pp-status-card--warn { border-left: 3px solid var(--color-gold); }
+    .pp-status-card--unavail { border-left: 3px solid var(--color-clay); }
+    .sc-layer-info {
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-left: 3px solid var(--color-ice);
+      border-radius: 3px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.875rem;
+      color: var(--color-silver);
+      line-height: 1.5;
+    }
+    .sc-demo-pill {
+      display: inline-block;
+      font-size: 0.8125rem;
+      padding: 2px 7px;
+      border-radius: 2px;
+      border: 1px solid var(--color-gold);
+      color: var(--color-gold);
+      background: var(--color-gold-tint);
+      margin-top: 0.3rem;
+    }
+    .pl-key-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      align-items: center;
+      margin: 0.5rem 0 0.9rem;
+      padding: 0.55rem 0.85rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-hairline);
+      border-radius: 3px;
+      font-size: 0.875rem;
+      color: var(--color-silver);
+    }
+    .pl-swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      vertical-align: middle;
+      margin-right: 5px;
+      border: 1px solid var(--color-slate);
+    }
     .pp-fix-item {
       padding: 1rem 0;
       border-bottom: 1px solid var(--color-hairline);
@@ -595,7 +678,7 @@
       </div>
 
       <h2 style="font-size:1.375rem;margin-bottom:0.25rem">Interactive 5-stage preprocessing pipeline</h2>
-      <p style="color:var(--color-silver);margin-bottom:0.75rem">Click any stage to view its formula, saved processing metrics, and saved output.</p>
+      <p style="color:var(--color-silver);margin-bottom:0.75rem">Click any stage to inspect its exact formula, calibration/filter parameters, saved processing metrics, and output preview.</p>
 
       <div class="pp-pipeline-stages" id="pp-pipeline-stages"></div>
 
@@ -603,8 +686,32 @@
         <h3 id="pp-stage-title" style="font-size:1.25rem">Stage 1: Input data</h3>
         <p id="pp-stage-desc" style="color:var(--color-silver)"></p>
         <div class="pp-formula" id="pp-stage-formula"></div>
+        <details class="pp-stage-expand" id="pp-stage-expand">
+          <summary>Parameters, edge handling &amp; scientific scope (from pipeline source)</summary>
+          <ul id="pp-stage-params"></ul>
+        </details>
         <div class="pp-metrics-strip" id="pp-stage-metrics"></div>
         <div class="pp-stage-viz" id="pp-stage-viz"></div>
+      </div>
+
+      <h2 style="font-size:1.375rem;margin-top:2rem;margin-bottom:0.35rem">Acquisitions inventory &amp; Model 1 split roles</h2>
+      <p style="color:var(--color-silver);margin-bottom:0.75rem">Six L-band acquisitions (4 m nominal spacing) and one S-band acquisition (25 m, excluded from Model 1). Click any row to load its processing record above or jump directly to Scenes / Patches.</p>
+      <div class="table-wrap" style="margin-bottom:1.75rem">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Acquisition (UTC)</th>
+              <th>Band</th>
+              <th>Dimensions</th>
+              <th>Split role</th>
+              <th>Geometry</th>
+              <th class="num">Otsu PPR</th>
+              <th class="num">64×64 patches</th>
+              <th>Explore</th>
+            </tr>
+          </thead>
+          <tbody id="pp-acq-overview-tbody"></tbody>
+        </table>
       </div>
 
       <h2 style="font-size:1.375rem;margin-top:2rem">Preprocessing methodology notes</h2>
@@ -657,15 +764,19 @@
             <div class="legend-ticks" id="sc-legend-ticks"><span>-30</span><span>-15</span><span>0</span></div>
           </div>
 
+          <div class="sc-layer-info" id="sc-layer-info">
+            Select a layer on the right to see its exact physical definition and units.
+          </div>
+
           <div class="sc-plots-row">
             <div>
               <h4 style="font-size:1rem;margin-bottom:0.35rem">Scene log10(PPR) distribution</h4>
               <div class="sc-hist-legend" id="sc-hist-legend"></div>
-              <canvas id="sc-hist-canvas" width="420" height="130" style="width:100%;height:130px;border:1px solid var(--color-slate);border-radius:2px"></canvas>
+              <canvas id="sc-hist-canvas" width="440" height="165" style="width:100%;height:165px;border:1px solid var(--color-slate);border-radius:2px"></canvas>
             </div>
             <div>
               <h4 style="font-size:1rem;margin-bottom:0.35rem">Joint LH vs LV density</h4>
-              <canvas id="sc-joint-canvas" width="240" height="240" style="width:100%;max-width:240px;aspect-ratio:1/1;border:1px solid var(--color-slate);border-radius:2px"></canvas>
+              <canvas id="sc-joint-canvas" width="260" height="260" style="width:100%;max-width:260px;aspect-ratio:1/1;border:1px solid var(--color-slate);border-radius:2px"></canvas>
               <p id="sc-joint-caption" style="color:var(--color-silver);font-size:0.875rem;margin-top:0.35rem"></p>
             </div>
           </div>
@@ -681,7 +792,11 @@
               <span id="sc-thr-val" class="control-value" style="color:var(--color-gold)">1.59</span>
             </label>
             <input type="range" id="sc-thr-slider" min="0.8" max="3.0" step="0.01" value="1.59" style="width:100%">
-            <label for="sc-op-slider" class="control-label" style="margin-top:0.4rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem">
+              <span id="sc-thr-mode-note" class="sc-demo-pill">Saved scene Otsu</span>
+              <button type="button" class="btn btn-sm" id="sc-thr-reset" style="padding:2px 8px;min-height:26px">Reset Otsu</button>
+            </div>
+            <label for="sc-op-slider" class="control-label" style="margin-top:0.55rem">
               <span>Layer opacity</span>
               <span id="sc-op-val" class="control-value">100%</span>
             </label>
@@ -701,8 +816,14 @@
     <section id="panel-patches" class="pp-panel" role="tabpanel" hidden>
       <h2 style="font-size:1.375rem">Real 4 m radar patches (64 × 64 px)</h2>
       <p style="color:var(--color-silver)">
-        80 sample patches per scene decoded directly from <code>patches.f16</code> and <code>labels.i8</code>. Unobserved pixels (-1) remain transparent and are never treated as negative (0).
+        80 sample patches per scene decoded directly from <code>patches.f16</code> and <code>labels.i8</code> (extracted on a 64 × 64 px global grid at stride 32 px for L-band, keeping patches &ge; 75% valid). Unobserved pixels (-1) remain transparent and are never treated as negative (0).
       </p>
+
+      <div class="pl-key-strip" aria-label="Patch label key">
+        <span><i class="pl-swatch" style="background:transparent;border-style:dashed"></i><strong>-1:</strong> Invalid / unobserved (excluded)</span>
+        <span><i class="pl-swatch" style="background:rgb(18,28,44)"></i><strong>0:</strong> Valid proxy-negative (PPR &le; Otsu)</span>
+        <span><i class="pl-swatch" style="background:rgb(183,156,98)"></i><strong>1:</strong> Valid proxy-positive (PPR &gt; Otsu — radar proxy, NOT confirmed ice)</span>
+      </div>
 
       <div id="pl-error"></div>
 
@@ -724,10 +845,14 @@
         </div>
         <div style="flex:1;min-width:220px">
           <label for="pl-thr-slider" class="control-label">
-            <span>Live relabel PPR threshold</span>
+            <span>Interactive demo PPR threshold</span>
             <span id="pl-thr-val" class="control-value" style="color:var(--color-gold)">1.59</span>
           </label>
-          <input type="range" id="pl-thr-slider" min="0.8" max="3.0" step="0.01" value="1.59" style="width:100%">
+          <div style="display:flex;gap:0.5rem;align-items:center">
+            <input type="range" id="pl-thr-slider" min="0.8" max="3.0" step="0.01" value="1.59" style="flex:1">
+            <button type="button" class="btn btn-sm" id="pl-thr-reset" style="padding:2px 8px;min-height:28px">Reset Otsu</button>
+          </div>
+          <span id="pl-thr-demo-note" style="display:block;color:var(--color-tertiary);font-size:0.8125rem;margin-top:2px">Interactive demonstration — does not modify saved experimental labels</span>
         </div>
       </div>
 
@@ -845,6 +970,10 @@
 
     <!-- 5. QUALITY -->
     <section id="panel-quality" class="pp-panel" role="tabpanel" hidden>
+      <h2 style="font-size:1.375rem">Integrity, geometry &amp; availability dashboard</h2>
+      <p style="color:var(--color-silver)">Distinguishes verified checks from warnings, unverified scene geometry, and unavailable measurements.</p>
+      <div class="pp-status-cards" id="q-status-cards"></div>
+
       <h2 style="font-size:1.375rem">Source integrity (42 files)</h2>
       <p id="q-integrity-summary" style="color:var(--color-silver)"></p>
       <div class="table-wrap" style="max-height:340px;overflow-y:auto;margin-bottom:2rem">

@@ -218,18 +218,134 @@
       background: var(--color-navy);
       border: 1px solid var(--color-slate);
       border-radius: 4px;
-      min-height: 400px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      height: 460px;
       overflow: hidden;
     }
     #m1-map-canvas {
-      max-width: 100%;
-      max-height: 460px;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #m1-map-canvas:active {
+      cursor: grabbing;
+    }
+    .m1-map-toolbar {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 4px;
+      z-index: 8;
+      background: rgba(12, 20, 34, 0.9);
+      padding: 4px;
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+    }
+    .m1-map-scalebar {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(12, 20, 34, 0.88);
+      border: 1px solid var(--color-slate);
+      padding: 4px 8px;
+      border-radius: 2px;
+      z-index: 8;
+      pointer-events: none;
+    }
+    .m1-map-scalebar-line {
+      height: 4px;
+      border-left: 2px solid var(--color-moon);
+      border-right: 2px solid var(--color-moon);
+      border-bottom: 2px solid var(--color-moon);
+      margin-bottom: 2px;
+    }
+    .m1-map-scalebar span {
+      font-size: 0.8125rem;
+      color: var(--color-moon);
+      font-variant-numeric: tabular-nums;
+    }
+    .m1-fig-gallery {
+      background: var(--color-surface);
+      border: 1px solid var(--color-slate);
+      border-radius: 4px;
+      padding: 1.15rem;
+      margin: 1rem 0 1.75rem;
+    }
+    .m1-fig-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+    .m1-fig-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+    .m1-fig-grid.is-all {
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    }
+    .m1-fig-card {
+      background: var(--color-navy);
+      border: 1px solid var(--color-hairline);
+      border-radius: 4px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .m1-fig-frame {
+      position: relative;
+      background: #060a12;
+      border: 1px solid var(--color-slate);
+      border-radius: 3px;
+      overflow: hidden;
+      text-align: center;
+    }
+    .m1-fig-frame img {
+      display: block;
+      width: 100%;
+      max-height: 540px;
       object-fit: contain;
-      image-rendering: pixelated;
-      cursor: crosshair;
+      cursor: zoom-in;
+    }
+    .m1-fig-grid.is-all .m1-fig-frame img {
+      max-height: 320px;
+    }
+    .m1-fig-badge {
+      display: inline-block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--color-gold);
+      background: var(--color-gold-tint);
+      border: 1px solid var(--color-gold);
+      padding: 2px 8px;
+      border-radius: 2px;
+    }
+    .m1-fig-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1rem;
+      font-size: 0.8125rem;
+      color: var(--color-ice);
+    }
+    .m1-lb-body {
+      max-height: 76vh;
+      overflow: auto;
+      background: #060a12;
+      border: 1px solid var(--color-hairline);
+      text-align: center;
+    }
+    #m1-lb-img.is-zoomed {
+      max-height: none;
+      width: 180%;
+      max-width: none;
+      cursor: zoom-out;
     }
     .m1-map-side {
       background: var(--color-surface);
@@ -312,7 +428,7 @@
       background: var(--color-surface);
       border: 1px solid var(--color-gold);
       border-radius: 4px;
-      max-width: 600px;
+      max-width: min(94vw, 1180px);
       width: 100%;
       padding: 1rem;
     }
@@ -320,14 +436,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.75rem;
       margin-bottom: 0.75rem;
     }
     #m1-lb-img {
       width: 100%;
-      max-height: 520px;
+      max-height: 74vh;
       object-fit: contain;
-      image-rendering: pixelated;
-      background: var(--color-navy);
+      image-rendering: auto;
+      background: #060a12;
+      cursor: zoom-in;
     }
 
     .m1-persistence {
@@ -374,7 +492,8 @@
         <a class="m1-side-link" href="#experiments">Experiments</a>
         <a class="m1-side-link" href="#results">Results</a>
         <a class="m1-side-link" href="#reality-checks">Reality checks</a>
-        <a class="m1-side-link" href="#candidate-map">Candidate map &amp; zones</a>
+        <a class="m1-side-link" href="#candidate-figures">TIFF Figures (3)</a>
+        <a class="m1-side-link" href="#candidate-map">Interactive map &amp; zones</a>
         <a class="m1-side-link" href="#calibration">Calibration</a>
         <a class="m1-side-link" href="#limitations">Limitations</a>
         <a class="m1-side-link" href="#downloads">Downloads</a>
@@ -393,8 +512,8 @@
           <div><span>Model name</span><strong>Gradient Boosted Model — gbm-pixel</strong></div>
           <div><span>Task</span><strong>Pixel-level radar-proxy screening (ranking, not probability)</strong></div>
           <div><span>Inputs</span><strong>13 engineered LH-context features (LV/PPR/NPD hidden at inference)</strong></div>
-          <div><span>Output</span><strong>Candidate score &amp; RCI percentile map (test scene 2025-10-03)</strong></div>
-          <div><span>Evaluation</span><strong>Leakage-aware acquisition train / validation / test split</strong></div>
+          <div><span>Output</span><strong>Candidate score (0–254) &amp; RCI percentile map (2025-10-03 test)</strong></div>
+          <div><span>Acquisition split</span><strong>Train: 4 L-band (81,074 patches) · Val: 1 (18,455) · Test: 1 (17,896) · Excl: S-band (1,335)</strong></div>
         </div>
 
         <div class="m1-flow" aria-label="Model 1 pipeline">
@@ -462,37 +581,24 @@
 
       <!-- 3. RESULTS -->
       <section id="results" class="m1-section">
-        <h2>Training results, feature importance &amp; self-tests</h2>
+        <h2>Evaluation comparison, training curves &amp; self-tests</h2>
 
         <div class="m1-charts-grid">
           <div class="m1-chart-box">
             <div class="m1-chart-head">
-              <h4>Emulate-pixel training (3 epochs)</h4>
+              <h4>Model vs baseline AP on 2025-10-03 test scene</h4>
               <div class="m1-legend">
-                <span><i style="background:var(--color-gold)"></i>Loss</span>
-                <span><i style="background:var(--color-ice)"></i>Val AP</span>
-                <span><i style="background:var(--color-clay)"></i>Val F1</span>
+                <span><i style="background:var(--color-gold)"></i>Test AP</span>
+                <span><i style="background:var(--color-ice)"></i>Per-pixel baseline</span>
+                <span><i style="background:var(--color-tertiary)"></i>Val AP (2025-10-16)</span>
               </div>
             </div>
-            <canvas id="m1-cvs-emulate" style="width:100%;height:240px"></canvas>
-            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Rapid convergence confirms the U-Net pipeline works end-to-end when the decision margin is exposed.</p>
+            <canvas id="m1-cvs-apcompare" style="width:100%;height:240px"></canvas>
+            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">
+              Validation AP (2025-10-16, prevalence 36.0%/44.8%) exceeds test AP (2025-10-03, prevalence 18.3%/17.0%) due to scene-level prevalence differences. Only <code>gbm-pixel</code> beats its per-pixel LH+incidence baseline without leaking the label margin.
+            </p>
           </div>
 
-          <div class="m1-chart-box">
-            <div class="m1-chart-head">
-              <h4>Blind-region training (12 epochs)</h4>
-              <div class="m1-legend">
-                <span><i style="background:var(--color-gold)"></i>Loss</span>
-                <span><i style="background:var(--color-ice)"></i>Val AP</span>
-                <span><i style="background:var(--color-clay)"></i>Val F1</span>
-              </div>
-            </div>
-            <canvas id="m1-cvs-blind" style="width:100%;height:240px"></canvas>
-            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Val F1 remains flat at 0.6191 across all 12 epochs, diagnosing all-positive class collapse.</p>
-          </div>
-        </div>
-
-        <div class="m1-charts-grid">
           <div class="m1-chart-box">
             <div class="m1-chart-head">
               <h4>gbm-pixel: 13 feature importances</h4>
@@ -500,14 +606,42 @@
             <canvas id="m1-cvs-features" style="width:100%;height:340px"></canvas>
             <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0"><code>LH_dev_7</code> (7×7 local LH deviation) contributes 58.3% of total split gain, followed by <code>LH_dev_13</code> (21.2%).</p>
           </div>
+        </div>
+
+        <div class="m1-charts-grid">
+          <div class="m1-chart-box">
+            <div class="m1-chart-head">
+              <h4>Emulate-pixel training (3 epochs — sanity check)</h4>
+              <div class="m1-legend">
+                <span><i style="background:var(--color-gold)"></i>Loss</span>
+                <span><i style="background:var(--color-ice)"></i>Val AP</span>
+                <span><i style="background:var(--color-clay)"></i>Val F1</span>
+              </div>
+            </div>
+            <canvas id="m1-cvs-emulate" style="width:100%;height:240px"></canvas>
+            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Rapid convergence confirms the U-Net pipeline works end-to-end when the decision margin is exposed (not independent evidence).</p>
+          </div>
 
           <div class="m1-chart-box">
             <div class="m1-chart-head">
-              <h4>Precision–recall curve (saved model output)</h4>
+              <h4>Blind-region training (12 epochs — collapsed)</h4>
+              <div class="m1-legend">
+                <span><i style="background:var(--color-gold)"></i>Loss</span>
+                <span><i style="background:var(--color-ice)"></i>Val AP</span>
+                <span><i style="background:var(--color-clay)"></i>Val F1</span>
+              </div>
             </div>
-            <img id="m1-pr-img" alt="Saved Precision-Recall curve from Model 1 evaluation" style="width:100%;border:1px solid var(--color-slate);border-radius:2px" />
-            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Static evaluation curve saved by the notebook run (numeric PR coordinates were not exported).</p>
+            <canvas id="m1-cvs-blind" style="width:100%;height:240px"></canvas>
+            <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Val F1 remains frozen at 0.6191 across all 12 epochs, diagnosing all-positive class collapse.</p>
           </div>
+        </div>
+
+        <div class="m1-chart-box" style="max-width:680px;margin-bottom:1.5rem">
+          <div class="m1-chart-head">
+            <h4>Precision–recall curve (saved model output)</h4>
+          </div>
+          <img id="m1-pr-img" alt="Saved Precision-Recall curve from Model 1 evaluation" style="width:100%;border:1px solid var(--color-slate);border-radius:2px" />
+          <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">Static evaluation curve saved by the notebook run (numeric PR coordinates were not exported).</p>
         </div>
 
         <h3>Training configuration &amp; automated self-tests</h3>
@@ -540,6 +674,31 @@
             </table>
           </div>
           <p id="rc-shuffle-note" style="color:var(--color-tertiary);margin-top:0.65rem;margin-bottom:0"></p>
+        </div>
+
+        <div class="m1-charts-grid" style="margin-bottom:1.25rem">
+          <div class="m1-chart-box">
+            <div class="m1-chart-head">
+              <h4>Leave-one-scene-out AP (with vs without incidence)</h4>
+              <div class="m1-legend">
+                <span><i style="background:var(--color-gold)"></i>All features</span>
+                <span><i style="background:var(--color-ice)"></i>No incidence</span>
+                <span><i style="background:var(--color-tertiary)"></i>Prevalence</span>
+              </div>
+            </div>
+            <canvas id="m1-cvs-loso" style="width:100%;height:230px"></canvas>
+          </div>
+
+          <div class="m1-chart-box">
+            <div class="m1-chart-head">
+              <h4>Shackleton crater floor vs surroundings rate</h4>
+              <div class="m1-legend">
+                <span><i style="background:var(--color-gold)"></i>Crater floor</span>
+                <span><i style="background:var(--color-ice)"></i>Surroundings</span>
+              </div>
+            </div>
+            <canvas id="m1-cvs-crater" style="width:100%;height:230px"></canvas>
+          </div>
         </div>
 
         <div class="rc-result-card">
@@ -585,41 +744,96 @@
         <div id="rc-fixes-timeline"></div>
       </section>
 
-      <!-- 5. CANDIDATE MAP & ZONES -->
-      <section id="candidate-map" class="m1-section">
-        <h2>Candidate map, craters &amp; 12 candidate zones</h2>
+      <!-- 5. CANDIDATE-SCORE TIFF FIGURES + INTERACTIVE MAP + 12 ZONES -->
+      <section id="candidate-figures" class="m1-section">
+        <h2>Model 1 candidate-score GeoTIFF visualizations (2025-10-03)</h2>
         <p style="color:var(--color-silver)">
-          Only the test acquisition (<code>2025-10-03</code>, <code>georef_ok = true</code>) has stored candidate scores and RCI percentiles. Candidate score is a ranking, not a probability.
+          Three scientific figures rendered directly from the full-resolution Model 1 output GeoTIFF (<code>ch2_sar_ncxl_20251003t123305739_gbm-pixel_candidate_map.tif</code>). Click any image to open the full-resolution zoomable viewer.
+        </p>
+
+        <div class="m1-fig-gallery">
+          <div class="m1-fig-controls">
+            <div class="cluster" role="tablist" aria-label="Candidate score TIFF figures">
+              <button type="button" class="btn btn-sm m1-fig-tab is-active" data-fig="all" role="tab" aria-selected="true">All 3 figures</button>
+              <button type="button" class="btn btn-sm m1-fig-tab" data-fig="overview" role="tab" aria-selected="false">1. Spatial overview</button>
+              <button type="button" class="btn btn-sm m1-fig-tab" data-fig="unrolled" role="tab" aria-selected="false">2. Unrolled swath</button>
+              <button type="button" class="btn btn-sm m1-fig-tab" data-fig="hotspot" role="tab" aria-selected="false">3. Highest-density zone (6×6 km)</button>
+            </div>
+            <span class="m1-fig-badge">Proxy-label candidate score — not confirmed ice</span>
+          </div>
+
+          <div class="m1-fig-grid is-all" id="m1-fig-grid"></div>
+        </div>
+      </section>
+
+      <section id="candidate-map" class="m1-section">
+        <h2>Interactive candidate-score map, distribution, craters &amp; 12 zones</h2>
+        <p style="color:var(--color-silver)">
+          Only the test acquisition (<code>2025-10-03 12:33 UTC</code>, <code>georef_ok = true</code>) has a stored candidate-score map. The interactive map below renders the <strong>128 m block-averaged binary grid</strong> (<code>19,906</code> valid cells) for fast pan/zoom inspection, while the table and three TIFF figures above report the full <strong>4 m GeoTIFF</strong> statistics (<code>19,690,019</code> valid pixels).
         </p>
 
         <div class="m1-kv-grid" id="m1-cand-stats"></div>
 
         <div class="controls-row">
-          <a class="btn btn-primary btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=score">Open candidate score in Scenes explorer &rarr;</a>
-          <a class="btn btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=rci">Open RCI percentile in Scenes explorer &rarr;</a>
+          <a class="btn btn-primary btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=score">Open in DFSAR Scenes explorer &rarr;</a>
+          <a class="btn btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=rci">Open RCI percentile &rarr;</a>
           <a class="btn btn-sm" href="preprocessing.html#scenes&amp;scene=ch2_sar_ncxl_20251003t123305739&amp;layer=lh">Compare against LH backscatter &rarr;</a>
         </div>
 
         <div id="m1-map-error"></div>
         <div class="m1-map-grid">
-          <div class="m1-map-stage">
+          <div class="m1-map-stage" id="m1-map-stage">
             <canvas id="m1-map-canvas"></canvas>
+            <div class="m1-map-toolbar" aria-label="Map zoom controls">
+              <button type="button" class="btn btn-sm" id="m1-map-zoom-in" title="Zoom in">+</button>
+              <button type="button" class="btn btn-sm" id="m1-map-zoom-out" title="Zoom out">&minus;</button>
+              <button type="button" class="btn btn-sm" id="m1-map-fit">Fit</button>
+            </div>
+            <div class="m1-map-scalebar">
+              <div class="m1-map-scalebar-line" id="m1-map-scale-bar" style="width:70px"></div>
+              <span id="m1-map-scale-label">20 km</span>
+            </div>
             <div class="sc-loading" id="m1-map-loading">Loading candidate score grid…</div>
           </div>
           <div class="m1-map-side">
-            <h4 style="margin-top:0">Layer preview</h4>
-            <div class="cluster" style="margin-bottom:1rem">
-              <button type="button" class="btn btn-sm m1-map-layer-btn is-active" data-layer="score">Candidate score</button>
-              <button type="button" class="btn btn-sm m1-map-layer-btn" data-layer="rci">RCI percentile</button>
+            <h4 style="margin-top:0">Interactive 128 m raster explorer</h4>
+            <div class="cluster" style="margin-bottom:0.75rem">
+              <button type="button" class="btn btn-sm m1-map-layer-btn is-active" data-layer="score">Candidate score (0–254)</button>
+              <button type="button" class="btn btn-sm m1-map-layer-btn" data-layer="rci">RCI percentile (0–100%)</button>
             </div>
-            <h4>Cell readout</h4>
+
+            <div style="margin-bottom:0.85rem;padding:0.65rem;background:var(--color-navy);border:1px solid var(--color-hairline);border-radius:3px">
+              <label for="m1-map-thr" class="control-label">
+                <span>Highlight &ge; threshold (demo)</span>
+                <span id="m1-map-thr-val" class="control-value" style="color:var(--color-gold)">Off</span>
+              </label>
+              <input type="range" id="m1-map-thr" min="0" max="60" step="2" value="0" style="width:100%">
+              <span id="m1-map-thr-note" style="display:block;color:var(--color-tertiary);font-size:0.8125rem;margin-top:3px">
+                Drag above 0% to highlight 128 m cells exceeding score %. Note: 4 m TIFF has 69.61% &ge; 20%.
+              </span>
+            </div>
+
+            <h4>Verified 2025-10-03 cell readout</h4>
             <div class="sc-rd-row"><span>Cell (col, row)</span><span id="m1-rd-cell">—</span></div>
-            <div class="sc-rd-row"><span>Position (m)</span><span id="m1-rd-xy">—</span></div>
+            <div class="sc-rd-row"><span>Polar stereo (m)</span><span id="m1-rd-xy">—</span></div>
             <div class="sc-rd-row"><span>Lat, Lon (verified)</span><span id="m1-rd-latlon">—</span></div>
-            <div class="sc-rd-row"><span>Stored score</span><span id="m1-rd-score">—</span></div>
+            <div class="sc-rd-row"><span>128 m stored score</span><span id="m1-rd-score">—</span></div>
             <div class="sc-rd-row"><span>RCI percentile</span><span id="m1-rd-rci">—</span></div>
-            <p style="color:var(--color-tertiary);font-size:0.875rem;margin-top:0.75rem">Move over the preview map above or open in the full zoomable Scenes tab.</p>
+            <p style="color:var(--color-tertiary);font-size:0.8125rem;margin-top:0.65rem;margin-bottom:0">Scroll to zoom, drag to pan, transparent pixels = NoData (255).</p>
           </div>
+        </div>
+
+        <div class="m1-chart-box" style="margin-bottom:1.75rem">
+          <div class="m1-chart-head">
+            <h4>Actual score distribution from loaded <code>score.u8</code> (128 m grid, n = 19,906 cells)</h4>
+            <div class="m1-legend">
+              <span><i style="background:var(--color-slate)"></i>Cells &lt; 20%</span>
+              <span><i style="background:var(--color-gold)"></i>Cells &ge; 20% (51/254)</span>
+              <span><i style="background:var(--color-ice)"></i>4 m mean (34.9%)</span>
+            </div>
+          </div>
+          <canvas id="m1-cvs-scoredist" style="width:100%;height:220px"></canvas>
+          <p id="m1-scoredist-note" style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0"></p>
         </div>
 
         <h3>South polar crater coverage (approximate coordinates — verify before citing)</h3>
@@ -632,26 +846,53 @@
 
         <h3>Unordered candidate zones &amp; 4 m crops (43.2% – 43.5% flat plateau)</h3>
         <p style="color:var(--color-silver)">
-          All 12 candidate zones sit on a virtually flat 43.2–43.5% candidate score plateau and are displayed as an <strong>unordered list</strong> (never ranked by score). Click any 512×512 px crop (LH, LV, recoloured PPR, or proxy label) to enlarge.
+          All 12 candidate zones sit on a virtually flat 43.2–43.5% candidate-score plateau and are displayed <strong>never ranked by score</strong>. Filter by crater proximity or sort strictly by geometric size/distance. Click any 512×512 px crop to enlarge.
         </p>
+        <div class="controls-row">
+          <div>
+            <label for="m1-zone-filter" style="color:var(--color-silver);margin-right:0.35rem">Filter:</label>
+            <select id="m1-zone-filter" class="form-select" style="width:auto">
+              <option value="all">All 12 candidate zones + Shackleton ref.</option>
+              <option value="shackleton">Near Shackleton crater</option>
+              <option value="degerlache">Near de Gerlache crater</option>
+              <option value="inside">Inside crater rim only</option>
+              <option value="exterior">Exterior terrain only</option>
+            </select>
+          </div>
+          <div>
+            <label for="m1-zone-sort" style="color:var(--color-silver);margin-right:0.35rem">Sort geometry (score sort disabled):</label>
+            <select id="m1-zone-sort" class="form-select" style="width:auto">
+              <option value="default">Original unordered export</option>
+              <option value="area_desc">Area km² (largest first)</option>
+              <option value="dist_asc">Distance to nearest crater (km)</option>
+            </select>
+          </div>
+        </div>
         <div class="zones-grid" id="m1-zones-grid"></div>
       </section>
 
       <!-- 6. CALIBRATION -->
       <section id="calibration" class="m1-section">
-        <h2>Calibration curve</h2>
-        <div class="m1-chart-box" style="max-width:640px">
+        <h2>Calibration curve (validation LUT vs ideal diagonal)</h2>
+        <div class="m1-chart-box" style="max-width:700px">
           <div class="m1-chart-head">
-            <h4>Validation LUT calibration curve vs ideal diagonal</h4>
+            <h4 id="m1-calib-title">gbm-pixel empirical calibration LUT</h4>
             <div class="m1-legend">
-              <span><i style="background:var(--color-gold)"></i>Empirical LUT</span>
-              <span><i style="background:var(--color-tertiary)"></i>Ideal y = x</span>
+              <span><i style="background:var(--color-gold)"></i>Selected LUT</span>
+              <span><i style="background:var(--color-ice)"></i>Ideal y = x</span>
             </div>
           </div>
+          <div class="controls-row" style="margin-bottom:0.65rem">
+            <label for="m1-calib-select" style="color:var(--color-silver)">Inspect experiment LUT:</label>
+            <select id="m1-calib-select" class="form-select" style="width:auto">
+              <option value="gbm-pixel" selected>gbm-pixel (candidate map model · Test ECE 0.1657)</option>
+              <option value="gbm-region">gbm-region (random-level · Test ECE 0.3315)</option>
+              <option value="blind-region">blind-region (collapsed · Test ECE 0.3218)</option>
+              <option value="emulate-pixel">emulate-pixel (sanity check · Test ECE 0.0044)</option>
+            </select>
+          </div>
           <canvas id="m1-cvs-calib" style="width:100%;height:290px"></canvas>
-          <p style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0">
-            Stored candidate scores are substantially overconfident relative to the test scene's true proxy prevalence (mean score 34.9% vs true proxy positive rate 18.3%; 69.6% of valid cells score &ge; 20%).
-          </p>
+          <p id="m1-calib-caption" style="color:var(--color-silver);font-size:0.875rem;margin:0.5rem 0 0"></p>
         </div>
       </section>
 
@@ -690,10 +931,19 @@
   <div id="m1-lightbox" class="m1-lightbox" role="dialog" aria-modal="true" hidden>
     <div class="m1-lb-inner">
       <div class="m1-lb-head">
-        <strong id="m1-lb-title" style="color:var(--color-moon)">Crop preview</strong>
-        <button type="button" id="m1-lb-close" class="btn btn-sm">Close</button>
+        <div>
+          <strong id="m1-lb-title" style="color:var(--color-moon);display:block">Image preview</strong>
+          <span id="m1-lb-sub" style="color:var(--color-gold);font-size:0.8125rem"></span>
+        </div>
+        <div class="cluster">
+          <button type="button" id="m1-lb-zoom" class="btn btn-sm">Zoom 1.8×</button>
+          <button type="button" id="m1-lb-close" class="btn btn-sm">Close</button>
+        </div>
       </div>
-      <img id="m1-lb-img" alt="Enlarged 4 m radar crop" />
+      <div class="m1-lb-body">
+        <img id="m1-lb-img" alt="Enlarged Model 1 figure or crop" />
+      </div>
+      <p id="m1-lb-caption" style="color:var(--color-silver);font-size:0.875rem;margin:0.65rem 0 0"></p>
     </div>
   </div>
 
