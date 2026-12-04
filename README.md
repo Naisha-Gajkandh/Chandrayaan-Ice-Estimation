@@ -2,6 +2,8 @@
 
 An offline-first, no-backend static research site presenting data preprocessing and Model 1 screening across seven Chandrayaan-2 Dual-Frequency Synthetic Aperture Radar (DFSAR) acquisitions over the lunar south pole.
 
+> **Module status:** DFSAR / OHRC / Merge Preprocessing done · Model 1 done · Model 2 done · Model 4 (TLRAA) done (Model 3 scheduled).
+>
 > **No confirmed ice was found.** Every value is a radar proxy; indices (PILR and RCI) are rankings, not probabilities. Because the products provide amplitude-only LH and LV channels without complex Stokes phase, true CPR and DOP cannot be computed.
 
 ---
@@ -31,8 +33,9 @@ Then open [http://localhost:8000/](http://localhost:8000/). You can also open th
    - `#bands`: Six-band GeoTIFF stack specification and patch layout.
 3. **OHRC (`pages/ohrc.html`)** — OHRC optical preprocessing stage flow and quicklook comparisons.
 4. **Merge (`pages/merge.html`)** — Co-registration and merging workflow across LOLA DEM, DFSAR, and OHRC datasets (`dem-dfsar-ohrc-merge.ipynb`).
-5. **Model 1 (`pages/model1.html`)** — Sticky section sidebar linking `#summary`, `#experiments`, `#results`, `#reality-checks`, `#candidate-map`, `#calibration`, `#limitations`, and `#downloads` (model checkpoints, candidate GeoTIFF, notebooks, browser CSV zone export, and `ASSET_GUIDE.md`).
+5. **Model 1 (`pages/model1.html`)** — Sticky section sidebar linking `#summary`, `#experiments`, `#results`, `#reality-checks`, `#candidate-figures` (the 3 GeoTIFF visualizations: overview, unrolled swath, 6×6 km hotspot detail), `#candidate-map` (interactive 128 m explorer, score distribution, 12 plateau zones), `#calibration`, `#limitations`, and `#downloads`.
 6. **Model 2 (`pages/model2.html`)** — Unsupervised K-Means radar-signature characterisation and clustering on the 20 m DFSAR-DEM grid.
+7. **Model 4 — TLRAA (`pages/model4.html`)** — Interactive 11-slide walkthrough for Terrain-Aware Lunar Radar Anomaly Attribution (`MODEL4_README.md`).
 
 Legacy standalone URLs (`pages/explorer.html`, `pages/patchlab.html`, `pages/calculator.html`, `pages/gallery.html`, `pages/downloads.html`, `pages/about.html`) redirect automatically to their new sections.
 
@@ -46,20 +49,25 @@ ICE Estimation/
 |-- models.registry.json       # Navigation registry (Home, Preprocessing, Model 1 + Models 2-4 slots)
 |-- README.md                  # Documentation and local run guide
 |-- .gitignore                 # Excludes large raw archives/checkpoints/GeoTIFFs from git
+|-- MODEL4_README.md             # Model 4 (TLRAA) documentation
 |-- css/
-|   `-- main.css               # Unified desaturated dark-space stylesheet and accessible controls
+|   |-- main.css               # Unified desaturated dark-space stylesheet and accessible controls
+|   `-- model4.css             # Styling for Model 4 (TLRAA) walkthrough
 |-- js/
 |   |-- paths.js               # Single ROOT-based assetUrl() / rootUrl() helper via import.meta.url
 |   |-- nav.js                 # Shared initPage() / initNav(), single-row nav, Models dropdown, footer, presenter mode
 |   |-- data.js                # Binary .u8/.u16/.f16 decoders, stereographic math, colour ramps, markdown
 |   |-- preprocessing.js       # Logic for all 7 DFSAR Preprocessing tabs and Scene Explorer
-|   `-- model1.js              # Logic for Model 1 experiments, charts, reality checks, crops, downloads
+|   |-- model1.js              # Logic for Model 1 experiments, charts, reality checks, crops, downloads
+|   |-- model4-data.js         # Embedded metrics and slide data for Model 4 (TLRAA)
+|   `-- model4.js              # Interactive walkthrough and SVG chart engine for Model 4 (TLRAA)
 |-- pages/
 |   |-- preprocessing.html     # DFSAR Preprocessing workspace
 |   |-- ohrc.html              # OHRC Preprocessing workflow & quicklooks
 |   |-- merge.html             # DEM–DFSAR–OHRC merge workflow
-|   |-- model1.html            # Model 1 scientific report & candidate zones
+|   |-- model1.html            # Model 1 scientific report, 3 TIFF figures & candidate zones
 |   |-- model2.html            # Model 2 unsupervised radar-signature clustering
+|   |-- model4.html            # Model 4 (TLRAA) 11-slide attribution walkthrough
 |   `-- *.html                 # Lightweight redirects for legacy standalone URLs
 |-- dem-dfsar-ohrc-merge.ipynb # Merged DEM–DFSAR–OHRC processing notebook
 |-- assets/
@@ -80,7 +88,7 @@ ICE Estimation/
 
 ---
 
-## 4. Adding Models 3 and 4
+## 4. Adding Model 3
 
 1. Add the new page under `pages/model3.html` (importing `initPage({ page: 'model3' })` from `../js/nav.js`) and its module under `js/model3.js`.
 2. Update the `model3` entry in `models.registry.json` with `"status": "ready"` and `"page": "pages/model3.html"`.
