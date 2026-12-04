@@ -1,0 +1,1292 @@
+/* ==========================================================================
+   Model 4: Terrain-Aware Lunar Radar Anomaly Attribution (TLRAA)
+   Strictly scoped with .model4-* and #model4-* identifiers.
+   ========================================================================== */
+
+.model4-body {
+  background-color: #0E1525;
+  color: #B8C2D3;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+.model4-shell {
+  position: relative;
+  flex: 1 0 auto;
+  background-color: #0E1525;
+  overflow-x: clip;
+  padding-bottom: 48px;
+}
+
+.model4-shell [hidden] {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Background: Starfield, Greyscale Corner Moons, Concentric Crosshair Pattern
+   -------------------------------------------------------------------------- */
+.model4-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.model4-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1px 1px at 6% 14%, #EDE6D3 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 14% 76%, #B8C2D3 60%, transparent 100%),
+    radial-gradient(1px 1px at 22% 34%, #8793A8 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 31% 11%, #EDE6D3 60%, transparent 100%),
+    radial-gradient(1px 1px at 39% 86%, #B8C2D3 60%, transparent 100%),
+    radial-gradient(1px 1px at 48% 22%, #8793A8 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 56% 64%, #EDE6D3 60%, transparent 100%),
+    radial-gradient(1px 1px at 67% 39%, #B8C2D3 60%, transparent 100%),
+    radial-gradient(1px 1px at 74% 89%, #8793A8 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 83% 19%, #EDE6D3 60%, transparent 100%),
+    radial-gradient(1px 1px at 91% 52%, #B8C2D3 60%, transparent 100%),
+    radial-gradient(1px 1px at 11% 48%, #EDE6D3 50%, transparent 100%),
+    radial-gradient(1px 1px at 62% 14%, #8793A8 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 94% 78%, #EDE6D3 50%, transparent 100%);
+}
+
+.model4-bg-moon {
+  position: absolute;
+  border-radius: 50%;
+  object-fit: cover;
+  filter: grayscale(100%) contrast(1.06);
+  opacity: 0.16;
+  border: 1px solid rgba(237, 230, 211, 0.14);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.65);
+}
+
+.model4-bg-moon--tr {
+  top: -115px;
+  right: -115px;
+  width: 340px;
+  height: 340px;
+}
+
+.model4-bg-moon--bl {
+  bottom: -140px;
+  left: -140px;
+  width: 380px;
+  height: 380px;
+  opacity: 0.14;
+}
+
+.model4-bg-reticle {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(86vw, 900px);
+  height: min(86vw, 900px);
+  transform: translate(-50%, -50%);
+  opacity: 0.22;
+}
+
+/* --------------------------------------------------------------------------
+   Thin Gold Progress Bar under Navbar
+   -------------------------------------------------------------------------- */
+.model4-progress-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  width: 100%;
+  height: 3px;
+  background-color: rgba(36, 48, 73, 0.75);
+}
+
+.model4-progress-fill {
+  height: 100%;
+  width: 9.09%;
+  background-color: #C2A25F;
+  box-shadow: 0 0 10px rgba(194, 162, 95, 0.45);
+  transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Main Deck Container & Control Row
+   -------------------------------------------------------------------------- */
+.model4-main {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 20px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.model4-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.model4-counter-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.model4-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #243049;
+  background-color: rgba(18, 27, 45, 0.88);
+  color: #EDE6D3;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.model4-slide-kicker {
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.75rem;
+  color: #8793A8;
+  letter-spacing: 0.04em;
+}
+
+.model4-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.model4-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 194, 211, 0.32);
+  background-color: transparent;
+  color: #EDE6D3;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  white-space: nowrap;
+}
+
+.model4-pill-btn:hover:not(:disabled) {
+  border-color: #C2A25F;
+  background-color: rgba(194, 162, 95, 0.12);
+  color: #EDE6D3;
+}
+
+.model4-pill-btn:focus-visible {
+  outline: 2px solid #C2A25F;
+  outline-offset: 2px;
+}
+
+.model4-pill-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.model4-pill-btn--gold {
+  background-color: #C2A25F;
+  border-color: #C2A25F;
+  color: #0E1525;
+  font-weight: 600;
+  padding: 10px 22px;
+  font-size: 0.9375rem;
+}
+
+.model4-pill-btn--gold:hover:not(:disabled) {
+  background-color: #d1b372;
+  border-color: #d1b372;
+  color: #0E1525;
+}
+
+.model4-pill-btn.is-active {
+  border-color: #C2A25F;
+  background-color: rgba(194, 162, 95, 0.16);
+  color: #EDE6D3;
+}
+
+/* --------------------------------------------------------------------------
+   Horizontal Stepper (S0 .. S10)
+   -------------------------------------------------------------------------- */
+.model4-stepper-track {
+  background-color: rgba(18, 27, 45, 0.82);
+  border: 1px solid #243049;
+  border-radius: 999px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.model4-stepper-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: max-content;
+}
+
+.model4-stepper-item {
+  display: flex;
+  align-items: center;
+  flex: 1 0 auto;
+}
+
+.model4-stepper-item:not(:last-child)::after {
+  content: '';
+  display: block;
+  height: 1px;
+  min-width: 14px;
+  flex: 1 1 18px;
+  background-color: #243049;
+  margin: 0 4px;
+  transition: background-color 200ms ease;
+}
+
+.model4-stepper-item.is-completed:not(:last-child)::after {
+  background-color: rgba(194, 162, 95, 0.55);
+}
+
+.model4-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: #8793A8;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 160ms ease;
+  white-space: nowrap;
+}
+
+.model4-step-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #5A677D;
+  background-color: transparent;
+  flex-shrink: 0;
+  transition: all 160ms ease;
+}
+
+.model4-step-pill:hover {
+  color: #EDE6D3;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.model4-step-pill.is-completed {
+  color: #B8C2D3;
+}
+
+.model4-step-pill.is-completed .model4-step-dot {
+  border-color: #C2A25F;
+  background-color: rgba(194, 162, 95, 0.75);
+}
+
+.model4-step-pill.is-active {
+  border-color: #C2A25F;
+  background-color: rgba(194, 162, 95, 0.16);
+  color: #EDE6D3;
+  font-weight: 600;
+}
+
+.model4-step-pill.is-active .model4-step-dot {
+  border-color: #EDE6D3;
+  background-color: #C2A25F;
+  box-shadow: 0 0 8px rgba(194, 162, 95, 0.7);
+}
+
+/* --------------------------------------------------------------------------
+   Slide Card Surface & Transition
+   -------------------------------------------------------------------------- */
+.model4-stage-card {
+  position: relative;
+  background-color: #121B2D;
+  border: 1px solid #243049;
+  border-radius: 24px;
+  box-shadow: 0 22px 54px rgba(3, 7, 15, 0.62);
+  padding: 28px 28px 22px;
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+@media (max-width: 767px) {
+  .model4-stage-card {
+    padding: 20px 16px 18px;
+    border-radius: 18px;
+    min-height: 440px;
+  }
+}
+
+.model4-slide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@keyframes model4SlideEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.model4-slide-enter {
+  animation: model4SlideEnter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.model4-slide-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(36, 48, 73, 0.9);
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.75rem;
+  color: #8793A8;
+}
+
+/* --------------------------------------------------------------------------
+   Shared Typography, Chips, Callouts, Panels inside Slides
+   -------------------------------------------------------------------------- */
+.model4-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(194, 162, 95, 0.48);
+  background-color: rgba(194, 162, 95, 0.08);
+  color: #C2A25F;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.model4-tag-chip--muted {
+  border-color: #243049;
+  background-color: rgba(14, 21, 37, 0.7);
+  color: #8793A8;
+}
+
+.model4-tag-chip--coral {
+  border-color: rgba(217, 130, 91, 0.55);
+  background-color: rgba(217, 130, 91, 0.12);
+  color: #f0ab8d;
+}
+
+.model4-slide-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #243049;
+}
+
+.model4-slide-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.model4-h1 {
+  margin: 0;
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  font-weight: 600;
+  line-height: 1.18;
+  color: #EDE6D3;
+}
+
+.model4-h2 {
+  margin: 0;
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.22;
+  color: #EDE6D3;
+}
+
+.model4-h3 {
+  margin: 0;
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #EDE6D3;
+}
+
+.model4-lead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: #B8C2D3;
+  max-width: 70ch;
+}
+
+.model4-copy {
+  margin: 0;
+  font-size: 0.925rem;
+  line-height: 1.6;
+  color: #B8C2D3;
+  max-width: 72ch;
+}
+
+.model4-muted {
+  color: #8793A8;
+  font-size: 0.825rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.model4-mono {
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.model4-callout {
+  background-color: #0E1525;
+  border: 1px solid #243049;
+  border-left: 4px solid #C2A25F;
+  border-radius: 12px;
+  padding: 13px 16px;
+  color: #EDE6D3;
+  font-size: 0.9125rem;
+  line-height: 1.55;
+}
+
+.model4-callout--warn {
+  border-left-color: #D9825B;
+  background-color: rgba(217, 130, 91, 0.08);
+}
+
+.model4-inset {
+  background-color: #0E1525;
+  border: 1px solid #243049;
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Grids */
+.model4-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.model4-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.model4-grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .model4-grid-2,
+  .model4-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   S0: Hero Layout
+   -------------------------------------------------------------------------- */
+.model4-hero-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.65fr);
+  gap: 28px;
+  align-items: center;
+  padding: 16px 6px 8px;
+}
+
+@media (max-width: 820px) {
+  .model4-hero-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.model4-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.model4-hero-orbit {
+  position: relative;
+  width: min(250px, 100%);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+.model4-orbit-ring {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(194, 162, 95, 0.5);
+}
+
+.model4-orbit-ring-inner {
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(111, 143, 184, 0.28);
+}
+
+.model4-orbit-moon {
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  object-fit: cover;
+  filter: grayscale(100%) contrast(1.08);
+  border: 1px solid rgba(237, 230, 211, 0.26);
+  box-shadow: 0 0 36px rgba(14, 21, 37, 0.9);
+}
+
+@keyframes model4OrbitSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.model4-orbit-track {
+  position: absolute;
+  inset: 8px;
+  animation: model4OrbitSpin 26s linear infinite;
+  pointer-events: none;
+}
+
+.model4-orbit-node {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background-color: #C2A25F;
+  box-shadow: 0 0 12px rgba(194, 162, 95, 0.85);
+}
+
+.model4-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.model4-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #243049;
+  background-color: rgba(18, 27, 45, 0.85);
+  color: #EDE6D3;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.model4-stat-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #C2A25F;
+}
+
+/* --------------------------------------------------------------------------
+   Fact Tiles & Tables
+   -------------------------------------------------------------------------- */
+.model4-fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.model4-fact-tile {
+  background-color: #0E1525;
+  border: 1px solid #243049;
+  border-radius: 12px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.model4-fact-label {
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #8793A8;
+}
+
+.model4-fact-value {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #EDE6D3;
+  font-variant-numeric: tabular-nums;
+}
+
+.model4-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid #243049;
+  background-color: #0E1525;
+}
+
+.model4-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.825rem;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.model4-table th,
+.model4-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(36, 48, 73, 0.75);
+  color: #EDE6D3;
+}
+
+.model4-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.model4-table th {
+  background-color: rgba(18, 27, 45, 0.95);
+  color: #8793A8;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.model4-table tr.is-muted-row td {
+  color: #8793A8;
+  background-color: rgba(14, 21, 37, 0.45);
+}
+
+.model4-table tr.is-highlight-row td {
+  background-color: rgba(194, 162, 95, 0.08);
+}
+
+.model4-sort-btn {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.model4-sort-btn:hover,
+.model4-sort-btn.is-sorted {
+  color: #C2A25F;
+}
+
+/* --------------------------------------------------------------------------
+   Channel Toggle [LH | LV | Both]
+   -------------------------------------------------------------------------- */
+.model4-seg-toggle {
+  display: inline-flex;
+  border-radius: 999px;
+  border: 1px solid #243049;
+  background-color: #0E1525;
+  padding: 3px;
+  gap: 2px;
+}
+
+.model4-seg-btn {
+  border: 0;
+  background: transparent;
+  color: #8793A8;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.model4-seg-btn:hover {
+  color: #EDE6D3;
+}
+
+.model4-seg-btn.is-active {
+  background-color: #C2A25F;
+  color: #0E1525;
+}
+
+/* --------------------------------------------------------------------------
+   S1 Mini Diagram & Worked Example
+   -------------------------------------------------------------------------- */
+.model4-formula-box {
+  background-color: #0E1525;
+  border: 1px solid rgba(194, 162, 95, 0.45);
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  color: #EDE6D3;
+  font-size: 0.925rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@keyframes model4FlowDash {
+  to { stroke-dashoffset: -24; }
+}
+
+.model4-flow-dash {
+  stroke-dasharray: 6 6;
+  animation: model4FlowDash 1.4s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   S3 Architecture Diagram
+   -------------------------------------------------------------------------- */
+.model4-arch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.95fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .model4-arch-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .model4-arch-arrow {
+    transform: rotate(90deg);
+    margin: 4px auto;
+  }
+}
+
+.model4-arch-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #C2A25F;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.model4-io-card {
+  background-color: #0E1525;
+  border: 1px solid #243049;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.model4-io-card--model {
+  border-color: rgba(194, 162, 95, 0.65);
+  background-color: rgba(194, 162, 95, 0.08);
+  justify-content: center;
+}
+
+.model4-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.model4-excl-chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px dashed #3D4A61;
+  background-color: rgba(14, 21, 37, 0.7);
+  color: #8793A8;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   S4 Animated Pipeline
+   -------------------------------------------------------------------------- */
+.model4-pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.model4-pipe-node {
+  position: relative;
+  text-align: left;
+  background-color: #0E1525;
+  border: 1px solid #243049;
+  border-radius: 14px;
+  padding: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.model4-pipe-node:hover {
+  border-color: #6F8FB8;
+  transform: translateY(-2px);
+}
+
+.model4-pipe-node.is-visited {
+  border-color: rgba(194, 162, 95, 0.45);
+}
+
+.model4-pipe-node.is-lit {
+  border-color: #C2A25F;
+  background-color: rgba(194, 162, 95, 0.14);
+  box-shadow: 0 0 18px rgba(194, 162, 95, 0.22);
+}
+
+.model4-pipe-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background-color: #1A253C;
+  border: 1px solid #243049;
+  color: #EDE6D3;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.model4-pipe-node.is-lit .model4-pipe-num {
+  background-color: #C2A25F;
+  border-color: #C2A25F;
+  color: #0E1525;
+}
+
+.model4-pipe-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #EDE6D3;
+  line-height: 1.35;
+}
+
+.model4-pipe-popover {
+  background-color: #0E1525;
+  border: 1px solid rgba(194, 162, 95, 0.55);
+  border-left: 4px solid #C2A25F;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   S7 Interactive Residual Calculator
+   -------------------------------------------------------------------------- */
+.model4-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+@media (max-width: 720px) {
+  .model4-calc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.model4-input-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  color: #8793A8;
+}
+
+.model4-num-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #243049;
+  background-color: #121B2D;
+  color: #EDE6D3;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.95rem;
+}
+
+.model4-num-input:focus {
+  outline: 2px solid #C2A25F;
+  border-color: #C2A25F;
+}
+
+.model4-calc-output {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #243049;
+  background-color: #121B2D;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   S9 Residual Map Image & Placeholder
+   -------------------------------------------------------------------------- */
+.model4-img-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.model4-img-frame {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid #243049;
+  background-color: #0E1525;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.model4-img-frame img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  display: block;
+}
+
+.model4-img-placeholder {
+  width: 100%;
+  min-height: 210px;
+  padding: 24px;
+  border-radius: 14px;
+  border: 1px dashed #3D4A61;
+  background-color: rgba(14, 21, 37, 0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   S10 File Explorer Tree & GeoTIFF Card
+   -------------------------------------------------------------------------- */
+.model4-tree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.model4-tree-btn {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: #B8C2D3;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.model4-tree-btn:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #EDE6D3;
+}
+
+.model4-tree-btn.is-active {
+  border-color: #C2A25F;
+  background-color: rgba(194, 162, 95, 0.14);
+  color: #EDE6D3;
+}
+
+.model4-file-kind {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #243049;
+  color: #8793A8;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Charts, Legends & Floating Tooltip
+   -------------------------------------------------------------------------- */
+.model4-chart-card {
+  background-color: #0E1525;
+  border: 1px solid #243049;
+  border-radius: 16px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.model4-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.model4-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model4-legend-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #243049;
+  background-color: rgba(18, 27, 45, 0.9);
+  color: #EDE6D3;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: opacity 150ms ease, border-color 150ms ease;
+}
+
+.model4-legend-btn:hover {
+  border-color: #C2A25F;
+}
+
+.model4-legend-btn.is-hidden {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.model4-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.model4-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.model4-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+@keyframes model4BarGrow {
+  from { opacity: 0.15; }
+  to   { opacity: 1; }
+}
+
+.model4-anim-mark {
+  animation: model4BarGrow 360ms ease-out;
+}
+
+.model4-tooltip {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  background-color: #0E1525;
+  border: 1px solid #C2A25F;
+  border-radius: 10px;
+  padding: 8px 11px;
+  color: #EDE6D3;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  max-width: 280px;
+}
+
+.model4-tooltip[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Slide-Out Presenter Notes Panel
+   -------------------------------------------------------------------------- */
+.model4-notes-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(6, 10, 19, 0.72);
+  z-index: 110;
+}
+
+.model4-notes-backdrop[hidden] {
+  display: none;
+}
+
+.model4-notes-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 92vw);
+  background-color: #121B2D;
+  border-left: 1px solid #243049;
+  z-index: 115;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.6);
+}
+
+.model4-notes-drawer[hidden] {
+  display: none;
+}
+
+.model4-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #243049;
+}
+
+.model4-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.model4-note-card {
+  background-color: #0E1525;
+  border: 1px solid #243049;
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.model4-note-card.is-active {
+  border-color: #C2A25F;
+  border-left: 4px solid #C2A25F;
+}
+
+.model4-kbd-hint {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #243049;
+  background-color: #0E1525;
+  color: #EDE6D3;
+  font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .model4-progress-fill,
+  .model4-pill-btn,
+  .model4-step-pill,
+  .model4-pipe-node {
+    transition: none;
+  }
+
+  .model4-slide-enter,
+  .model4-orbit-track,
+  .model4-flow-dash,
+  .model4-anim-mark {
+    animation: none;
+  }
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Model 4 (TLRAA): Terrain-Aware Radar Anomaly Attribution — Chandrayaan-2 DFSAR</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/model4.css">
+</head>
+<body class="model4-body">
+  <a class="skip-link" href="#model4-main">Skip to main content</a>
+  <div id="nav"></div>
+  <div id="disclaimer"></div>
+
+  <div class="model4-shell" id="model4-shell">
+    <!-- Decorative Space Background: Starfield, Corner Greyscale Moons, Concentric Crosshairs -->
+    <div class="model4-bg" aria-hidden="true">
+      <div class="model4-stars"></div>
+      <img class="model4-bg-moon model4-bg-moon--tr" src="../assets/moon/moon_color_2k.jpg" alt="">
+      <img class="model4-bg-moon model4-bg-moon--bl" src="../assets/moon/moon_color_2k.jpg" alt="">
+      <svg class="model4-bg-reticle" viewBox="0 0 600 600" fill="none">
+        <circle cx="300" cy="300" r="110" stroke="#B8C2D3" stroke-width="0.7" stroke-dasharray="4 6"/>
+        <circle cx="300" cy="300" r="195" stroke="#C2A25F" stroke-width="0.65" stroke-dasharray="2 8"/>
+        <circle cx="300" cy="300" r="280" stroke="#B8C2D3" stroke-width="0.6" stroke-dasharray="6 8"/>
+        <line x1="300" y1="8" x2="300" y2="592" stroke="#B8C2D3" stroke-width="0.6" stroke-dasharray="3 7"/>
+        <line x1="8" y1="300" x2="592" y2="300" stroke="#B8C2D3" stroke-width="0.6" stroke-dasharray="3 7"/>
+      </svg>
+    </div>
+
+    <!-- Thin Gold Slide Progress Bar -->
+    <div class="model4-progress-wrap" role="progressbar" aria-label="Walkthrough progress" aria-valuemin="1" aria-valuemax="11" aria-valuenow="1" id="model4-progress-bar">
+      <div class="model4-progress-fill" id="model4-progress-fill"></div>
+    </div>
+
+    <main id="model4-main" class="model4-main">
+      <!-- Control Row -->
+      <div class="model4-controls-row">
+        <div class="model4-counter-group">
+          <span class="model4-counter-pill" id="model4-counter">1 / 11</span>
+          <span class="model4-slide-kicker" id="model4-kicker">S0 · Overview</span>
+        </div>
+
+        <div class="model4-btn-group">
+          <button type="button" class="model4-pill-btn" id="model4-prev" aria-label="Previous slide">← Prev</button>
+          <button type="button" class="model4-pill-btn" id="model4-next" aria-label="Next slide">Next →</button>
+          <button type="button" class="model4-pill-btn" id="model4-notes-btn" aria-expanded="false" aria-controls="model4-notes-drawer">Notes</button>
+          <button type="button" class="model4-pill-btn" id="model4-fs-btn" aria-pressed="false">Full screen</button>
+        </div>
+      </div>
+
+      <!-- Horizontal Stepper (S0 to S10) -->
+      <nav class="model4-stepper-track" aria-label="Model 4 walkthrough slides">
+        <ol class="model4-stepper-list" id="model4-stepper"></ol>
+      </nav>
+
+      <!-- Active Slide Card -->
+      <section class="model4-stage-card" id="model4-stage" aria-live="polite">
+        <div class="model4-slide-body" id="model4-slide-body"></div>
+
+        <footer class="model4-slide-footer">
+          <span>Model 4 / TLRAA / Faustini / NCXS Aug 2020</span>
+          <span>
+            <span class="model4-kbd-hint">←</span> <span class="model4-kbd-hint">→</span> slides ·
+            <span class="model4-kbd-hint">N</span> notes ·
+            <span class="model4-kbd-hint">F</span> full screen
+          </span>
+        </footer>
+      </section>
+    </main>
+
+    <!-- Slide-Out Presenter Notes Panel -->
+    <div class="model4-notes-backdrop" id="model4-notes-backdrop" hidden></div>
+    <aside class="model4-notes-drawer" id="model4-notes-drawer" role="dialog" aria-modal="true" aria-labelledby="model4-notes-heading" hidden>
+      <div class="model4-notes-head">
+        <div>
+          <span class="model4-tag-chip">Presenter notes</span>
+          <h2 class="model4-h3" id="model4-notes-heading" style="margin-top: 8px;">Slide guide (S0–S10)</h2>
+        </div>
+        <button type="button" class="model4-pill-btn" id="model4-notes-close">Close</button>
+      </div>
+      <p class="model4-muted">Click any slide card below to jump directly to that slide. Shortcut: press <span class="model4-kbd-hint">N</span> to toggle this panel.</p>
+      <div class="model4-notes-list" id="model4-notes-list"></div>
+    </aside>
+
+    <!-- Floating Chart Tooltip -->
+    <div class="model4-tooltip" id="model4-tooltip" role="status" hidden></div>
+  </div>
+
+  <div id="footer"></div>
+
+  <script type="module" src="../js/model4.js"></script>
+</body>
+</html>
